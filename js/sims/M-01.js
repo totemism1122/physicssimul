@@ -1151,7 +1151,7 @@ export default {
       ghosts.count = run.marks; ghosts.instanceMatrix.needsUpdate = true;
     }
     // the first time τ in (0, most] at which x0 + v τ + ½ a τ² reaches x1 (x in units, v and a in m/s and m/s²), or Infinity
-    function reach(x0, v, a, x1, most) {
+    function timeTo(x0, v, a, x1, most) {
       const d = (x1 - x0) / 10, roots = [];
       if (Math.abs(a) < 1e-12) { if (Math.abs(v) > 1e-12) roots.push(d / v); } else {
         const disc = v * v + 2 * a * d;
@@ -1175,11 +1175,11 @@ export default {
         if (!run.stopA) {
           const a = p.a, v = run.v;
           if (Math.abs(v) > 1e-9 && a * v < 0) cands.push({ t: -v / a, what: 'turn' });
-          cands.push({ t: reach(run.u, v, a, highest(), left), what: 'top' }, { t: reach(run.u, v, a, lowest(), left), what: 'bottom' });
+          cands.push({ t: timeTo(run.u, v, a, highest(), left), what: 'top' }, { t: timeTo(run.u, v, a, lowest(), left), what: 'bottom' });
         }
-        if (falling) cands.push({ t: reach(-run.yB, run.vB, G, -(SL.FLOOR + 0.12 + lenB()), left), what: 'floor' });
-        if (falling && run.vB < 0) cands.push({ t: reach(-run.yB, run.vB, G, -(pulleyAt().y - 0.4), left), what: 'wheel' });   // (B thrown upwards by the cut, up to the pulley)
-        if (run.slack && !run.cut && !run.stopA && run.v < 0) cands.push({ t: reach(run.u, run.v, p.a, run.uLand, left), what: 'taut' });   // (coming back down, A pulls the slack string taut again)
+        if (falling) cands.push({ t: timeTo(-run.yB, run.vB, G, -(SL.FLOOR + 0.12 + lenB()), left), what: 'floor' });
+        if (falling && run.vB < 0) cands.push({ t: timeTo(-run.yB, run.vB, G, -(pulleyAt().y - 0.4), left), what: 'wheel' });   // (B thrown upwards by the cut, up to the pulley)
+        if (run.slack && !run.cut && !run.stopA && run.v < 0) cands.push({ t: timeTo(run.u, run.v, p.a, run.uLand, left), what: 'taut' });   // (coming back down, A pulls the slack string taut again)
         if (!run.at1 && run.t < 1) cands.unshift({ t: 1 - run.t, what: 'one' });   // (the moment 1 s after letting go, for the table)
         let h = left, what = '';
         for (const c of cands) if (c.t <= h) { h = c.t; what = c.what; }   // (an end reached just as A comes to rest counts as the end)
