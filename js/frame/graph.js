@@ -81,7 +81,7 @@ function keepDrawn(canvas, key, paint) {
 // floor: true. For a quantity that is never below nought: the axis lies along the bottom and the plot takes the whole height.
 // marks: [[value, name], …]. Numbers on an axis, each with a faint line across the plot: on a plot for its value axis,
 // on the item for the horizontal axis (written under the last plot; one that would run into the axis's name is left out).
-// A line may have dots: true of its own. A sample may be NaN: a place of the record that is empty (a line breaks there).
+// A line may have dots: true of its own, and quiet: true (its name is written only while it has a record: a line of the advanced mode). A sample may be NaN: a place of the record that is empty (a line breaks there).
 // What read() gives as '' is left out of the writing at a marked point. At a marked point each line is read at its own
 // sample nearest the mark, so the lines of a plot need not have their samples at the same places (or any at all).
 export function createGraph(canvas, item, traces) {
@@ -89,7 +89,7 @@ export function createGraph(canvas, item, traces) {
   const plots = (item.plots || [{ y: item.y }]).map((plot) => ({
     y: plot.y, area: plot.area, dots: plot.dots, floor: plot.floor, marks: plot.marks, lines: (plot.lines || [{ trace: plot.trace, color: LINE }]).map((line) => ({ ...line, trace: traces[line.trace] || none })),
   }));
-  const first = plots[0].lines[0].trace;
+  const empty = () => plots.every((plot) => plot.lines.every((line) => !line.trace.t.length));
   let mark = null;       // the moment marked by pressing the graph (a time of the record), or null
   let scale = null;      // how the time axis was last drawn: { left, right, start, span, end }
   function note(g, text, x, y, size, limit) {   // a small dark plate with writing, kept inside the picture (limit: its right edge)
@@ -107,8 +107,10 @@ export function createGraph(canvas, item, traces) {
       g.beginPath(); g.moveTo(left, top); g.lineTo(left, bottom); g.moveTo(left, mid); g.lineTo(right, mid); g.stroke();
       g.fillStyle = INK; g.textAlign = 'left'; g.fillText(y, 0, i * each + size * 0.75);
       let nameX = g.measureText(y).width + size * 0.9;   // the names of the lines, each in its own colour
-      for (const line of lines) if (line.name) { g.fillStyle = line.color; g.fillText(line.name, nameX, i * each + size * 0.75); nameX += g.measureText(line.name).width + size * 0.7; }
-      const lead = lines[0].trace, n = lead.t.length;
+      for (const line of lines) if (line.name && !(line.quiet && !line.trace.t.length)) { g.fillStyle = line.color; g.fillText(line.name, nameX, i * each + size * 0.75); nameX += g.measureText(line.name).width + size * 0.7; }
+      // the axes follow the line whose record reaches furthest (the first line, if none reaches further), so that an
+      // empty first line (a run before which there was none) does not leave the plot blank, nor a shorter one cut the rest
+      const lead = lines.reduce((best, { trace }) => (trace.t.length && (!best.t.length || trace.t[trace.t.length - 1] > best.t[best.t.length - 1]) ? trace : best), lines[0].trace), n = lead.t.length;
       if (!n) return;
       const fixed = item.span, length = lead.t[n - 1] - lead.t[0];
       const span = fixed ? fixed[1] - fixed[0] : [lead.window / 16, lead.window / 4].find((one) => one >= length) || lead.window;
@@ -188,7 +190,7 @@ export function createGraph(canvas, item, traces) {
     g.fillStyle = INK; g.textAlign = 'right'; g.fillText(item.x, w - 2, h - size * 0.75);
   }
   const stamps = () => plots.map((plot) => plot.lines.map((line) => line.trace.stamp).join('.')).join('/');
-  const kept = keepDrawn(canvas, () => { if (mark !== null && !first.t.length) mark = null; return `${mark}/${stamps()}`; }, paint);
+  const kept = keepDrawn(canvas, () => { if (mark !== null && empty()) mark = null; return `${mark}/${stamps()}`; }, paint);
 
   // Pressing or dragging marks a moment. A press on the mark itself, without dragging, takes it away.
   let pressed = false, dragged = false, onMark = false;
