@@ -96,7 +96,11 @@ export async function simScreen(found, query, setAddress) {
 
   // ---------- play / pause ----------
   const clockText = $('.clock'), play = $('.play');
-  const clock = createClock((t, dt) => { clockText.textContent = `${t.toFixed(1)} s`; ctx.emit('tick', t, dt); });
+  // spec.clock(t, values): the clock's writing, for a simulation whose time is not the screen's (M-04: years of the model); none: seconds
+  const clockOf = (t) => (spec.clock ? spec.clock(t, ctx.values) : `${t.toFixed(1)} s`);
+  const clock = createClock((t, dt) => { clockText.textContent = clockOf(t); ctx.emit('tick', t, dt); });
+  if (spec.clock) ctx.on('change', () => { clockText.textContent = clockOf(clock.t); });   // (another arrangement may count time in other units)
+  clockText.textContent = clockOf(0);
   function setPlaying(on) {
     if (on) clock.start(); else clock.pause();
     play.classList.toggle('playing', on); play.setAttribute('aria-label', on ? '일시정지' : '재생');
@@ -104,7 +108,7 @@ export async function simScreen(found, query, setAddress) {
   }
   play.addEventListener('click', () => setPlaying(!clock.running));
   ctx.setPlaying = (on) => { if (on !== clock.running) setPlaying(on); };
-  ctx.seek = (t) => { clock.t = t; clockText.textContent = `${t.toFixed(1)} s`; };   // the simulation jumped to another moment
+  ctx.seek = (t) => { clock.t = t; clockText.textContent = clockOf(t); };   // the simulation jumped to another moment
   ctx.on('change', (id, value) => { if (id === 'slow') clock.rate = value ? 0.25 : 1; });
   ctx.on('action', (id) => {
     if (id === 'reset') { setPlaying(false); clock.reset(); }
