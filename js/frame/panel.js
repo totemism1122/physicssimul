@@ -2,7 +2,7 @@
 // Every panel can be pinned (kept on screen); sliders and choices can also be locked (value held).
 import { createGraph, createBars, createPicture } from './graph.js';
 
-const text = (item, value) => (item.digits ? value.toFixed(item.digits) : String(value)) + (item.unit || '');
+const text = (item, value, digits) => (digits ? value.toFixed(digits) : String(value)) + (item.unit || '');
 // The name of an item: a text, or label(values, advanced) for one that depends on the arrangement
 // (one switch that is "put the hot plate" or "put the cold plate" by the plate in use).
 export const labelOf = (item, ctx) => (typeof item.label === 'function' ? item.label(ctx.values, ctx.advanced) : item.label);
@@ -26,15 +26,15 @@ export function buildPanel(item, ctx, on) {
 
   if (item.kind === 'slider') {
     const out = el.querySelector('output');
-    const now = (one) => (typeof one === 'function' ? one(ctx.values, ctx.advanced) : one);   // max and step may be (values, advanced) => number
-    body.innerHTML = `<input type="range" min="${item.min}" max="${now(item.max)}" step="${now(item.step)}" aria-label="${labelOf(item, ctx)}">`;
+    const now = (one) => (typeof one === 'function' ? one(ctx.values, ctx.advanced) : one);   // min, max, step and digits may be (values, advanced) => number
+    body.innerHTML = `<input type="range" min="${now(item.min)}" max="${now(item.max)}" step="${now(item.step)}" aria-label="${labelOf(item, ctx)}">`;
     const input = body.firstChild;
     refresh = () => {
-      const max = now(item.max);
-      input.max = max; input.step = now(item.step);
+      const min = now(item.min), max = now(item.max);
+      input.min = min; input.max = max; input.step = now(item.step);
       input.value = ctx.values[item.id]; input.disabled = ctx.locked.has(item.id);
-      input.style.setProperty('--p', (ctx.values[item.id] - item.min) / (max - item.min));
-      out.textContent = text(item, ctx.values[item.id]);
+      input.style.setProperty('--p', (ctx.values[item.id] - min) / (max - min));
+      out.textContent = text(item, ctx.values[item.id], now(item.digits));
     };
     input.addEventListener('input', () => { ctx.set(item.id, Number(input.value)); refresh(); });
   } else if (item.kind === 'choice') {
