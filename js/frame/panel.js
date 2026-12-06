@@ -2,7 +2,8 @@
 // Every panel can be pinned (kept on screen); sliders and choices can also be locked (value held).
 import { createGraph, createBars, createPicture } from './graph.js';
 
-const text = (item, value, digits) => (digits ? value.toFixed(digits) : String(value)) + (item.unit || '');
+// (a slider may write its value itself: show(value), e.g. a slider moved on a scale of powers of ten — M-06)
+const text = (item, value, digits) => (item.show ? item.show(value) : (digits ? value.toFixed(digits) : String(value)) + (item.unit || ''));
 // The name of an item: a text, or label(values, advanced) for one that depends on the arrangement
 // (one switch that is "put the hot plate" or "put the cold plate" by the plate in use).
 export const labelOf = (item, ctx) => (typeof item.label === 'function' ? item.label(ctx.values, ctx.advanced) : item.label);

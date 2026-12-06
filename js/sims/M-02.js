@@ -128,7 +128,11 @@ export default {
     g.setLineDash([12, 10]); g.beginPath();
     for (let k = 0; k <= 20; k++) { const x = 90 + k * 17, y = 170 + 0.45 * (k * 17) ** 2 / 40; if (k) g.lineTo(x, y); else g.moveTo(x, y); }
     g.stroke(); g.setLineDash([]);
-    g.font = 'italic 50px Georgia, serif'; g.fillText('x = v₀t', 560, 230); g.fillText('y = −½gt²', 560, 320);
+    g.font = 'italic 50px Georgia, serif'; g.fillText('x = v', 560, 230); g.fillText('y = −½gt²', 560, 320);
+    const v = g.measureText('x = v').width;   // (the subscript drawn small and low, as on the other boards: Georgia has no ₀)
+    g.font = 'italic 30px Georgia, serif'; g.fillText('0', 560 + v, 243);
+    const zero = g.measureText('0').width;
+    g.font = 'italic 50px Georgia, serif'; g.fillText('t', 560 + v + zero + 2, 230);
   },
 
   create({ T, kit, world, view, ctx }) {

@@ -38,6 +38,7 @@ export async function simScreen(found, query, setAddress) {
           <button type="button" data-use="class">수업</button><button type="button" data-use="inquiry">탐구</button>
         </div>
       </div>
+      <p class="key" hidden></p>
     </header>
     <div class="submenu"></div>
     <div class="panel-host"></div>
@@ -108,8 +109,23 @@ export async function simScreen(found, query, setAddress) {
   }
   play.addEventListener('click', () => setPlaying(!clock.running));
   ctx.setPlaying = (on) => { if (on !== clock.running) setPlaying(on); };
+  // ctx.setPlayable(false): an arrangement in which time does not go (M-06's black hole seen close by): the button is dimmed and does nothing
+  ctx.setPlayable = (on) => { if (!on) ctx.setPlaying(false); play.disabled = !on; play.parentElement.classList.toggle('off', !on); };
   ctx.seek = (t) => { clock.t = t; clockText.textContent = clockOf(t); };   // the simulation jumped to another moment
   ctx.on('change', (id, value) => { if (id === 'slow') clock.rate = value ? 0.25 : 1; });
+  if (ctx.values.slow) clock.rate = 0.25;   // (a simulation may start slowed: value: true)
+
+  // ---------- key: what the colours of the scene's arrows stand for, in a row under the play button ----------
+  // ctx.key([{ color: '#2e9d5b', name: '중력', dashed: true }]): for a simulation that keeps the names off its arrows,
+  // so the arrows stay clear (M-06). Called as often as wanted; [] or nothing: hidden.
+  const key = $('.key');
+  let keyHtml = '';
+  ctx.key = (items = []) => {
+    const html = items.map(({ color, name, dashed }) => `<span><svg viewBox="0 0 30 10" aria-hidden="true"><path d="M1 5H21" stroke="${color}" stroke-width="2.6"${dashed ? ' stroke-dasharray="4 3"' : ''}/><path d="M20 1 29 5 20 9z" fill="${color}"/></svg>${name}</span>`).join('');
+    if (html === keyHtml) return;
+    keyHtml = html; key.innerHTML = html; key.hidden = !html;
+    place();
+  };
   ctx.on('action', (id) => {
     if (id === 'reset') { setPlaying(false); clock.reset(); }
     if (id === 'step') { setPlaying(false); clock.step(spec.stepTime || 0.05); }

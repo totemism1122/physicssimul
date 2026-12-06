@@ -51,7 +51,15 @@
 .play svg { width: 62%; height: 62%; }
 .play .icon-pause, .play.playing .icon-play { display: none; }
 .play.playing .icon-pause { display: block; }
+.play-pill.off { opacity: 0.4; } .play:disabled { cursor: default; }
 .clock { min-width: 3.3em; font-size: var(--f-l); font-variant-numeric: tabular-nums; }
+/* the key to the arrows' colours, under the play button (ctx.key) */
+.key { grid-column: 1 / -1; justify-self: center; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25em 1.1em; max-width: 100%; margin: 0;
+  padding: 0.35em 1em; background: var(--surface); border: 1.5px solid var(--edge); border-radius: max(14px, calc(22 * var(--s))); font-size: var(--f-s); line-height: 1.4; }
+.topbar > .key { pointer-events: none; }
+.key[hidden] { display: none; }
+.key span { display: inline-flex; align-items: center; gap: 0.4em; white-space: nowrap; }
+.key svg { width: 2.1em; height: 0.75em; flex: none; }
 
 .modes { justify-self: end; position: relative; display: flex; gap: max(6px, calc(14 * var(--s))); }
 .pair { display: flex; gap: 2px; }
@@ -126,6 +134,7 @@
 .scene-label { position: absolute; left: 0; top: 0; padding: 0.3em 0.8em; background: var(--surface); border: 1.5px solid var(--edge); border-radius: 999px;
   font-size: var(--f-m); color: var(--ink); white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
 .scene-label b { color: var(--gold); }
+.scene-label sup { font-size: 0.8em; line-height: 0; }   /* (the Korean font has no ⁻ ⁰ ⁵–⁹: powers of ten are written with sup) */
 .scene-label.lines { padding: 0.45em 0.9em; border-radius: max(10px, calc(16 * var(--s))); font-size: var(--f-s); line-height: 1.5; text-align: left; }
 
 .panel input[type="range"] { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: var(--thumb); margin: 0; background: none; cursor: pointer;
@@ -170,8 +179,8 @@
 
 /* ---------- tall screens: two rows on top, the panel rises from the bottom ---------- */
 @media (max-aspect-ratio: 4/5) {
-  .topbar { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title modes" "play play"; }
-  .title-pill { grid-area: title; } .modes { grid-area: modes; } .play-pill { grid-area: play; justify-self: center; }
+  .topbar { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title modes" "play play" "key key"; }
+  .title-pill { grid-area: title; } .modes { grid-area: modes; } .play-pill { grid-area: play; justify-self: center; } .key { grid-area: key; }
   .title-text p { display: none; }
   .panel-host { position: static; width: min(100%, max(340px, calc(620 * var(--s)))); }
   .panel:not(.pinned) .chip.close { display: inline-flex; }

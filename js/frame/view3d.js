@@ -40,8 +40,11 @@ export function createView3D(T, canvas, ctx, cam = {}) {
   ctx.on('view', applyViewpoint);
   // moves the point looked at (and the distance), for an arrangement that needs other framing; no argument: back to the start.
   // theta, phi: where the free view looks from, from then on (a fixed view is left as it is); without them: as it was
+  // now: true moves the point looked at (and the distance, if given) at once, without gliding: for following a moving thing
+  // frame by frame, so it stays still on screen (M-06: the observer riding in the elevator)
   function look(to = {}) {
-    aim = { target: new T.Vector3(...(to.target || homeTarget)), r: to.r || home.r };
+    if (to.now) { target.set(...(to.target || homeTarget)); if (to.r) orbit.r = to.r; aim = null; dirty = true; return; }
+    aim ={ target: new T.Vector3(...(to.target || homeTarget)), r: to.r || home.r };
     if (to.phi !== undefined) {
       const angle = { theta: to.theta === undefined ? orbit.theta : to.theta, phi: to.phi };
       if (ctx.view.kind === 'free') goal = angle; else freeAngle = angle;
@@ -168,7 +171,8 @@ export function createView3D(T, canvas, ctx, cam = {}) {
     setTool(next) { tool = next; },               // { pick(ray), cursor(grip), start(grip, ray), move(ray), end() }
     invalidate() { dirty = true; },
     look, label,
-    step,                                         // advance and draw one frame by hand (checks)
+    FIXED: Object.freeze(Object.fromEntries(Object.entries(FIXED).map(([k, a]) => [k, Object.freeze([...a])]))),   // the fixed views' { dir: [theta, phi] }, to read only (M-06 fits a scene to them)
+    step,                                        // advance and draw one frame by hand (checks)
     start() { applyQuality(); last = performance.now(); step(0.016); raf = requestAnimationFrame(frame); },
     dispose() {
       cancelAnimationFrame(raf);

@@ -5,6 +5,11 @@
 
 const INK = 'rgba(243, 238, 223, 0.7)', AXIS = 'rgba(243, 238, 223, 0.55)', LINE = '#e3c26b';
 
+// Super- and subscripts (10⁻⁸, v₀) come from a small face of their own (css/base.css) that the browser fetches
+// only when the page shows one; a canvas does not ask for it, so it is fetched here and every graph drawn again.
+let typeReady = 0;
+if (document.fonts && document.fonts.load) document.fonts.load('16px "Noto Serif KR"', '⁰⁻₀').then(() => { typeReady++; }, () => {});
+
 // window: the most seconds shown across the graph.  range: the least value at the top edge (the bottom edge is -range).
 // A graph always shows the whole of its record: the time axis starts short and widens up to the window, and the
 // value axis widens to hold the largest value on show. Both widen in steps, so the picture does not creep.
@@ -61,7 +66,7 @@ function keepDrawn(canvas, key, paint) {
   }
   function tick() {
     frame = requestAnimationFrame(tick);
-    const now = `${canvas.clientWidth}x${canvas.clientHeight}/${key()}`;
+    const now = `${canvas.clientWidth}x${canvas.clientHeight}/${typeReady}/${key()}`;
     if (now !== drawn) { drawn = now; draw(); }
   }
   tick();

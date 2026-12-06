@@ -103,7 +103,7 @@ function flow(id, volt, lit = 0, n = 10) {
   for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (0.1 * Math.exp((volt - mid * ohms - on) / 0.05) - lit > mid) lo = mid; else hi = mid; }
   return (lo + hi) / 2;
 }
-const plain = (value) => { if (!(value > 0)) return '0'; const n = Math.floor(Math.log10(value)); return `${(value / 10 ** n).toFixed(1)}×10${[...String(n)].map((c) => '¯⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(c)]).join('')}`; };   // a number as power() below writes it, but without marks (¯ for the raised minus, which the Korean face draws a whole square wide): for the graph
+const plain = (value) => { if (!(value > 0)) return '0'; const n = Math.floor(Math.log10(value)); return `${(value / 10 ** n).toFixed(1)}×10${[...String(n)].map((c) => '⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(c)]).join('')}`; };   // a number as power() below writes it, but without marks: for the graph
 const TEMPS = Array.from({ length: 41 }, (_, k) => 200 + 20 * k), INKS = { copper: '#e39a6c', magnesium: '#c59be8', silicon: '#7fb2e6', diamond: '#8fd19e' };   // (advanced) the temperatures of the graph (K) and the colours of its lines
 const READ = { stuff: '' };   // (the material on the plate: the one whose value is written where the graph is pressed)
 const COLD = 200, HOT = 1000, ROOM = 300;   // (advanced) the temperatures the plate can be brought to (K), and that of the room
@@ -146,7 +146,7 @@ export default {
     ],
     graph: [
       { id: 'rhoTemp', label: '비저항–온도', kind: 'graph', x: '온도(K)', xUnit: 'K', span: [0, HOT + 100], marks: [200, 400, 600, 800, 1000].map((at) => [at, String(at)]), advanced: true, when: onBand,
-        plots: [{ y: '비저항(Ω·m)', floor: true, marks: [[2, '10¯⁸'], [6, '10¯⁴'], [10, '1'], [14, '10⁴'], [18, '10⁸'], [22, '10¹²']],
+        plots: [{ y: '비저항(Ω·m)', floor: true, marks: [[2, '10⁻⁸'], [6, '10⁻⁴'], [10, '1'], [14, '10⁴'], [18, '10⁸'], [22, '10¹²']],
           lines: [...Object.keys(STUFF).map((id) => ({ trace: `r${id}`, color: INKS[id], name: STUFF[id].mark })), ...Object.keys(STUFF).filter((id) => STUFF[id].dashed).map((id) => ({ trace: `r${id}All`, color: 'rgba(0,0,0,0)' })), { trace: 'rnow', color: '#e3c26b', dots: true }] }] },
       { id: 'voltFreq', label: '작동 전압–진동수', kind: 'graph', x: '빛의 진동수(f)', xUnit: '×10¹⁴ Hz', span: [0, 8], when: onLed,
         plots: [{ y: '작동 전압', dots: true, floor: true, lines: [{ trace: 'v0', color: 'rgba(0,0,0,0)' }, ...Object.keys(LEDS).map((id) => ({ trace: `v${id}`, color: `#${(id === 'ir' ? 0xc98a8a : LEDS[id].tint).toString(16)}` }))] }] },

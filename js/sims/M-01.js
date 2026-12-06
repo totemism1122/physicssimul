@@ -119,7 +119,11 @@ export default {
     const line = (p, q) => { g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke(); };
     line(o, a); line(o, b); line(o, c);
     g.setLineDash([12, 10]); line(a, c); line(b, c); g.setLineDash([]);
-    g.font = 'italic 56px Georgia, serif'; g.fillText('F = F₁ + F₂', 520, 290);
+    let x = 520;   // (the subscripts drawn small and low, as on the other boards: Georgia has no ₁ ₂)
+    for (const [text, sub] of [['F = F', '1'], [' + F', '2']]) {
+      g.font = 'italic 56px Georgia, serif'; g.fillText(text, x, 290); x += g.measureText(text).width;
+      g.font = 'italic 32px Georgia, serif'; g.fillText(sub, x, 304); x += g.measureText(sub).width;
+    }
   },
 
   create({ T, kit, world, view, ctx }) {
