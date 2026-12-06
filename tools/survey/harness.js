@@ -1,0 +1,113 @@
+// The overlap survey: works a simulation screen through its own menus, the way a pointer would, and measures where
+// the scene labels run into each other, into the buttons and panels of the frame, or off the screen.
+// For checking only — no simulation loads this. Two ways to use it (docs/progress.md, "겹침 조사 도구"):
+//   - one screen, from the preview's JavaScript:
+//       const { harness } = await import('/tools/survey/harness.js?' + Date.now()); window.H = harness(window);
+//       const { cases } = await import('/tools/survey/cases/M-06.js?' + Date.now()); await H.run(cases, ['sun15']);
+//   - all thirteen sizes at once: /tools/survey/?sim=M-06 (tools/survey/index.html).
+
+export const VIEWS = [['free'], ['fixed', 'front'], ['fixed', 'left'], ['fixed', 'right'], ['fixed', 'top']];
+
+export function harness(win) {
+  const doc = win.document;
+  const q = (s) => doc.querySelector(s), qa = (s) => [...doc.querySelectorAll(s)];
+  const wait = (ms) => new Promise((r) => win.setTimeout(r, ms));
+  const click = (el) => el.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+
+  // ---------- working the menus ----------
+  async function fan(on) { const t = q('.fan-toggle'); if ((t.getAttribute('aria-expanded') === 'true') !== on) { click(t); await wait(120); } }
+  async function menu(m) { await fan(true); const s = q(`.seg[data-menu="${m}"]`); if (!s) throw new Error(`no menu ${m}`); if (!s.classList.contains('on')) { click(s); await wait(80); } }
+  async function closePanel() { for (const b of qa('.panel-host .chip.close')) click(b); await wait(60); }
+  async function pill(m, id) { await closePanel(); await menu(m); const p = q(`.sub[data-id="${id}"]`); if (!p) throw new Error(`no item ${id} (it may be hidden here)`); return p; }
+  async function choice(m, id, value) {
+    click(await pill(m, id)); await wait(100);
+    const c = q(`.panel-host .chip.option[data-id="${value}"]`); if (!c) throw new Error(`no choice ${id} = ${value}`);
+    click(c); await wait(100); await closePanel();
+  }
+  async function slider(m, id, value) {
+    click(await pill(m, id)); await wait(100);
+    const i = q('.panel-host input[type=range]'); if (!i) throw new Error(`no slider ${id}`);
+    i.value = value; i.dispatchEvent(new win.Event('input', { bubbles: true })); await wait(100); await closePanel();
+  }
+  async function toggle(m, id, on) { const p = await pill(m, id); if (p.classList.contains('on') !== on) { click(p); await wait(100); } }
+  async function action(m, id) { click(await pill(m, id)); await wait(100); }
+  async function mode(advanced) { click(q(`.modes [data-mode="${advanced ? 'adv' : 'basic'}"]`)); await wait(200); }
+  // menus away: what a student sees once the choices are made
+  async function done() { await closePanel(); await fan(false); await wait(200); }
+
+  // ---------- time ----------
+  const playing = () => q('.topbar .play').getAttribute('aria-label') !== '재생';
+  async function stop() { if (playing()) { click(q('.topbar .play')); await wait(100); } }
+  async function play(ms) { if (!playing()) click(q('.topbar .play')); await wait(ms); await stop(); }
+
+  // ---------- waiting for the camera ----------
+  // A fixed view, or a change that moves the camera, glides there over about a second. Rather than wait a set time,
+  // wait until every label has stood still for 300 ms (the labels follow the camera); give up after `most` ms.
+  const spots = () => qa('.scene-label').map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}`; }).join(';');
+  async function settle(most = 4000) {
+    const t0 = win.performance.now();
+    let last = spots(), still = 0;
+    await wait(150);
+    while (win.performance.now() - t0 < most) {
+      await wait(100);
+      const now = spots();
+      still = now === last ? still + 1 : 0; last = now;
+      if (still >= 3) return true;
+    }
+    return false;   // still moving (an animation that runs while paused, or a camera that never stops)
+  }
+  async function view(kind, dir) {
+    click(q(`.viewbar [data-kind="${kind}"]`)); await wait(50);
+    if (dir) { const b = q(`.viewbar [data-dir="${dir}"]`); if (b.disabled) return false; click(b); }
+    return settle();
+  }
+
+  // ---------- measuring ----------
+  const shown = (e, bare = false) => {   // (bare: a button may have no words, only a drawing)
+    const r = e.getBoundingClientRect(), cs = win.getComputedStyle(e);
+    return r.width > 1 && r.height > 1 && cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05 && (bare || e.textContent.trim()) ? r : null;
+  };
+  const hit = (a, b, m = 1) => a.left < b.right - m && b.left < a.right - m && a.top < b.bottom - m && b.top < a.bottom - m;
+  const UI = { '.topbar button': '위 단추', '.modes': '모드 단추', '.key': '범례', '.fan-toggle': '메뉴 단추', '.premise': '가정 칸', '.viewbar': '시점 막대', '.panel-host .panel': '열린 패널', '.dock .panel': '고정한 패널' };
+  function overlaps() {
+    const screen = q('.sim-scene').getBoundingClientRect();
+    const labels = qa('.scene-label').map((e) => [e, shown(e)]).filter((x) => x[1]);
+    const name = (e) => (e.classList.contains('lines') ? '값 목록' : e.textContent.trim().slice(0, 16));
+    const ui = Object.entries(UI).flatMap(([s, n]) => qa(s).map((e) => [n, shown(e, true)])).filter((x) => x[1]);
+    const out = [];
+    labels.forEach(([e, r], i) => {
+      if (r.left < screen.left - 1 || r.right > screen.right + 1 || r.top < screen.top - 1 || r.bottom > screen.bottom + 1) out.push(`${name(e)} 화면 밖`);
+      for (const [f, s] of labels.slice(i + 1)) if (hit(r, s)) out.push(`${name(e)} × ${name(f)}`);
+      for (const [n, s] of ui) if (hit(r, s)) out.push(`${name(e)} × ${n}`);
+    });
+    return [...new Set(out)];
+  }
+
+  // ---------- a survey ----------
+  // cases: { name: async (H) => { ...set the screen up... } }; each is looked at from every view in `views`.
+  // Returns { size, found: { 'case:view': [...] }, moving: [...], errors: { case: message } }.
+  async function run(cases, names = Object.keys(cases), views = VIEWS) {
+    const found = {}, moving = [], errors = {};
+    for (const n of names) {
+      try {
+        await view('free'); await cases[n](H);
+        for (const [kind, dir] of views) {
+          const still = await view(kind, dir);
+          if (still === false && dir && q(`.viewbar [data-dir="${dir}"]`).disabled) continue;   // (a view this simulation has not)
+          let o = overlaps(), ok = still;
+          // (a camera may stop and then glide once more — the frame fitted again when the values or the key change: what is
+          // found is looked at again a second later, and only what stays is kept)
+          if (o.length) { await wait(1000); ok = await settle(); o = overlaps(); }
+          const key = `${n}:${dir || kind}`;
+          if (!ok) moving.push(key);
+          if (o.length) found[key] = o;
+        }
+      } catch (e) { errors[n] = e.message; }
+    }
+    await view('free');
+    return { size: `${win.innerWidth}×${win.innerHeight}`, found, moving, errors };
+  }
+
+  const H = { win, q, qa, wait, click, fan, menu, closePanel, choice, slider, toggle, action, mode, done, stop, play, settle, view, overlaps, run };
+  return H;
+}
