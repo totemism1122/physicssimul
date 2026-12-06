@@ -117,11 +117,12 @@ export async function simScreen(found, query, setAddress) {
 
   // ---------- key: what the colours of the scene's arrows stand for, in a row under the play button ----------
   // ctx.key([{ color: '#2e9d5b', name: '중력', dashed: true }]): for a simulation that keeps the names off its arrows,
-  // so the arrows stay clear (M-06). Called as often as wanted; [] or nothing: hidden.
+  // so the arrows stay clear (M-06). Called as often as wanted; [] or nothing: hidden. edge: a light rim round a dark
+  // arrow's drawing, which the key's dark ground would hide (M-07).
   const key = $('.key');
   let keyHtml = '';
   ctx.key = (items = []) => {
-    const html = items.map(({ color, name, dashed }) => `<span><svg viewBox="0 0 30 10" aria-hidden="true"><path d="M1 5H21" stroke="${color}" stroke-width="2.6"${dashed ? ' stroke-dasharray="4 3"' : ''}/><path d="M20 1 29 5 20 9z" fill="${color}"/></svg>${name}</span>`).join('');
+    const html = items.map(({ color, name, dashed, edge }) => `<span><svg viewBox="0 0 30 10" aria-hidden="true"${edge ? ' overflow="visible"' : ''}>${edge ? `<path d="M1 5H21M20 1 29 5 20 9z" stroke="${edge}" stroke-width="4.2" stroke-linejoin="round" fill="${edge}"/>` : ''}<path d="M1 5H21" stroke="${color}" stroke-width="2.6"${dashed ? ' stroke-dasharray="4 3"' : ''}/><path d="M20 1 29 5 20 9z" fill="${color}"/></svg>${name}</span>`).join('');
     if (html === keyHtml) return;
     keyHtml = html; key.innerHTML = html; key.hidden = !html;
     place();
