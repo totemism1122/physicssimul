@@ -42,14 +42,16 @@ export function harness(win) {
 
   // ---------- waiting for the camera ----------
   // A fixed view, or a change that moves the camera, glides there over about a second. Rather than wait a set time,
-  // wait until every label has stood still for 300 ms (the labels follow the camera); give up after `most` ms.
+  // wait until every label has stood still for 300 ms and 3 drawn frames (the labels follow the camera); give up after
+  // `most` ms and 30 frames. (A hidden preview draws a frame a second or less: 300 ms alone would pass between two frames.)
   const spots = () => qa('.scene-label').map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}`; }).join(';');
+  const frame = () => Promise.race([new Promise((r) => win.requestAnimationFrame(() => r())), wait(2000)]);   // (a page never drawn: not waited for ever)
   async function settle(most = 4000) {
     const t0 = win.performance.now();
-    let last = spots(), still = 0;
+    let last = spots(), still = 0, frames = 0;
     await wait(150);
-    while (win.performance.now() - t0 < most) {
-      await wait(100);
+    while (win.performance.now() - t0 < most || frames < 30) {
+      await wait(100); await frame(); frames++;
       const now = spots();
       still = now === last ? still + 1 : 0; last = now;
       if (still >= 3) return true;
