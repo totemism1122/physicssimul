@@ -272,7 +272,7 @@ export default {
     // on the screen (onScreen) goes first, then the names by the things, the other lists of values (keep) last, so a thing's
     // name stays nearest to it. A fixed view that lines things
     // up along the line of sight (the magnifiers seen from the rod's end) would otherwise pile their names on each other.
-    const FRAME_UI = '.topbar button, .modes, .key, .fan-toggle, .premise, .viewbar, .panel-host .panel, .dock .panel';
+    const FRAME_UI = '.title-pill, .play-pill, .modes, .key, .fan-toggle, .premise, .viewbar, .panel-host .panel, .dock .panel';
     const clash = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
     function layOut(labels) {
       const c = view.renderer.domElement, bx = c.getBoundingClientRect(), W = bx.width, H = bx.height, M = 4;
@@ -1186,7 +1186,7 @@ export default {
 
     for (const one of all) one.toStart();
     ctx.seek(0);
-    let framed = false, lastNow = performance.now();
+    let framed = false, lastNow = performance.now(), camWas = [];
     return {
       state: () => ({ cond: cond.state(), expand: expand.state(), conv: conv.state(), rad: rad.state() }),
       update() {
@@ -1194,6 +1194,10 @@ export default {
         if (!framed) { framed = true; showOnly(); }
         const on = active();
         if (on === rad) rad.stepWaves(dt);
+        // (the camera gliding to a fixed view, or the window changing its shape: drawn again, so a list put at a place on the
+        // screen (pin) is put there from where the camera is now — 2026-12-08, as in M-08)
+        const c = view.camera, camNow = [...c.position.toArray(), ...c.quaternion.toArray(), c.aspect];
+        if (camNow.some((x, i) => !(Math.abs(x - camWas[i]) <= 1e-5))) { camWas = camNow; moved = true; }
         if (!moved && !(on.moving && on.moving())) return false;
         moved = false;
         on.draw(); layOut(on.labels);   // (the drawing puts the names at their points again: kept clear once more)

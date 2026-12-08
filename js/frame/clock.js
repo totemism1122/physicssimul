@@ -10,7 +10,9 @@ export function createClock(onTick) {
     step(dt) { clock.pause(); clock.t += dt; onTick(clock.t, dt); },
   };
   function tick(now) {
-    const dt = Math.min(0.25, (now - last) / 1000) * clock.rate; last = now;   // long gaps (a hidden tab) are not counted
+    // long gaps (a hidden tab) are not counted; nor a gap below zero: the first frame's time (when the browser began
+    // that frame) may be a little earlier than start(), when play is pressed during a drag (M-09: the clock read −0.000 s)
+    const dt = Math.max(0, Math.min(0.25, (now - last) / 1000)) * clock.rate; last = Math.max(last, now);
     clock.t += dt; onTick(clock.t, dt);
     if (clock.running) frame = requestAnimationFrame(tick);
   }

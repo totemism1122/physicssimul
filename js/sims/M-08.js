@@ -205,7 +205,7 @@ export default {
       one.first = true;   // (put on the screen: placed before the names, which step aside from it)
     }
     const boxOf = (sel) => { const e = view.renderer.domElement.parentElement.querySelector(sel); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return r.width > 1 ? r : null; };
-    // on the left, under the title (and under the key, where they would meet)
+    // on the left, under the title (and under the key, where they would meet). `below` must be more than layOut's margin (4 px)
     function pin(one, left, below, depth) {
       const el = one.l.el, bx = view.renderer.domElement.getBoundingClientRect(), title = boxOf('.title-pill'), key = boxOf('.key');
       let top = (title ? title.bottom - bx.top : 0) + below;
@@ -228,8 +228,8 @@ export default {
     // that is clear; else to the nearest clear place, up or down first, then sideways, inside the screen. A list put at a place
     // on the screen (onScreen) goes first, then the names by the things, the other lists of values (keep) last, so a thing's
     // name stays nearest to it. A fixed view that lines things
-    // up along the line of sight (the magnifiers seen from the rod's end) would otherwise pile their names on each other.
-    const FRAME_UI = '.topbar button, .modes, .key, .fan-toggle, .premise, .viewbar, .panel-host .panel, .dock .panel';
+    // up along the line of sight (the two stations seen from the end of the bench) would otherwise pile their names on each other.
+    const FRAME_UI = '.title-pill, .play-pill, .modes, .key, .fan-toggle, .premise, .viewbar, .panel-host .panel, .dock .panel';
     const clash = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
     function layOut(labels) {
       const c = view.renderer.domElement, bx = c.getBoundingClientRect(), W = bx.width, H = bx.height, M = 4;
@@ -275,6 +275,9 @@ export default {
     const glass = new T.MeshStandardMaterial({ color: 0xd6e8ef, transparent: true, opacity: 0.2, roughness: 0.15, depthWrite: false });
     const openCyl = (r, h, n = 40) => new T.CylinderGeometry(r, r, h, n, 1, true);
     const UPV = new T.Vector3(0, 1, 0);
+    // the fixed top view: a drag up or down (a heater, the piston, the weights) is along the line of sight there and is not
+    // taken — its hint is not written (the user, 2026-12-08)
+    const fromTop = () => ctx.view.kind === 'fixed' && ctx.view.dir === 'top';
     const across = () => Math.tan(view.camera.fov * Math.PI / 360) * view.camera.aspect, upward = () => Math.tan(view.camera.fov * Math.PI / 360);
     // a wide screen's framing: the frame's bar at the top (about 50 px) and the premise with the view buttons at the bottom
     // (about 120 px) take more of a low screen (a phone held sideways, 640×360), so the part of the scene that stands between
@@ -451,7 +454,7 @@ export default {
           st.heater.userData.coil.emissive.setHex(st.on && !st.cut ? 0x8a2a10 : 0x000000);
           st.display.userData.write(`온도계 ${st.id}`, `${fix(st.T, 1)} ℃`);
           const x = st.s.position.x;
-          name(st.name, true, new T.Vector3(x + st.side * 0.12, st.y + 1.85, 0), st.on ? `용기 ${st.id}` : `용기 ${st.id}<br>(가열기를 끌어<br>내려 꽂기)`);
+          name(st.name, true, new T.Vector3(x + st.side * 0.12, st.y + 1.85, 0), st.on || fromTop() ? `용기 ${st.id}` : `용기 ${st.id}<br>(가열기를 끌어<br>내려 꽂기)`);
           beside(st.name, st.side);
           const dT = st.T - ROOM, kg = massOf(st);
           const lines = [`<b>${st.id}</b>: ${m.name} ${Math.round(kg * 1000)} g (비열 ${comma(m.c)} J/kg·℃)`, `가한 열 Q = <b>${comma(st.Q)} J</b>`,
@@ -459,6 +462,9 @@ export default {
             st.cut ? (st.pair ? `용기 ${st.id === 'A' ? 'B' : 'A'}의 가열기와 함께 꺼졌습니다` : water ? `물이 끓지 않도록 ${WATER_STOP} ℃에서 가열기가 꺼졌습니다` : `${METAL_STOP} ℃에서 가열기가 꺼졌습니다`) : ''];
           name(st.list, !!v.numbers, new T.Vector3(x, 0, 0.9), lines.filter(Boolean).join('<br>'));
           st.list.wantShift = -0.05;
+          // (a low wide screen seen from the side or the top: from the side the two lists stand in a line, from the top they fall
+          // under the premise, and no room is left by them — A at the top left, B at the top right, as in the mixing arrangement)
+          if (v.numbers && squat() && ctx.view.kind === 'fixed' && ['left', 'right', 'top'].includes(ctx.view.dir)) { if (st.id === 'A') pin(st.list, 16, 10, st.list.at.clone()); else pinRight(st.list, 16, 10, st.list.at.clone()); }
         }
       }
       return {
@@ -689,7 +695,7 @@ export default {
         const cool = cooling(), running = on && (cool ? !boiled() && E > coldest() + 1e-6 : E < ends()[3]);
         heater.position.y = y; heater.userData.coil.color.setHex(cool ? 0x7fa6d8 : 0x7a5a4a); heater.userData.coil.emissive.setHex(running ? (cool ? 0x1c3f80 : 0x8a2a10) : 0x000000);
         display.userData.write('온도계', `${fix(st.T, 1)} ℃`);
-        name(heaterName, true, new T.Vector3(-0.12, y + 1.85, 0), y < RIM - 0.1 ? (cool ? '냉각기' : '가열기') : `${cool ? '냉각기' : '가열기'}<br>(끌어 내려 꽂기)`);   // (in the cup, though stopped: no hint)
+        name(heaterName, true, new T.Vector3(-0.12, y + 1.85, 0), y < RIM - 0.1 || fromTop() ? (cool ? '냉각기' : '가열기') : `${cool ? '냉각기' : '가열기'}<br>(끌어 내려 꽂기)`);   // (in the cup, though stopped: no hint)
         beside(heaterName, -1);
         // the magnifiers
         for (const l of lenses) {
@@ -881,6 +887,13 @@ export default {
           st.list.wantShift = -0.05;
           // (a low wide screen seen from the side: the stations stand in a line and no room is left by them — A at the top left, B at the top right)
           if (v.numbers && squat() && ctx.view.kind === 'fixed' && ['left', 'right'].includes(ctx.view.dir)) { if (st.id === 'A') pin(st.list, 16, 10, st.list.at.clone()); else pinRight(st.list, 16, 10, st.list.at.clone()); }
+          // (an upright screen with little height (375×667) seen from the side: no room is left by the cups for both lists —
+          // A just under the play pill, B just under A, in the middle; the names of the things find room under them. 2026-12-08)
+          if (v.numbers && short() && ctx.view.kind === 'fixed' && ['left', 'right'].includes(ctx.view.dir)) {
+            const bx = view.renderer.domElement.getBoundingClientRect(), play = boxOf('.play-pill'), w = st.list.l.el.offsetWidth, a = stations[0].list.l.el;
+            const top = (play ? play.bottom - bx.top : 0) + 10 + (st.id === 'A' ? 0 : a.offsetHeight + 8);
+            onScreen(st.list, (bx.width - w) / 2, top, st.list.at.clone());
+          }
         }
       }
       const plane = new T.Plane(new T.Vector3(0, 0, 1), 0), hit = new T.Vector3();
@@ -1199,7 +1212,7 @@ export default {
         thermo.userData.write('온도계', `${fix(tw, 1)} ℃`);
         const hd = hold();
         name(L.piston, true, new T.Vector3(0, Y0 + h + CYL_H + 0.5 + (hd === 'P' ? 0.75 : 0), 0),
-          hd === 'T' ? '피스톤 (끌어서 부피 정하기)' : hd === 'V' ? '핀으로 고정한 피스톤' : '추 (끌어서 개수 정하기)');
+          hd === 'T' ? (fromTop() ? '피스톤' : '피스톤 (끌어서 부피 정하기)') : hd === 'V' ? '핀으로 고정한 피스톤' : fromTop() ? '추' : '추 (끌어서 개수 정하기)');
         name(L.sensor, true, new T.Vector3(1.95, 1.0, 0.55), '압력 센서');
         name(L.thermo, true, new T.Vector3(-1.95, 1.0, 0.55), '온도계');
         knob.rotation.z = (0.5 - (Number(v.bath) || 0) / 100) * Math.PI;
@@ -1339,7 +1352,7 @@ export default {
 
     for (const one of all) one.toStart();
     ctx.seek(0);
-    let framed = false, lastNow = performance.now();
+    let framed = false, lastNow = performance.now(), camWas = [];
     return {
       state: () => ({ spec: spec.state(), phase: phase.state(), mix: mix.state(), gas: gas.state() }),
       update() {
@@ -1347,6 +1360,10 @@ export default {
         if (!framed) { framed = true; showOnly(); }
         const on = active();
         if (on === gas) gas.tick(dt);
+        // (the camera gliding to a fixed view: drawn again, so a list put at a place on the screen (pin) is put there from where
+        // the camera is now, not from where it was when the glide began; also when the window changes its shape — 2026-12-08)
+        const c = view.camera, camNow = [...c.position.toArray(), ...c.quaternion.toArray(), c.aspect];
+        if (camNow.some((x, i) => !(Math.abs(x - camWas[i]) <= 1e-5))) { camWas = camNow; moved = true; }
         if (!moved && !(on.moving && on.moving())) return false;
         moved = false;
         on.draw(); layOut(on.labels);

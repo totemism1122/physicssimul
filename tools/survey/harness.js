@@ -70,7 +70,11 @@ export function harness(win) {
     return r.width > 1 && r.height > 1 && cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05 && (bare || e.textContent.trim()) ? r : null;
   };
   const hit = (a, b, m = 1) => a.left < b.right - m && b.left < a.right - m && a.top < b.bottom - m && b.top < a.bottom - m;
-  const UI = { '.topbar button': '위 단추', '.modes': '모드 단추', '.key': '범례', '.fan-toggle': '메뉴 단추', '.premise': '가정 칸', '.viewbar': '시점 막대', '.panel-host .panel': '열린 패널', '.dock .panel': '고정한 패널' };
+  // how far two boxes lie over each other (the narrower way)
+  const depth = (a, b) => Math.round(Math.min(Math.min(a.right, b.right) - Math.max(a.left, b.left), Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)));
+  // (the top bar: the title pill — the back arrow and the unit's name — and the play pill — the button and the clock's
+  // writing — are measured whole, so a label under the title or the clock is found too, not only one under a button)
+  const UI = { '.title-pill': '제목 칸', '.play-pill': '재생 칸', '.modes': '모드 단추', '.key': '범례', '.fan-toggle': '메뉴 단추', '.premise': '가정 칸', '.viewbar': '시점 막대', '.panel-host .panel': '열린 패널', '.dock .panel': '고정한 패널' };
   function overlaps() {
     const screen = q('.sim-scene').getBoundingClientRect();
     const labels = qa('.scene-label').map((e) => [e, shown(e)]).filter((x) => x[1]);
@@ -80,7 +84,9 @@ export function harness(win) {
     labels.forEach(([e, r], i) => {
       if (r.left < screen.left - 1 || r.right > screen.right + 1 || r.top < screen.top - 1 || r.bottom > screen.bottom + 1) out.push(`${name(e)} 화면 밖`);
       for (const [f, s] of labels.slice(i + 1)) if (hit(r, s)) out.push(`${name(e)} × ${name(f)}`);
-      for (const [n, s] of ui) if (hit(r, s)) out.push(`${name(e)} × ${n}`);
+      // (a shallow one — the two edges lying on each other by a few pixels — is marked, to tell it from a label that sits
+      // under the bar)
+      for (const [n, s] of ui) if (hit(r, s)) { const d = depth(r, s); out.push(`${name(e)} × ${n}${d <= 4 ? ` (닿음 ${d}px)` : ''}`); }
     });
     return [...new Set(out)];
   }
