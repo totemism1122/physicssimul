@@ -192,10 +192,11 @@ export function createStage({ T, kit, view, world, again }) {
 
   // whether the camera has moved, turned or changed its shape since last asked: the simulation draws again, so a list put at a
   // place on the screen (pin, overPremise) is put there from where the camera is now — not left where it was put from the
-  // camera at the start of a glide to a fixed view (2026-12-08; M-08 has its own copy)
+  // camera at the start of a glide to a fixed view (2026-12-08; M-08 has its own copy). Also when the premise is opened or
+  // folded (its height), so a list just over it follows while paused (2026-12-10; M-07 and M-08 have their own copies)
   let camWas = [];
   function cameraMoved() {
-    const c = view.camera, now = [...c.position.toArray(), ...c.quaternion.toArray(), c.aspect];
+    const c = view.camera, now = [...c.position.toArray(), ...c.quaternion.toArray(), c.aspect, boxOf('.premise')?.height || 0];
     if (now.every((x, i) => Math.abs(x - camWas[i]) <= 1e-5)) return false;   // (none yet: undefined, so not the same)
     camWas = now; return true;
   }

@@ -44,7 +44,7 @@ export async function simScreen(found, query, setAddress) {
     <div class="panel-host"></div>
     <div class="dock"></div>
     <div class="bottom">
-      <p class="premise" hidden></p>
+      <button class="premise" type="button" aria-expanded="false" hidden><b>가정</b><span class="premise-text"></span></button>
       <div class="viewbar">
         <div class="view-kind" role="radiogroup" aria-label="시점">
           <button type="button" role="radio" data-kind="free"><i class="ring"></i>자유 시점</button>
@@ -83,14 +83,29 @@ export async function simScreen(found, query, setAddress) {
   }
   for (const [id, options] of Object.entries(spec.traces || {})) ctx.traces[id] = createTrace(options);
   for (const [id, options] of Object.entries(spec.charts || {})) ctx.charts[id] = createChart(options);
-  // What the simulation takes for granted (no friction, no heat lost, ...), written above the viewpoint bar.
-  // spec.premise: a text, or premise(values, advanced) for one that depends on the arrangement; '' or none: nothing is written.
-  const premise = $('.premise');
+  // What the simulation takes for granted (no friction, no heat lost, ...), above the viewpoint bar: folded into a "가정" button
+  // that opens and closes it (2026-12-10). Folded at first and whenever the scene changes (another simulation builds a new
+  // frame, so it starts folded too); a change of mode or of a value leaves it as it is, with the new text.
+  // spec.premise: a text, or premise(values, advanced) for one that depends on the arrangement; '' or none: no button.
+  const premise = $('.premise'), premiseText = $('.premise-text');
+  let ready = false;   // (place() and the scene come later; until then opening only shows the text)
+  function foldPremise(open) {
+    premise.classList.toggle('open', open); premise.setAttribute('aria-expanded', open);
+    if (ready) { place(); el.view.invalidate(); }
+  }
   function showPremise() {
     const text = (typeof spec.premise === 'function' ? spec.premise(ctx.values, ctx.advanced) : spec.premise) || '';
-    premise.hidden = !text; premise.innerHTML = text && `<b>가정</b>${text}`;
+    const was = premise.offsetHeight;
+    premise.hidden = !text; premiseText.innerHTML = text;
+    if (!text && premise.classList.contains('open')) foldPremise(false);
+    else if (ready && premise.offsetHeight !== was) place();   // (another text of another height: the pinned column and the menu follow)
   }
-  ctx.on('change', showPremise);
+  premise.addEventListener('click', () => foldPremise(!premise.classList.contains('open')));
+  let sceneWas = ctx.values.scene;
+  ctx.on('change', (id) => {   // (first among the listeners: the simulation then draws with the premise already folded)
+    if (id === 'scene' && ctx.values.scene !== sceneWas) { sceneWas = ctx.values.scene; if (premise.classList.contains('open')) foldPremise(false); }
+    showPremise();
+  });
   // an item may belong to the advanced mode only (advanced: true) or to some arrangements only (when(values))
   const visible = (item) => (!item.advanced || ctx.advanced) && (!item.when || item.when(ctx.values));
   showPremise();
@@ -304,7 +319,7 @@ export async function simScreen(found, query, setAddress) {
   view3d.onQuality(lab.setShadowLevel);
   const scene = spec.create({ T, kit, view: view3d, world: lab.world, ctx });
   view3d.onUpdate(scene.update);
-  el.scene = scene; el.view = view3d; el.ctx = ctx;   // for checking from the browser console
+  el.scene = scene; el.view = view3d; el.ctx = ctx;   // for checking from the browser console (el.view also redraws when the premise opens or folds)
   const onResize = () => {
     if (tall.matches && open && fan.open) { setFan(false); submenu.classList.remove('on'); }   // e.g. a phone turned upright
     place();
@@ -314,6 +329,7 @@ export async function simScreen(found, query, setAddress) {
 
   applyModes();
   applyView();
+  ready = true;
   return {
     el, title: `${found.sim.name} · ${found.subject.name}`,
     enter() { view3d.start(); place(); },

@@ -1196,7 +1196,7 @@ export default {
         if (on === rad) rad.stepWaves(dt);
         // (the camera gliding to a fixed view, or the window changing its shape: drawn again, so a list put at a place on the
         // screen (pin) is put there from where the camera is now — 2026-12-08, as in M-08)
-        const c = view.camera, camNow = [...c.position.toArray(), ...c.quaternion.toArray(), c.aspect];
+        const c = view.camera, camNow = [...c.position.toArray(), ...c.quaternion.toArray(), c.aspect, boxOf('.premise')?.height || 0];   // (and the premise opened or folded — 2026-12-10)
         if (camNow.some((x, i) => !(Math.abs(x - camWas[i]) <= 1e-5))) { camWas = camNow; moved = true; }
         if (!moved && !(on.moving && on.moving())) return false;
         moved = false;

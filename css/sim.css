@@ -163,10 +163,16 @@
 /* ---------- bottom: viewpoint ---------- */
 .bottom { position: absolute; left: var(--edge-l); right: var(--edge-r); bottom: calc(max(10px, 34 * var(--s)) + env(safe-area-inset-bottom, 0px)); pointer-events: none;
   display: flex; flex-direction: column; align-items: center; gap: max(8px, calc(14 * var(--s))); }
+/* the premise: a "가정" button, folded at first (js/frame/frame.js); opened, the text follows it in one box that folds again when pressed */
 .premise { margin: 0; max-width: 100%; padding: 0.3em 0.95em; background: var(--surface); border: 1.5px solid var(--edge); border-radius: max(12px, calc(20 * var(--s)));
-  font-size: var(--f-s); line-height: 1.45; text-align: center; word-break: keep-all; text-wrap: balance; }   /* a long one breaks between words, into lines of like length */
+  font-size: var(--f-s); line-height: 1.45; text-align: center; word-break: keep-all; text-wrap: balance; pointer-events: auto; }   /* a long one breaks between words, into lines of like length */
 .premise[hidden] { display: none; }
-.premise b { margin-right: 0.7em; color: var(--gold); }
+.premise b { color: var(--gold); }
+.premise b::after { content: ""; display: inline-block; margin: 0 0 0.12em 0.45em; border: 0.3em solid transparent; border-right: 0; border-left: 0.45em solid currentColor; vertical-align: middle; }   /* ▸ folded */
+.premise.open b { margin-right: 0.7em; }
+.premise.open b::after { border: 0.3em solid transparent; border-bottom: 0; border-top: 0.45em solid currentColor; margin-bottom: 0.05em; }   /* ▾ open */
+.premise:not(.open) .premise-text { display: none; }
+.premise:not(.open) { min-height: 34px; padding: 0.3em 1.1em; }   /* (at least 34 px for a touch: a little taller than an open one of one line) */
 .viewbar { display: flex; align-items: center; min-height: max(38px, calc(68 * var(--s))); padding: max(2px, calc(10 * var(--s))) max(14px, calc(32 * var(--s)));
   background: var(--surface); border: 1.5px solid var(--edge); border-radius: max(19px, calc(34 * var(--s))); pointer-events: auto; }
 .view-kind { display: flex; gap: max(14px, calc(34 * var(--s))); }
