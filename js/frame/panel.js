@@ -28,7 +28,7 @@ export function buildPanel(item, ctx, on) {
   if (item.kind === 'slider') {
     const out = el.querySelector('output');
     const now = (one) => (typeof one === 'function' ? one(ctx.values, ctx.advanced) : one);   // min, max, step and digits may be (values, advanced) => number
-    body.innerHTML = `<input type="range" min="${now(item.min)}" max="${now(item.max)}" step="${now(item.step)}" aria-label="${labelOf(item, ctx)}">`;
+    body.innerHTML = `<input type="range" min="${now(item.min)}" max="${now(item.max)}" step="${now(item.step)}" aria-label="${labelOf(item, ctx).replace(/<[^>]+>/g, '')}">`;
     const input = body.firstChild;
     refresh = () => {
       const min = now(item.min), max = now(item.max);
