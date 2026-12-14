@@ -25,3 +25,4 @@
 - 제목 글꼴 IM Fell English SC — Igino Marini, SIL Open Font License 1.1 (`assets/fonts/OFL.txt`)
 - 한글 글꼴 Noto Serif KR — SIL Open Font License 1.1 (`assets/fonts/OFL-NotoSerifKR.txt`). 화면에 쓰는 글자만 추려 담았습니다.
 - 인물 흉상(`assets/busts/`): Wikimedia Commons에서 퍼블릭 도메인으로 표시된 초상 사진·그림을 펜화풍으로 가공한 것입니다.
+- 아그리파 석고상 모형(`assets/models/agrippa.bin`, M-15에서 씀): ["Marcus Vipsanius Agrippa"](https://sketchfab.com/3d-models/marcus-vipsanius-agrippa-11022697b8514c6ea356da435398bfc2) by OpenScan, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ko). 면의 수를 줄이고(`tools/make-bust.mjs`) 파일 형식을 바꾸어 썼습니다.
