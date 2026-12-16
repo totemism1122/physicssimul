@@ -31,8 +31,8 @@ function show(screen) {
 // so the first screen and the unit list stay light.
 function loadStyle(href) {
   if (document.querySelector(`link[href="${href}"]`)) return Promise.resolve();
-  return new Promise((done) => {
-    const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href, onload: done, onerror: done });
+  return new Promise((done, failed) => {
+    const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href, onload: done, onerror: () => { link.remove(); failed(new Error(href)); } });   // (taken away again, so that the next try asks for it anew)
     document.head.append(link);
   });
 }
@@ -51,6 +51,18 @@ function screenFor(hash) {
   return unitsScreen(subject);
 }
 
+// A simulation that could not be fetched (the connection was lost): a notice over the screen before it, which stays.
+// Pressing the notice, or the same entry of the list again, loads the page anew at this address: some browsers never
+// fetch a file again that failed once.
+let notice = null;
+function showNotice() {
+  if (notice) return;
+  notice = Object.assign(document.createElement('button'), { type: 'button', className: 'load-failed', textContent: '불러오지 못했습니다. 다시 눌러 주세요.' });
+  notice.setAttribute('role', 'alert');
+  notice.addEventListener('click', () => location.reload());
+  document.body.append(notice);
+}
+
 // The trail of addresses visited in this tab, so the on-screen back arrow can use the browser's own "back"
 // when that leads to the same place (no duplicate history entries).
 const trail = [];
@@ -60,7 +72,10 @@ async function route() {
   if (trail[trail.length - 2] === hash) trail.pop();
   else if (trail[trail.length - 1] !== hash) trail.push(hash);
   const mine = ++turn;
-  const screen = await screenFor(hash);   // a simulation takes a moment; the screen before it stays until it is ready
+  if (notice) { notice.remove(); notice = null; }
+  let screen;
+  try { screen = await screenFor(hash); }   // a simulation takes a moment; the screen before it stays until it is ready
+  catch (error) { console.error(error); if (mine === turn) showNotice(); return; }
   if (mine === turn) show(screen);
   else if (screen.leave) screen.leave();
 }
@@ -70,6 +85,7 @@ function setAddress(hash) {
   history.replaceState(null, '', hash);
 }
 document.addEventListener('click', (e) => {
+  if (notice && e.target.closest(`a[href="${location.hash}"]`)) { location.reload(); return; }   // (the address is the same already: nothing else would happen)
   const up = e.target.closest('a[data-up]');
   if (!up || e.metaKey || e.ctrlKey || e.shiftKey) return;
   e.preventDefault();

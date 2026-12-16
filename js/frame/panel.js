@@ -2,8 +2,9 @@
 // Every panel can be pinned (kept on screen); sliders and choices can also be locked (value held).
 import { createGraph, createBars, createPicture } from './graph.js';
 
+// (1e-9: a value such as 0.0735 is kept a little below itself, and would be rounded down where the scene's writing rounds it up)
 // (a slider may write its value itself: show(value), e.g. a slider moved on a scale of powers of ten — M-06)
-const text = (item, value, digits) => (item.show ? item.show(value) : (digits ? value.toFixed(digits) : String(value)) + (item.unit || ''));
+const text = (item, value, digits) => (item.show ? item.show(value) : (digits ? (value + Math.sign(value) * 1e-9).toFixed(digits) : String(value)) + (item.unit || ''));
 // The name of an item: a text, or label(values, advanced) for one that depends on the arrangement
 // (one switch that is "put the hot plate" or "put the cold plate" by the plate in use).
 export const labelOf = (item, ctx) => (typeof item.label === 'function' ? item.label(ctx.values, ctx.advanced) : item.label);
@@ -47,7 +48,9 @@ export function buildPanel(item, ctx, on) {
     };
     body.addEventListener('click', (e) => {
       const option = e.target.closest('.option');
-      if (option && !option.disabled) { ctx.set(item.id, option.dataset.id); refresh(); }
+      // (the one already chosen does nothing; again: true on an item whose choice sets the scene up anew when pressed again)
+      if (!option || option.disabled || (option.dataset.id === ctx.values[item.id] && !item.again)) return;
+      ctx.set(item.id, option.dataset.id); refresh();
     });
   } else if (item.kind === 'graph') {
     body.innerHTML = '<canvas></canvas>';
@@ -63,7 +66,7 @@ export function buildPanel(item, ctx, on) {
           `<td${r && !column.result && table.rows[r - 1][i] !== row[i] ? ' class="changed"' : ''}>${row[i]}</td>`).join('')}</tr>`).join('')}</tbody></table>`
         : `<p>${item.text || ''}</p>`;
     };
-    el.querySelector('.wipe').addEventListener('click', () => table.clear());
+    el.querySelector('.wipe').addEventListener('click', () => { table.clear(); ctx.emit('wipe', item.id); });   // ('wipe': for a simulation that keeps more than the rows)
   } else {
     body.innerHTML = `<p>${item.text || ''}</p>`;
   }

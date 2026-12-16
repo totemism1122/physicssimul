@@ -21,7 +21,8 @@
 }
 @media (min-width: 701px) and (min-height: 501px) { .sim.use-class { --z: 1.2; } }
 @media (max-width: 700px), (max-height: 500px) {   /* phones: the same drawing, scaled for a small screen */
-  .sim { --u: clamp(0.46px, min(calc(100vw / 620), calc(100vh / 760)), 0.62px); --f-title: max(15px, calc(26 * var(--s)));
+  .sim { --u: clamp(0.46px, min(calc(100vw / 620), calc(100vh / 760)), 0.62px); --f-title: max(10.5px, calc(18.2 * var(--s)));
+    --f-s: 8.4px; --f-m: 9.1px; --f-l: 9.8px;   /* (2026-12-16: all writing at 0.7 of what it was, 12, 13, 14 and 15 px; the buttons keep their size for the finger) */
     --side: 10px; --fan-x: calc(2 * var(--s) + env(safe-area-inset-left, 0px)); }
   /* where the browser's bars take part of the height, the drawing is scaled to what is left */
   @supports (height: 100dvh) { .sim { --u: clamp(0.46px, min(calc(100vw / 620), calc(100dvh / 760)), 0.62px); } }
@@ -213,6 +214,7 @@
   .pair button { padding: 0 7px; }
   .submenu { left: calc(var(--fan-x) + 303 * var(--s)); }
   .sub { padding: 0 11px; }
+  .fan-word { font-size: 8.75px; } .seg text { font-size: 16.8px; }
 }
 
 @media (prefers-reduced-motion: reduce) { .seg, .seg text, .submenu { transition-duration: 0.01s; } }

@@ -28,7 +28,7 @@ const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const BLUE = 0x2f6fd6, GREEN = 0x2e9d5b, GOLD = '#e3c26b';
 const minus = (s) => s.replace('-', '−');
 const fix = (x, d) => { const k = 10 ** d, r = Math.sign(x) * Math.round(Math.abs(x) * k + 1e-6) / k; return minus((r === 0 ? 0 : r).toFixed(d)); };
-const comma = (n) => minus(Math.round(n).toLocaleString('en-US'));
+const comma = (n) => minus((Math.round(n) || 0).toLocaleString('en-US'));   // (|| 0: no −0)
 const num3 = (x) => { const a = Math.abs(x); return a >= 100 ? comma(x) : fix(x, a >= 10 ? 1 : 2); };   // (about three figures)
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 const sci = (x) => {   // −6.24 × 10¹⁰
@@ -55,11 +55,13 @@ const BODY = Object.fromEntries(Object.entries(BODIES).map(([id, b]) => {
   return [id, { ...b, id, gm, k, kms: b.rKm / 3600, vc: Math.sqrt(gm / rm) / 1e3, ve: Math.sqrt(2 * gm / rm) / 1e3, tc: TAU / Math.sqrt(k) }];
 }));
 // the table of the planets (the textbook's table I-1: surface temperature, atmosphere — NASA; and a row for the Moon).
+// The air of Venus, the Earth and Mars: the shares by volume of NASA's fact sheets, not the textbook's wording, which gives
+// all three the same nitrogen, oxygen and carbon dioxide (the user, 2026-12-16).
 // Mass (10²⁴ kg) and equatorial radius (km) from NASA's fact sheets, written as given; the escape speed is worked out from them.
 const PLANETS = [
-  ['수성', '0.330', '2,440.5', '440', '없다'], ['금성', '4.87', '6,051.8', '737', '질소, 산소, 이산화 탄소'],
-  ['지구', '5.97', '6,378.1', '288', '질소, 산소, 이산화 탄소'], ['달', '0.0735', '1,738.1', '—', '거의 없다'],
-  ['화성', '0.642', '3,396.2', '210', '질소, 산소, 이산화 탄소'], ['목성', '1898', '71,492', '165', '수소, 헬륨, 메테인, 암모니아'],
+  ['수성', '0.330', '2,440.5', '440', '없다'], ['금성', '4.87', '6,051.8', '737', '이산화 탄소 96.5 %, 질소 3.5 %<br>(산소는 거의 없음)'],
+  ['지구', '5.97', '6,378.1', '288', '질소 78 %, 산소 21 %,<br>아르곤 0.93 %, 이산화 탄소 0.04 %'], ['달', '0.0735', '1,738.1', '—', '거의 없다'],
+  ['화성', '0.642', '3,396.2', '210', '이산화 탄소 95 %, 질소 2.6 %,<br>아르곤 1.9 %, 산소 0.16 %'], ['목성', '1898', '71,492', '165', '수소, 헬륨, 메테인, 암모니아'],
   ['토성', '568', '60,268', '134', '수소, 헬륨, 메테인, 암모니아'], ['천왕성', '86.8', '25,559', '76', '수소, 헬륨, 메테인, 암모니아'],
   ['해왕성', '102.4', '24,764', '72', '수소, 헬륨, 메테인, 암모니아'],
 ];
@@ -409,7 +411,7 @@ function rocketScene({ T, kit, world, view, ctx, tall }) {
       }
     }
     if (tall()) list.at.set(R_LIST_TALL, TOP, 0); else list.at.set(5.6, TOP, -BZ - 0.1);
-    list.l.write(tall() ? `<span style="font-size:0.85em">${lines.join('<br>')}</span>` : lines.join('<br>'));
+    list.l.write(tall() && innerWidth > 700 ? `<span style="font-size:0.85em">${lines.join('<br>')}</span>` : lines.join('<br>'));
   }
 
   // ---------- events ----------
@@ -674,10 +676,11 @@ export default {
     const offBoard = (q) => Math.abs(q.x) > BX || Math.abs(q.z) > BZ;
     function setPaths(list) {   // list: [points of the scene, colour]
       let n = 0;
+      const most = Math.min(2000, Math.floor(PATH_N / Math.max(1, list.length)));   // (an equal share for each probe, so that one going round and round leaves room for the rest)
       const thick = run.mode === 'hohmann' ? 2.5 : 1;   // (round the Sun the board is far smaller to the scale: a bolder line)
       for (const [pts, color] of list) {
         tint.set(color);
-        for (let i = Math.max(1, pts.length - 2000); i < pts.length && n < PATH_N; i++) {
+        for (let i = Math.max(1, pts.length - most); i < pts.length && n < PATH_N; i++) {
           const p = pts[i - 1], q = pts[i], long = q.distanceTo(p);
           if (long < 1e-5 || offBoard(p) || offBoard(q)) continue;   // (none of it beyond the board)
           piece.position.copy(q).add(p).multiplyScalar(0.5); piece.quaternion.setFromUnitVectors(UP, way.copy(q).sub(p).divideScalar(long)); piece.scale.set(thick, long, thick);
@@ -688,10 +691,11 @@ export default {
     }
     function setMarks(list) {   // list: [points of the scene, colour]
       let n = 0;
+      const most = Math.floor(MARK_N / Math.max(1, list.length));
       piece.quaternion.identity(); piece.scale.set(1, 1, 1);
       for (const [pts, color] of list) {
         tint.set(color);
-        for (const q of pts) { if (n >= MARK_N || offBoard(q)) continue; piece.position.copy(q); piece.updateMatrix(); marks.setMatrixAt(n, piece.matrix); marks.setColorAt(n++, tint); }
+        for (const q of pts.slice(-most)) { if (n >= MARK_N || offBoard(q)) continue; piece.position.copy(q); piece.updateMatrix(); marks.setMatrixAt(n, piece.matrix); marks.setColorAt(n++, tint); }
       }
       marks.count = n; marks.instanceMatrix.needsUpdate = true; if (marks.instanceColor) marks.instanceColor.needsUpdate = true;
     }
@@ -768,7 +772,7 @@ export default {
       if (!ctx.traces.d0.t.length) return;
       for (const q of ['d', 'v']) {
         const now = ctx.traces[`${q}0`], before = ctx.traces[`${q}1`];
-        before.clear(); before.window = now.window; now.t.forEach((t, i) => before.add(t, now.v[i], now.gap[i])); now.clear();
+        before.clear(); before.window = now.window; now.t.forEach((t, i) => before.add(t, now.v[i], now.gap[i])); before.began = now.began; now.clear();
       }
     }
     function toStart() {
@@ -855,10 +859,12 @@ export default {
       ctx.seek(run.t); moved = true;
     }
     // what becomes of it, settled at the launch: escape (E ≥ 0), a circle (level at the speed of a circle exactly), round and
-    // round (its nearest point not below the surface), or down again (anything else)
+    // round (its nearest point not below the surface), or down again (anything else; also as fast as to escape, but shot
+    // down from a height so that its way meets the surface)
+    const nearOf = (sh) => { const { E, L } = sh.orbit, k = body.k; return L * L / (k + Math.sqrt(Math.max(0, k * k + 2 * E * L * L))); };   // (the nearest point of any orbit, open ones too: from E and L)
     function classify(sh) {
       const o = sh.orbit;
-      if (o.open) return 'escape';
+      if (o.open) return sh.ang < 0 && nearOf(sh) < 1 - 1e-6 ? 'fall' : 'escape';
       if (sh.ang === 0 && Math.abs(sh.u * body.kms - body.vc / Math.sqrt(sh.r0)) < 1e-9) return 'circle';
       return o.rp >= 1 - 1e-6 ? 'orbit' : 'fall';
     }
@@ -886,13 +892,17 @@ export default {
     const stepOf = (r) => 0.002 * TAU * r ** 1.5 / Math.sqrt(body.k);   // (a five-hundredth of the turn of a circle this far out)
     const onBoard = (x, y, sc) => Math.abs(x * sc + midX()) <= EDGE_X && Math.abs(y * sc) <= EDGE_Z;
     function stepOnce(sh, h) {   // one step of a probe; true when it has come down
-      const s0 = sh.s;
-      sh.s = rk4(s0, h); sh.t += h;
-      const [x, y, vx, vy] = sh.s, r = Math.hypot(x, y);
+      const s0 = sh.s, inward = (s) => s[0] * s[2] + s[1] * s[3] < 0;
+      sh.s = rk4(s0, h);
+      // (a way that only just dips below the surface, its nearest point within this step: the step is ended there, so that it is not missed)
+      const dips = sh.kind === 'fall' && inward(s0) && !inward(sh.s);
+      if (dips) { let lo = 0; for (let n = 0; n < 40; n++) { const mid = (lo + h) / 2; if (inward(rk4(s0, mid))) lo = mid; else h = mid; } sh.s = rk4(s0, h); }
+      sh.t += h;
+      const [x, y] = sh.s, r = Math.hypot(x, y);
       sh.turn += Math.atan2(s0[0] * y - s0[1] * x, s0[0] * x + s0[1] * y);   // (the angle gone round the body's middle)
       sh.maxR = Math.max(sh.maxR, r);
-      if (sh.kind === 'fall' && r < 1 && x * vx + y * vy < 0) {   // through the surface during the step: back to where it crossed
-        const r0 = Math.hypot(s0[0], s0[1]), k = (r0 - 1) / (r0 - r);
+      if (dips || (sh.kind === 'fall' && r < 1 && inward(sh.s))) {   // through the surface during the step: back to where it crossed
+        const r0 = Math.hypot(s0[0], s0[1]), k = r < 1 ? (r0 - 1) / (r0 - r) : 1;
         const [x1, y1] = sh.s;
         sh.s = s0.map((v, i) => v + (sh.s[i] - v) * k); sh.t -= h * (1 - k);
         const [cx, cy] = sh.s;
@@ -962,7 +972,7 @@ export default {
     const addOnce = (table, row) => { if (!table.rows.some((r) => r.join('|') === row.join('|'))) table.add(row); };
     const energyOf = (sh) => massSet() * sh.orbit.E * (body.rKm * 1e3 / 3600) ** 2;   // (J: the model's radii²/hour² per mass)
     function shortResult(sh) {
-      if (sh.kind === 'landed') return sh.end.km < 1 ? '곧바로 닿음' : `떨어짐 (${comma(sh.end.km)} km)`;
+      if (sh.kind === 'landed') return sh.t < 1e-9 ? '곧바로 닿음' : `떨어짐 (${comma(sh.end.km)} km)`;
       return sh.kind === 'gone' ? '탈출' : sh.kind === 'escape' ? '탈출하는 중' : sh.kind === 'circle' ? '원 궤도' : sh.kind === 'orbit' ? '타원 궤도' : '떨어지는 중';
     }
     function log(sh) {
@@ -1009,7 +1019,8 @@ export default {
     function resultText(sh) {
       const k = sh.kind;
       if (k === 'ready') return '';
-      if (k === 'landed') return sh.end.km < 1 && sh.r0 === 1 ? '곧바로 지표면에 닿음 (수평으로 쏘면 원 궤도 속력보다 빨라야 함)' : `떨어짐 — 발사한 곳${sh.r0 > 1 ? ' 바로 아래' : ''}에서 지표면을 따라 ${comma(sh.end.km)} km`;
+      if (k === 'landed' && sh.t < 1e-9) return '곧바로 지표면에 닿음 (수평으로 쏘면 원 궤도 속력보다 빨라야 함)';
+      if (k === 'landed') return sh.end.km < 1 ? `떨어짐 — 발사한 곳${sh.r0 > 1 ? ' 바로 아래' : '으로 되돌아옴'}` : `떨어짐 — 발사한 곳${sh.r0 > 1 ? ' 바로 아래' : ''}에서 지표면을 따라 ${comma(sh.end.km)} km`;
       if (k === 'fall') return '떨어지는 중';
       if (k === 'circle') return '원 궤도';
       if (k === 'orbit') return `타원 궤도 (${body.name} 둘레를 돎)`;
@@ -1033,9 +1044,10 @@ export default {
     function shapeOf(sh) {   // the name of the orbit (advanced)
       const o = sh.orbit;
       if (Math.abs(o.L) < 1e-9 * Math.sqrt(body.k)) return '연직 방향의 직선';
-      if (o.open) return o.E === 0 ? '포물선 (역학적 에너지 = 0)' : '쌍곡선 (역학적 에너지 > 0)';
+      const down = sh.kind === 'fall' || sh.kind === 'landed';
+      if (o.open) return `${o.E === 0 ? '포물선 (역학적 에너지 = 0)' : '쌍곡선 (역학적 에너지 > 0)'}${down ? '<br>탈출 속도 이상이지만 지표면에 먼저 닿음' : ''}`;
       if (o.e < 1e-6) return '원';
-      return sh.kind === 'fall' || sh.kind === 'landed' ? '타원 (지표면에 닿기 전까지의 일부)' : '타원';
+      return down ? '타원 (지표면에 닿기 전까지의 일부)' : '타원';
     }
     function groupText() {   // "같은 속력, 다른 방향": once the escaping ones are off the board and the falling ones down
       if (run.mode !== 'dirs' || !run.shots.every((sh) => ended(sh) || sh.kind === 'orbit' || sh.kind === 'circle')) return '';
@@ -1079,7 +1091,7 @@ export default {
           setLine(vee, [homeP.position, sceneAt(0, 0), goalP.position]);
           for (let k = 0; k <= 48; k++) { const a = aE + d * RAD * k / 48; pts.push(sceneAt(ra * Math.cos(a), ra * Math.sin(a))); }
           setLine(arc, pts);
-          const am = aE + d * RAD / 2; sceneAt(ra * 1.25 * Math.cos(am), ra * 1.25 * Math.sin(am), L.arc.at);
+          const am = aE + d * RAD / 2; const out = tall() ? 0.6 : 1.25; sceneAt(ra * out * Math.cos(am), ra * out * Math.sin(am), L.arc.at);   // (upright: inside the arc, clear of the menu button at the screen's edge)
           L.arc.l.write(`지금 각 ${Math.round(Math.abs(d))}°`);
         }
         const tv = !!on.velocity; setArrow(tArrow, goalP.position, vec.set(g[2] * body.kms * perV(), 0, -g[3] * body.kms * perV()), tv);
@@ -1152,7 +1164,8 @@ export default {
         sceneAt(fx, fy, L.away.at); L.away.at.x = Math.max(-EDGE_X + 1.2, Math.min(EDGE_X - 1.2, L.away.at.x)); L.away.at.z = Math.max(-EDGE_Z + 0.3, Math.min(EDGE_Z - 0.3, L.away.at.z));
         L.away.l.write(`모형판 밖 — 약 ${fix(run.away.back - run.t, run.mode === 'hohmann' ? 0 : 1)}${run.mode === 'hohmann' ? '일' : '시간'} 뒤 돌아옴`);
       }
-      L.earth.l.show(true); if (hoh) L.earth.at.set(HOH_X + sunR() + 0.2, yo, sunR() + 0.2); else L.earth.at.set(sc * 0.75, yo, sc * 0.75); L.earth.l.write(body.name);
+      L.earth.l.show(true); if (hoh) L.earth.at.set(midX() + (tall() ? 0.15 : sunR() + 0.2), yo, tall() ? -(sunR() + 0.55) : sunR() + 0.2);   // (upright: to the right of the Sun, the angle being on its left)
+      else L.earth.at.set(sc * 0.75, yo, sc * 0.75); L.earth.l.write(body.name);
       // the values (several probes: always, as the key to their colours)
       L.list.l.show(!!on.numbers || !single);
       if (on.numbers || !single) {
@@ -1184,7 +1197,7 @@ export default {
             const where = sh.r0 > 1 ? '발사한 높이' : '지표면', E = sh.orbit.E, v0 = sh.u * body.kms, ve0 = body.ve / Math.sqrt(sh.r0);
             lines.push(`E = ½mv² − GMm/r = ${sci(sh.u * sh.u / 2 * si)} − ${sci(body.k / sh.r0 * si)} = ${sci(energyOf(sh))} J`,
               `${where}의 원 궤도 속력 √(GM/r) = ${fix(body.vc / Math.sqrt(sh.r0), 2)} km/s`, `${where}의 탈출 속도 √(2GM/r) = ${fix(ve0, 2)} km/s`,
-              ...(E > 0 ? [`무한히 먼 곳에서의 속력 √(v² − v탈출²) = ${fix(Math.sqrt(v0 * v0 - ve0 * ve0), 2)} km/s`] : E === 0 ? ['무한히 먼 곳에서의 속력 → 0'] : []),
+              ...(sh.kind === 'fall' || sh.kind === 'landed' ? [] : E > 0 ? [`무한히 먼 곳에서의 속력 √(v² − v탈출²) = ${fix(Math.sqrt(v0 * v0 - ve0 * ve0), 2)} km/s`] : E === 0 ? ['무한히 먼 곳에서의 속력 → 0'] : []),
               `궤도의 모양: ${shapeOf(sh)}`);
           }
         } else lines = run.shots.map((sh) => `<span style="color:${sh.color}">●</span> ${sh.tag} — ${shortResult(sh)}`);
@@ -1360,7 +1373,7 @@ export default {
       if (id === 'window') toWindow();
       if (id === 'five' || id === 'dirs' || id === 'cannon') many(id);
       if (id === 'burn1' || id === 'burn2') burn();
-      if (id === 'step' && run.mode === 'one' && one().kind === 'ready') launch();   // (a step from the pad launches)
+      if (id === 'step' && run.mode === 'one' && one().kind === 'ready') { launch(); advance(0.05); }   // (a step from the pad launches, and goes as far as any other)
     });
     ctx.on('view', () => { moved = true; });
     let wasAdvanced = ctx.advanced;

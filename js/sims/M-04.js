@@ -698,24 +698,25 @@ export default {
       out.push('행성에 작용하는 힘: 태양의 중력뿐');
       return out;
     }
+    const UNROUNDED = '(반올림하기 전의 값으로 계산)';
     function ruleLines() {   // (advanced) the rules, with the numbers of this run
       const lead = bodies[0], [x, y, vx, vy] = lead.s, r = Math.hypot(x, y), sys = run.sys, out = [];
       const both = lead.peri && lead.aphe, a = both ? (lead.peri.r + lead.aphe.r) / 2 : null;
       if (sys.mA && tall()) {
         const mt = sys.mA + sys.mB;
-        out.push(both ? `T² = a³ ÷ (M<sub>A</sub> + M<sub>B</sub>) = ${fix(a, 2)}³ ÷ ${mt} = ${fix(a ** 3 / mt, 3)}${lead.period ? ` (잰 T² ${fix(lead.period ** 2, 3)})` : ''}` : '주기의 제곱(T²) = 긴반지름³(a³) ÷ 두 별의 질량의 합(M<sub>A</sub> + M<sub>B</sub>)');
+        out.push(both ? `T² = a³ ÷ (M<sub>A</sub> + M<sub>B</sub>) = ${fix(a, 3)}³ ÷ ${mt} = ${fix(a ** 3 / mt, 3)}${lead.period ? ` (잰 T² ${fix(lead.period ** 2, 3)})` : ''}` : '주기의 제곱(T²) = 긴반지름³(a³) ÷ 두 별의 질량의 합(M<sub>A</sub> + M<sub>B</sub>)');
         return out;
       }
       if (sys.mA) {
         const mt = sys.mA + sys.mB;
         out.push('주기의 제곱(T²) = 긴반지름³(a³) ÷ 두 별의 질량의 합(M<sub>A</sub> + M<sub>B</sub>)', '(AU, 년, 태양 질량으로 잴 때. a는 두 별 사이 거리로 잼)');
-        if (both) out.push(`= ${fix(a, 2)}³ ÷ ${mt} = ${fix(a ** 3 / mt, 3)}${lead.period ? ` (잰 T² = ${fix(lead.period ** 2, 3)})` : ''}`);
+        if (both) out.push(`= ${fix(a, 3)}³ ÷ ${mt} = ${fix(a ** 3 / mt, 3)}${lead.period ? ` (잰 T² = ${fix(lead.period ** 2, 3)})` : ''}`, UNROUNDED);
         return out;
       }
       if (tall()) {   // (upright: short forms)
         out.push(`면적 속도 = ½ × r × v × sin(사이각) = ${fix(Math.abs(x * vy - y * vx) / 2, 3)} AU²/년 (늘 같음)`);
         if (both && !lead.circle) {
-          out.push(`근일점 ${fix(lead.peri.r, 2)} × ${fix(lead.peri.v, 1)} = 원일점 ${fix(lead.aphe.r, 2)} × ${fix(lead.aphe.v, 1)} (거리 × 속력)`);
+          out.push(`근일점 ${fix(lead.peri.r, 3)} × ${fix(lead.peri.v, 2)} = 원일점 ${fix(lead.aphe.r, 3)} × ${fix(lead.aphe.v, 2)} (거리 × 속력)`);
           out.push(`이심률(e) = (r원 − r근) ÷ (r원 + r근) = ${fix((lead.aphe.r - lead.peri.r) / (lead.aphe.r + lead.peri.r), 3)}`);
         }
         out.push(both ? `T² = 4π²a³ ÷ GM = a³ = ${fix(a ** 3, 3)}${lead.period ? ` (잰 T² ${fix(lead.period ** 2, 3)})` : ''}` : '주기의 제곱(T²) = 4π² × 긴반지름³(a³) ÷ (G × M)');
@@ -725,11 +726,11 @@ export default {
       out.push(`= 6.67 × 10⁻¹¹ × ${sci(M_SUN)} × ${sci(lead.m)} ÷ (${sci(r * AU_M)} m)² = ${sci(forceOf(r, lead.m))} N`);
       out.push(`면적 속도 = ½ × 거리(r) × 속력(v) × sin(두 방향 사이의 각) = ${fix(Math.abs(x * vy - y * vx) / 2, 3)} AU²/년 (늘 같음)`);
       if (both && !lead.circle) {
-        out.push(`근일점과 원일점에서 거리 × 속력: ${fix(lead.peri.r, 2)} × ${fix(lead.peri.v, 1)} = ${fix(lead.aphe.r, 2)} × ${fix(lead.aphe.v, 1)} = ${fix(lead.peri.r * lead.peri.v, 1)} AU·km/s`);
+        out.push(`근일점과 원일점에서 거리 × 속력: ${fix(lead.peri.r, 3)} × ${fix(lead.peri.v, 2)} = ${fix(lead.aphe.r, 3)} × ${fix(lead.aphe.v, 2)} = ${fix(lead.peri.r * lead.peri.v, 1)} AU·km/s`);
         out.push(`이심률(e) = (원일점 거리 − 근일점 거리) ÷ (원일점 거리 + 근일점 거리) = ${fix((lead.aphe.r - lead.peri.r) / (lead.aphe.r + lead.peri.r), 3)}`);
       }
       out.push('주기의 제곱(T²) = 4π² × 긴반지름³(a³) ÷ (G × M)');
-      if (both) out.push(`AU와 년으로 재면 4π² ÷ GM = 1이라 T² = a³ = ${fix(a, 3)}³ = ${fix(a ** 3, 3)}${lead.period ? ` (잰 T² = ${fix(lead.period ** 2, 3)})` : ''}`);
+      if (both) out.push(`AU와 년으로 재면 4π² ÷ GM = 1이라 T² = a³ = ${fix(a, 3)}³ = ${fix(a ** 3, 3)}${lead.period ? ` (잰 T² = ${fix(lead.period ** 2, 3)})` : ''}`, UNROUNDED);
       return out;
     }
 
@@ -1025,6 +1026,10 @@ export default {
       if (id === 'mass') { fitDir(true); fitSpeed(true); ctx.setPlaying(false); toStart(); return; }
       if (id === 'planet') {
         const p = chosen();
+        if (p && ['dist', 'speed'].some((one) => ctx.locked.has(one))) {   // (a planet's own place and speed would move a locked value)
+          quiet = true; ctx.set('planet', 'free'); quiet = false;
+          say('거리나 속력이 잠겨 있습니다', handle.position.clone().add(new T.Vector3(0, 0.5, 0)), 1800); return;
+        }
         if (p) { const s0 = perihelionOf(p); quiet = true; ctx.set('dist', Math.round(s0.r * 100) / 100); ctx.set('speed', Math.round(s0.v * 10) / 10); if (Number(ctx.values.dir)) ctx.set('dir', 0); quiet = false; want = speedSet(); wantDir = 0; }
         ctx.setPlaying(false); toStart(); return;
       }

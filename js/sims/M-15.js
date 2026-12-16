@@ -435,7 +435,7 @@ export default {
         const dr = Math.abs(r1 - r2);
         // (lengths to the millimetre, so that the division can be done from the numbers shown)
         out.push(`${it('r')}<sub>1</sub> ${fix(r1, 3)} m · ${it('r')}<sub>2</sub> ${fix(r2, 3)} m · 경로차 |${it('r')}<sub>1</sub> − ${it('r')}<sub>2</sub>| ${fix(dr, 3)} m`);
-        out.push(`경로차 ÷ 반파장 = ${fix(dr, 3)} ÷ ${fix(lam / 2, 3)} = ${fix(dr / (lam / 2), 2)}`);
+        out.push(`경로차 ÷ 반파장 = ${fix(dr, 3)} ÷ ${fix(lam / 2, 3)} = ${fix(dr / (lam / 2), 2)}${narrow ? '<br>' : ' '}(반올림하기 전의 값으로 계산)`);
       } else out.push(`${it('r')}<sub>1</sub> ${fix(r1, 3)} m`);
       const a1 = arrived(0) ? fix(amps[0], 2) : dash, a2 = onOf(1) ? (arrived(1) ? fix(amps[1], 2) : dash) : '',
         a3 = both ? fix(amps[2], 2) : dash;
@@ -980,7 +980,8 @@ export default {
     ctx.on('action', (id) => { moved = true; if (id === 'reset') toStart(); if (id === 'rec') logRow(); });
     ctx.on('view', () => { moved = true; });
     ctx.on('mode', () => {
-      advNow = ctx.advanced; mapKey = ''; moved = true;
+      moved = true; if (ctx.advanced === advNow) return;   // (수업·탐구, or opening: nothing starts again)
+      advNow = ctx.advanced; mapKey = '';
       if (isTwo(vals()) && vals().wire === 'swap') restart();   // (S2's wire counts only in the advanced mode: the waves sent out change)
     });
 

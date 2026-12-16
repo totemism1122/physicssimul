@@ -76,7 +76,7 @@ export default {
       { id: 'tablePlane', label: '기록 표', kind: 'table', wide: true, rows: 4, when: onPlane, text: '충돌이 끝날 때마다 x성분(위)과 y성분(아래)이 한 줄씩 적힙니다.',
         columns: [{ label: '성분' }, { label: 'm<sub>A</sub>', unit: 'kg' }, { label: 'm<sub>B</sub>', unit: 'kg' }, { label: 'v<sub>A</sub>', unit: 'm/s' }, { label: 'v<sub>B</sub>', unit: 'm/s' },
           { label: 'v<sub>A</sub>′', unit: 'm/s', result: true }, { label: 'v<sub>B</sub>′', unit: 'm/s', result: true }, { label: '운동량 합', unit: '전', result: true }, { label: '운동량 합', unit: '후', result: true }] },
-      { id: 'cases', label: '예제 상황', kind: 'choice', value: null, options: [
+      { id: 'cases', label: '예제 상황', kind: 'choice', value: null, again: true, options: [
         { id: 'bounce', label: '정지한 수레에 충돌' }, { id: 'stick', label: '붙는 충돌' }, { id: 'headon', label: '마주 보고 충돌' }, { id: 'push', label: '밀기' }, { id: 'apart', label: '분리' },
         { id: 'glance', label: '비스듬히 충돌', advanced: true }, { id: 'heavy', label: '무거운 원판에 비스듬히', advanced: true }, { id: 'cross', label: '직각으로 만나 붙음', advanced: true },
       ] },

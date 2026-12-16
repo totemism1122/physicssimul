@@ -37,7 +37,7 @@ export default {
   },
   menus: {
     vars: [
-      { id: 'kind', label: '물질의 종류', kind: 'choice', value: 'ferro', options: Object.keys(KINDS).map((id) => ({ id, label: `${KINDS[id][0]} (${KINDS[id][1]})` })) },
+      { id: 'kind', label: '물질의 종류', kind: 'choice', value: 'ferro', again: true, options: Object.keys(KINDS).map((id) => ({ id, label: `${KINDS[id][0]} (${KINDS[id][1]})` })) },
       { id: 'lift', label: '자석을 들어 올린 높이', kind: 'slider', min: 0, max: 15, step: 0.5, value: 15, digits: 1, unit: ' cm' },
       { id: 'temp', label: '온도', kind: 'slider', min: 20, max: 1000, step: 10, value: 20, unit: ' ℃', advanced: true },
       { id: 'flipped', label: '자석 뒤집기', kind: 'toggle', advanced: true },

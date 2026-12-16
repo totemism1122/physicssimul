@@ -275,7 +275,7 @@ export default {
           curve(1.4, 'rgba(240, 138, 90, 0.9)', '열이 빠져나가지 않을 때');
           curve(1, 'rgba(111, 168, 232, 0.95)', '온도가 그대로일 때');
           runs.forEach((r, k) => line(gr, r.pv, a.px, a.py, k === runs.length - 1 ? GOLD : 'rgba(243, 238, 223, 0.35)', k === runs.length - 1 ? 2.2 : 1.4));
-          const now = runs[runs.length - 1].pv.at(-1);
+          const pv = runs[runs.length - 1].pv, now = pv[pv.length - 1];
           gr.strokeStyle = GOLD; gr.lineWidth = 2; gr.beginPath(); gr.arc(a.px(now[0]), a.py(now[1]), size * 0.4, 0, TAU); gr.stroke();
           // the names, beside the plot (a name too long for the room is broken at its spaces)
           const x0 = right + size * 1.6, room = w - x0 - size * 0.3; let y = a.top + size * 0.4;
@@ -327,7 +327,7 @@ export default {
           stepLens(dt);
           name(L.lens, true, new T.Vector3(LENS.x, LENS.y + LENS_R + 0.05, LENS.z), `<b>돋보기</b> 압축봉 바로 아래의 공기 분자<br>압축봉이 내려올 때 부딪히면 더 빠르게 튕겨 나감`);
         } else L.lens.l.show(false);
-        // the arrows (shown from a fifth of a joule: shorter, the head alone would be longer than the arrow)
+        // the arrows (shown from a fifth of a joule)
         const arrowsOn = !!v.fireArrows, wLen = work * PER_J, hLen = lost * PER_J, sealY = FLOOR + col;
         workArrow.visible = arrowsOn && work > 0.2; heatArrow.visible = arrowsOn && lost > 0.2;
         if (workArrow.visible) { workArrow.setLength(wLen); workArrow.position.set(-0.26, sealY + wLen, 0); }

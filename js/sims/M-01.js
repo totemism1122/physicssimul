@@ -619,7 +619,7 @@ export default {
       if (!on || !onScales()) return;
       quiet = true;
       if (ctx.values.count === 'one' && !ctx.locked.has('count')) ctx.set('count', 'two');
-      if (mode() === 'two' && ctx.values.angle >= MOST) ctx.set('angle', 0);
+      if (mode() === 'two' && ctx.values.angle >= MOST && !ctx.locked.has('angle')) ctx.set('angle', 0);
       quiet = false;
       demoAngle = ctx.values.angle;
       const m = mode(), why = m === 'one' || m === 'three' || m === 'free3' ? '저울이 2개일 때 재생합니다' : m === 'free' ? '대칭으로 움직일 때 재생합니다' : ctx.locked.has('angle') ? '각이 잠겨 있습니다' : '';
@@ -627,7 +627,8 @@ export default {
       note(); record();
     });
     ctx.on('tick', (t, dt) => {
-      if (!dt || stopSoon || !onScales() || mode() !== 'two' || ctx.locked.has('angle')) return;   // (a tick while not playing is one step at a time)
+      if (!dt || stopSoon || !onScales() || mode() !== 'two') return;   // (a tick while not playing is one step at a time)
+      if (ctx.locked.has('angle')) { if (playing) stopSoon = true; return; }
       demoAngle = Math.min(MOST, demoAngle + RATE * dt);
       const to = Math.floor(demoAngle + 1e-9);
       if (to !== ctx.values.angle) {
@@ -836,8 +837,8 @@ export default {
       const dim = v.parts ? 0.3 : 1, ff = f.map((one) => one.clone().multiplyScalar(TB.per));
       pulls2.forEach((a, k) => { setArrow(a, c, ff[k]); a.visible = show(v.forces || v.parallel || v.triangle || v.parts) && k < n; a.material.opacity = dim; });
       const part = ff[0].clone().add(ff[1]), sum = part.clone().add(ff[2]);
-      setArrow(part2, c, part); part2.visible = show(v.parallel && n === 3);
-      setArrow(net2, c, sum); net2.visible = show(v.net || v.parallel || v.triangle);
+      setArrow(part2, c, part); part2.visible = show(v.parallel && n === 3) && part.length() > 5e-4;   // (pulls that cancel: no arrow)
+      setArrow(net2, c, sum); net2.visible = show(v.net || v.parallel || v.triangle) && sum.length() > 5e-4;
       // the triangle way: F2 moved to the head of F1 (and F3 to the head of F1 + F2), faint
       moved2[0].visible = false;   // (F1 is never moved)
       setArrow(moved2[1], at(ff[0]), ff[1]); moved2[1].visible = show(v.triangle);
@@ -989,6 +990,7 @@ export default {
     }
     function tick2(dt) {
       if (demo2 === null || many2() !== 2) return;
+      if (ctx.locked.has('a2')) { if (playing) stopSoon = true; return; }
       demo2 = Math.min(180, demo2 + 15 * dt);
       const to = (A2(0) + Math.floor(demo2 + 1e-9)) % 360;
       if (to !== A2(1)) { quiet = true; ctx.set('a2', to); quiet = false; }
@@ -1121,7 +1123,8 @@ export default {
     const uNow = () => (run.state === 'ready' ? run.u0 : run.u);
     function toReady() {
       Object.assign(run, { state: 'ready', u: run.u0, v: 0, hit: null, tA: null, pinned: false, slack: false, uLand: null, t: 0, path: 0, cut: false, stopA: false, stopB: false, a1: 0, at1: null, marks: 0 });
-      ghosts.count = 0; ctx.seek(0); moved3 = true;
+      ghosts.count = 0; moved3 = true;
+      if (onSlope()) ctx.seek(0);   // (put back from another scene, by a change of mode: the clock there is not this run's)
     }
     function letGo() {
       Object.assign(run, { u: run.u0, v: 0, hit: null, tA: null, pinned: false, slack: false, uLand: null, t: 0, path: 0, cut: false, stopA: false, stopB: false, at1: null, marks: 0 });
@@ -1270,7 +1273,8 @@ export default {
       set(A3.normal, cA, n.clone().multiplyScalar(p.N * per), v.forces);
       const fr = movingA || heldStill ? p.friction : 0;
       set(A3.friction, surface(u).add(n.clone().multiplyScalar(0.02)), d.clone().multiplyScalar(fr * per), v.forces && after && Math.abs(fr) > 1e-6);
-      const T3 = tied && (movingA || state === 'stuck') ? p.tension : 0;   // (at an end the string's pull is not shown: what holds the pair then is the stop or the floor)
+      // (let go against an end: both stand still, so the string carries B's whole weight — or, B on the floor, an unknown part of it)
+      const T3 = !tied || !(movingA || state === 'stuck') ? 0 : !run.pinned ? p.tension : u >= highest() - 1e-9 && highest() < SL.UMAX - 1e-9 ? 0 : mB() * G;   // (B on the floor: not shown)
       set(A3.tension, cA, d.clone().multiplyScalar(T3 * per), v.forces && T3 > 0);
       const aA = movingA ? p.a : 0, fallingB = run.cut && !run.stopB && state === 'run', aB = tied ? aA : fallingB ? G : 0;
       set(A3.net, cA, d.clone().multiplyScalar(mA() * aA * per), v.net && movingA);
@@ -1427,6 +1431,7 @@ export default {
         S1.visible = onScales(); S2.visible = onTable(); S3.visible = onSlope();
         view.look(LOOK[value][tall() ? 1 : 0]);
         moved = moved2Flag = moved3 = true;
+        for (const one of Object.keys(last3)) last3[one] = ctx.values[one];
         return;
       }
       if (onTable()) change2(id, value);
@@ -1435,7 +1440,7 @@ export default {
     let wasAdv3 = ctx.advanced;
     ctx.on('mode', () => {
       plot2(); moved2Flag = moved3 = true;
-      if (ctx.advanced !== wasAdv3) { wasAdv3 = ctx.advanced; if (run.state !== 'ready') { ctx.setPlaying(false); toReady(); } }   // (the incline: a run begun under the other mode's friction or with the string cut starts afresh)
+      if (ctx.advanced !== wasAdv3) { wasAdv3 = ctx.advanced; if (run.state !== 'ready') { if (onSlope()) ctx.setPlaying(false); toReady(); } }   // (the incline: a run begun under the other mode's friction or with the string cut starts afresh)
     });
 
     note(); plot(); plot2();

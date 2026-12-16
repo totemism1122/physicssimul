@@ -12,7 +12,7 @@ export const TAU = Math.PI * 2;
 export const GOLD = '#e3c26b', BLUE = '#6fa8e8', INK = '#f3eedf';
 export const minus = (s) => s.replace('-', '−');
 export const fix = (x, d) => { const k = 10 ** d, r = Math.sign(x) * Math.round(Math.abs(x) * k + 1e-6) / k; return minus((r === 0 ? 0 : r).toFixed(d)); };
-export const comma = (x) => minus(Math.round(x).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','));
+export const comma = (x) => minus((Math.sign(x) * Math.round(Math.abs(x) + 1e-6)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','));
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 // 5.9 × 10²⁵
 export const sci = (x, d = 1) => {
@@ -69,10 +69,8 @@ export function createStage({ T, kit, view, world, again }) {
   const across = () => Math.tan(view.camera.fov * Math.PI / 360) * view.camera.aspect, upward = () => Math.tan(view.camera.fov * Math.PI / 360);
 
   // ---------- names and lists of values ----------
-  // (smaller writing where the screen is short: a phone held sideways, or upright with little height)
-  const sizeLabel = (one) => { const f = squat() ? (one.lines ? '10px' : '11px') : short() && one.lines ? '11px' : ''; if (one.l.el.style.fontSize !== f) one.l.el.style.fontSize = f; };
   // lines: a block of several lines. shift: how far up the screen from its point (lengths of the scene; negative: below)
-  const labelOf = (lines = false, shift = 0) => { const at = new T.Vector3(), one = { at, lines, shift0: shift, l: view.label(at, lines, shift) }; sizeLabel(one); return one; };
+  const labelOf = (lines = false, shift = 0) => { const at = new T.Vector3(), one = { at, lines, shift0: shift, l: view.label(at, lines, shift) }; return one; };
   function name(one, on, where, text) { one.l.show(on); if (!on) return; one.at.copy(where); one.base = where.clone(); one.first = false; one.l.write(text); }
   // a name moved sideways on the screen, so that its edge (not its middle) is at its point: dir -1, it stands to the left
   function beside(one, dir) {
@@ -122,7 +120,6 @@ export function createStage({ T, kit, view, world, again }) {
     let changed = false;
     for (const one of [...labels.filter((o) => o.first), ...labels.filter((o) => !o.first && !o.keep), ...labels.filter((o) => !o.first && o.keep)]) {
       const el = one.l.el; if (el.hidden || !one.base) continue;
-      sizeLabel(one);
       const want = one.wantShift ?? one.shift0, w = el.offsetWidth, h = el.offsetHeight;
       const p = sprite.copy(one.base).addScaledVector(upScreen, want).project(view.camera);
       if (p.z > 1 || !Number.isFinite(p.x + p.y + p.z)) continue;

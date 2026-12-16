@@ -35,6 +35,10 @@ button { font: inherit; color: inherit; }
 #sky { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #app { position: fixed; inset: 0; }
 
+/* a simulation could not be fetched: the notice over the screen before it (js/main.js) */
+.load-failed { position: fixed; z-index: 10; left: 50%; top: 50%; transform: translate(-50%, -50%); width: max-content; max-width: calc(100vw - 32px);
+  padding: 16px 24px; border: 1px solid var(--gold); border-radius: 14px; background: rgba(11, 13, 22, 0.94); font-size: 16px; line-height: 1.5; text-align: center; cursor: pointer; }
+
 /* every screen dissolves in and out */
 /* the page runs to the edges of the glass (viewport-fit=cover); what is written keeps clear of the notch and the rounded corners */
 .screen { position: absolute; inset: 0; opacity: 0; transition: opacity 0.26s ease; overflow: hidden auto;

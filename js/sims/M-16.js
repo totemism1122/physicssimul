@@ -169,7 +169,7 @@ export default {
         text: '① 그래프 "정상파 성분의 진폭"을 열고 줄의 가운데, 1/3 되는 곳, 1/4 되는 곳을 차례로 튕겨 보세요. 각각 몇 배 진동이 없나요? 없는 정상파는 튕긴 곳에 무엇이 있는 정상파인가요?<br>② 줄의 기본 진동과 그 소리는 진동수가 같습니다. 그런데 줄에서의 파장과 공기에서의 파장은 왜 다른가요?' },
       { id: 'rec3', label: '지금 값 기록', kind: 'action', when: isShut },
       { id: 'log3', label: '기록 표', kind: 'table', wide: true, rows: 5, when: isShut,
-        text: '마개를 입구 쪽에서 천천히 빼면서 소리가 가장 크게 들리는 곳마다 "지금 값 기록"을 누릅니다. 진동수마다 한 줄에, 입구에서 첫 번째(<i>l</i><sub>0</sub>), 두 번째(<i>l</i><sub>1</sub>), 세 번째(<i>l</i><sub>2</sub>) 자리를 적습니다. 파장은 이웃한 두 자리의 차로 구합니다: <i>λ</i> = 2(<i>l</i><sub>2</sub> − <i>l</i><sub>1</sub>). 세 번째 자리가 관을 벗어나면 2(<i>l</i><sub>1</sub> − <i>l</i><sub>0</sub>)로 구합니다. 진동수가 300 Hz보다 낮으면 자리가 하나뿐이라 구할 수 없습니다.',
+        text: '마개를 입구 쪽에서 천천히 빼면서 소리가 가장 크게 들리는 곳마다 "지금 값 기록"을 누릅니다. 진동수마다 한 줄에, 입구에서 첫 번째(<i>l</i><sub>0</sub>), 두 번째(<i>l</i><sub>1</sub>), 세 번째(<i>l</i><sub>2</sub>) 자리를 적습니다. 파장은 이웃한 두 자리의 차로 구합니다: <i>λ</i> = 2(<i>l</i><sub>2</sub> − <i>l</i><sub>1</sub>). 세 번째 자리가 관을 벗어나면 2(<i>l</i><sub>1</sub> − <i>l</i><sub>0</sub>)로 구합니다. 진동수가 280 Hz보다 낮으면 자리가 하나뿐이라 구할 수 없습니다.',
         columns: [{ label: '진동수 <i>f</i>', unit: 'Hz' }, { label: '<i>l</i><sub>0</sub>', unit: 'cm' }, { label: '<i>l</i><sub>1</sub>', unit: 'cm' }, { label: '<i>l</i><sub>2</sub>', unit: 'cm' },
           { label: '파장 <i>λ</i>', unit: 'm' }, { label: '속력 <i>fλ</i>', unit: 'm/s', result: true }, { label: '4<i>f</i><i>l</i><sub>0</sub>', unit: 'm/s', advanced: true, result: true }] },
       { id: 'think3', label: '생각해 볼 것', kind: 'note', when: isPipe,
@@ -357,7 +357,7 @@ export default {
       const v = vals(), left = cord.since + SETTLE - cord.t;
       if (left > 1e-6) { say(`${fix(Math.ceil(left * 10) / 10, 1)}초 더 흔든 뒤에 기록합니다`, new T.Vector3(X0 + v.len * U1 / 2, Y1 + 1.6, 0), 1.8); return; }
       const lam = cord.v / v.freq, amp = ampNow(), key = `${v.len}:${v.freq}:${cord.v}`;
-      ctx.tables.log1.add([fix(v.len, 2), fix(v.freq, 2), fix(lam, 2), fix(v.len / (lam / 2), 2), fix(amp * 100, 1), `${fix(amp / drive(v.freq), 1)}배`, fix(cord.v, 2)], key === logKey);
+      ctx.tables.log1.add([fix(v.len, 2), fix(v.freq, 2), fix(lam, 3), fix(v.len / (lam / 2), 2), fix(amp * 100, 2), `${fix(amp / drive(v.freq), 1)}배`, fix(cord.v, 2)], key === logKey);
       logKey = key;
     }
     // (advanced) the amplitude the theory gives once settled
@@ -426,9 +426,9 @@ export default {
       out.push(narrow ? `${it('f')} ${fix(v.freq, 2)} Hz · ${it('l')} ${fix(v.len, 2)} m${adv ? '' : ` · ${it('v')} ${V1} m/s`}`
         : `진동수 ${it('f')} ${fix(v.freq, 2)} Hz · 줄의 길이 ${it('l')} ${fix(v.len, 2)} m${adv ? '' : ` · 파동의 속력 ${it('v')} ${V1} m/s`}`);
       if (adv) out.push(`${narrow ? '' : '파동의 속력 '}${it('v')} = √(${it('F')}/${it('μ')}) = ${fix(cord.v, 2)} m/s (${it('F')} ${fix(v.ten1, 2)} N, ${it('μ')} ${v.mu1} g/m)`);
-      const wave = `파장 ${it('λ')} = ${it('v')}/${it('f')} = ${fix(lam, 2)} m`;
+      const wave = `파장 ${it('λ')} = ${it('v')}/${it('f')} = ${fix(lam, 3)} m`;
       if (adv && low.matches) out[0] += ` · ${wave}`; else out.push(wave);   // (one line fewer on a low screen: clear of the menu button)
-      out.push(`배의 진폭 ${fix(amp * 100, 1)} cm (진동 발생기의 진폭 ${fix(drive(v.freq) * 100, 1)} cm)`);
+      out.push(`배의 진폭 ${fix(amp * 100, 2)} cm (진동 발생기의 진폭 ${fix(drive(v.freq) * 100, 3)} cm)`);
       if (grown) out.push(nn === 1 ? `정상파: 기본 진동 (고유 진동수 ${it('f')}<sub>1</sub> = ${it('v')}/2${it('l')} = ${fix(cord.v / (2 * v.len), 2)} Hz)`
         : `정상파: ${nn}배 진동 (고유 진동수 ${it('f')}<sub>${nn}</sub> = ${nn}${it('v')}/2${it('l')} = ${fix(nn * cord.v / (2 * v.len), 2)} Hz)`);
       L.list.l.write(out.join('<br>'));
@@ -824,6 +824,8 @@ export default {
       if (g < 0.7 * cOf(v.pfreq, l).peak) { say('소리가 더 큰 곳을 찾아 기록합니다', at, 1.8); return; }
       const k = (Math.round(4 * (l + EC) * v.pfreq / SOUND) - 1) / 2;
       if (k > 2) { say('세 번째 큰 소리까지만 기록합니다', at, 1.8); return; }
+      // (loud at the tube's far end, but the loudest place is beyond it: the place would be read wrong)
+      if ((2 * k + 1) * SOUND / v.pfreq / 4 - EC > PLMAX) { say('소리가 가장 큰 곳은 마개를<br>더 빼야 하는 곳이라 기록하지 않습니다', at, 2.4); return; }
       const rows = ctx.tables.log3.rows, old = rows.findIndex((row) => row.f === v.pfreq), at3 = old < 0 ? [null, null, null] : rows.splice(old, 1)[0].at;
       at3[k] = l;
       const far = 5 * SOUND / v.pfreq / 4 - EC > PLMAX;   // (the third place is out of the tube)

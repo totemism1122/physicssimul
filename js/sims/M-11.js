@@ -704,7 +704,7 @@ export default {
       }
       function advance(dt) {
         clockT += dt;
-        if (rate >= 20) { while (nextAt <= clockT) { startThrow(); nextAt += 1 / rate; } if (single) { single = false; ctx.setPlaying(false); } }
+        if (rate >= 20) { while (nextAt <= clockT) { startThrow(); nextAt += 1 / rate; if (single) break; } if (single) { single = false; nextAt = clockT; ctx.setPlaying(false); } }   // (one press, one throw, however long the frame)
         else if (!job && clockT >= nextAt) { startThrow(); nextAt = clockT + 1 / rate; }
         moved = true;
       }
@@ -880,7 +880,7 @@ export default {
       }
       function advance(dt) {
         clockT += dt;
-        if (rate >= 10) { while (nextAt <= clockT) { startRoll(); nextAt += 1 / rate; } if (single) { single = false; ctx.setPlaying(false); } }
+        if (rate >= 10) { while (nextAt <= clockT) { startRoll(); nextAt += 1 / rate; if (single) break; } if (single) { single = false; nextAt = clockT; ctx.setPlaying(false); } }   // (one press, one throw, however long the frame)
         else if (!job && clockT >= nextAt) { startRoll(); nextAt = clockT + 1 / rate; }
         moved = true;
       }

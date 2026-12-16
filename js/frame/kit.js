@@ -76,17 +76,19 @@ export function createKit(T) {
 
   // An arrow for marking a direction in the scene (a current, a field, a force). It starts at its position and
   // points along +Y until aimed. It is drawn over everything else, like a mark on a diagram, unless overlay is false.
+  // It is always as long as it is told to be: one too short for its head (least) is drawn smaller as a whole.
   const UP = new T.Vector3(0, 1, 0);
   function arrow(color, thick = 0.05, overlay = true) {
     const material = new T.MeshBasicMaterial({ color, transparent: true, depthTest: !overlay, depthWrite: false });
-    const g = new T.Group(), head = thick * 6;
+    const g = new T.Group(), head = thick * 6, least = thick * 7;
     const shaft = new T.Mesh(cyl(thick, thick, 1, 14), material), tip = new T.Mesh(new T.ConeGeometry(thick * 2.6, head, 18), material);
     if (overlay) shaft.renderOrder = tip.renderOrder = 10;
     g.add(shaft, tip);
     g.material = material;
     g.setLength = (length) => {
-      const body = Math.max(0.001, length - head);
-      shaft.scale.y = body; shaft.position.y = body / 2; tip.position.y = body + head / 2;
+      const k = Math.min(1, Math.max(1e-4, length / least)), body = Math.max(least, length) * k - head * k;   // (k: 1 but for a short one)
+      shaft.scale.set(k, body, k); shaft.position.y = body / 2;
+      tip.scale.setScalar(k); tip.position.y = body + head * k / 2;
     };
     g.aim = (direction) => g.quaternion.setFromUnitVectors(UP, direction);   // direction: a unit vector
     g.setLength(1);

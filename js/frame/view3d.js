@@ -84,7 +84,7 @@ export function createView3D(T, canvas, ctx, cam = {}) {
 
   // ---------- pointer: work an object, turn the camera, or zoom ----------
   const ray = new T.Raycaster(), ndc = new T.Vector2(), pointers = new Map();
-  let tool = null, held = null, pinch = 0;
+  let tool = null, held = null, heldBy = null, pinch = 0;   // heldBy: the pointer that took the object; another finger neither moves it nor lets it go
   function rayAt(e) {
     const r = canvas.getBoundingClientRect();
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
@@ -97,16 +97,16 @@ export function createView3D(T, canvas, ctx, cam = {}) {
     try { canvas.setPointerCapture(e.pointerId); } catch (error) { /* a pointer that cannot be captured still works */ }
     if (pointers.size !== 1 || !tool) return;
     const grip = tool.pick(rayAt(e));
-    if (grip && tool.start(grip, ray.ray) !== false) { held = grip; canvas.style.cursor = 'grabbing'; dirty = true; }
+    if (grip && tool.start(grip, ray.ray) !== false) { held = grip; heldBy = e.pointerId; canvas.style.cursor = 'grabbing'; dirty = true; }
   }
   function up(e) {
     pointers.delete(e.pointerId); pinch = 0;
-    if (held) { held = null; tool.end(); canvas.style.cursor = ''; dirty = true; }
+    if (held && e.pointerId === heldBy) { held = null; tool.end(); canvas.style.cursor = ''; dirty = true; }
   }
   function move(e) {
     if (!pointers.has(e.pointerId)) { if (tool) canvas.style.cursor = tool.cursor(tool.pick(rayAt(e))); return; }
     const prev = pointers.get(e.pointerId); pointers.set(e.pointerId, [e.clientX, e.clientY]);
-    if (held) { tool.move(rayAt(e)); dirty = true; }
+    if (held) { if (e.pointerId === heldBy) { tool.move(rayAt(e)); dirty = true; } }
     else if (pointers.size === 1 && ctx.view.kind === 'free') {
       goal = null;
       orbit.theta -= (e.clientX - prev[0]) * 0.006;

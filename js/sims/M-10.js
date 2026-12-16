@@ -405,7 +405,7 @@ export default {
             if (Math.abs(engX - CUP_X) < 0.7) { engX = CUP_X; onCup = true; if (model.canGo()) { byHand = true; ctx.setPlaying(true); byHand = false; } } else { engX = PARK_X; onCup = false; }
             moved = true; return;
           }
-          if (holdWheel) { omega = Math.max(-FLICK_MAX, Math.min(FLICK_MAX, holdWheel.rate)); if ((performance.now() - holdWheel.t) > 150) omega = 0; holdWheel = null; if (omega !== 0) ctx.setPlaying(true); }
+          if (holdWheel) { omega = Math.max(-FLICK_MAX, Math.min(FLICK_MAX, holdWheel.rate)); if ((performance.now() - holdWheel.t) > 150) omega = 0; holdWheel = null; if (omega !== 0) { byHand = true; ctx.setPlaying(true); byHand = false; } }   // (turned by hand: the engine stays where it is, on the mug or off it)
           moved = true;
         },
         frame() {

@@ -85,9 +85,9 @@ export default {
       { id: 'phi', label: 'C로 오는 소리의 방향', kind: 'toggle', value: true, advanced: true, when: isSrc },
       { id: 'velocity', label: '속도', kind: 'toggle', value: true },
       { id: 'numbers', label: '값', kind: 'toggle', value: true },
-      { id: 'listen', label: '소리 듣기', kind: 'choice', value: 'off', when: isSrc,
+      { id: 'listen', label: '소리 듣기', kind: 'choice', value: 'off', again: true, when: isSrc,
         options: [{ id: 'off', label: '끔' }, { id: 'a', label: '마이크 A' }, { id: 'b', label: '마이크 B' }, { id: 'c', label: '마이크 C' }, { id: 's', label: '음원 S' }] },
-      { id: 'listenO', label: '소리 듣기', kind: 'choice', value: 'off', when: isObs,
+      { id: 'listenO', label: '소리 듣기', kind: 'choice', value: 'off', again: true, when: isObs,
         options: [{ id: 'off', label: '끔' }, { id: 'o', label: '관측자 O' }, { id: 's', label: '음원 S' }] },
     ],
     inquiry: [
@@ -682,6 +682,8 @@ export default {
           out.push(`O에 대한 음파의 속력 ${it('v')} + ${it('v')}<sub>O</sub> = ${comma((1 + uo) * SOUND)} m/s`);
           if (narrow) { out.push(`O: 식 ${fo} · 잰 값 ${read(2)}`); if (held(2)) out.push(`움직이는 동안: ${held(2)}`); }
           else out.push(`O의 진동수(식) (${it('v')} + ${it('v')}<sub>O</sub>)/(${it('v')} − ${it('v')}<sub>S</sub>)·${it('f')} = ${fo} · 잰 값 ${read(2)}${kept(2)}`);
+          // (the run over before two crests sent out on the move had reached O on the move: no measured value to set against the formula)
+          if (run.logged && !held(2)) out.push(narrow ? '달린 거리가 짧아, 움직이는 동안의<br>진동수를 재기 전에 멈췄습니다' : '달린 거리가 짧아, 움직이는 동안의 진동수를 재기 전에 멈췄습니다');
         }
         L.list.l.write(out.join('<br>'));
         const depth = new T.Vector3(0, 0.5, 0);
@@ -883,7 +885,7 @@ export default {
       boomT = run.t;
     }
     const hush = () => { if (document.hidden) tone(0); };
-    const leave = () => {   // (the frame has no word for a simulation closed: the address changes)
+    const leave = () => {   // (made before the frame told of a simulation closed, its leave(): the address changes)
       if (/\/M-14(\?|$)/.test(location.hash)) return;   // (still here: another mode)
       if (sound.ac) sound.ac.close(); sound.ac = null;
       document.removeEventListener('visibilitychange', hush); window.removeEventListener('hashchange', leave);

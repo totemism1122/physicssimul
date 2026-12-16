@@ -17,10 +17,12 @@ if (document.fonts && document.fonts.load) document.fonts.load('16px "Noto Serif
 export function createTrace({ window = 8, range = 1, read = (value) => value.toFixed(1) } = {}) {
   const trace = {
     window, range, read, t: [], v: [], gap: [], stamp: 0,
+    began: 0,   // when the stretch of the oldest sample kept began (its own first samples may have been dropped)
     // gap: true starts a new stretch (the recording was standing still before this sample)
     add(t, v, gap = false) {
+      if (!trace.t.length) trace.began = t;
       trace.t.push(t); trace.v.push(v); trace.gap.push(gap); trace.stamp++;
-      while (trace.t.length > 2 && trace.t[1] < t - window) { trace.t.shift(); trace.v.shift(); trace.gap.shift(); }
+      while (trace.t.length > 2 && trace.t[1] < t - trace.window) { trace.t.shift(); trace.v.shift(); trace.gap.shift(); if (trace.gap[0]) trace.began = trace.t[0]; }   // (the simulation may widen the window during a run)
     },
     clear() { trace.t.length = trace.v.length = trace.gap.length = 0; trace.stamp++; },
   };
@@ -75,6 +77,7 @@ function keepDrawn(canvas, key, paint) {
 
 // item: { x: name of the time axis, plots: [{ y: name, trace: id }] }. Several plots share the time axis, one above
 // the other. xUnit: the unit of that axis where a record is kept against something other than time ('m'; 's' if left out).
+// xDigits: how many decimals the place of a marked point is written with (2 if left out).
 // A plot may hold several lines instead of one: { y, lines: [{ trace, color, name }] }.
 // span: [from, to]. The horizontal axis then shows just that stretch, whatever the record: for a quantity that may go
 // back and forth or stand still, like the volume of a gas. The record is drawn as a path from sample to sample, the
@@ -182,6 +185,7 @@ export function createGraph(canvas, item, traces) {
       const shown = picks.filter((one) => Math.abs(one.trace.t[one.k] - place) <= span * 0.015);
       let from = here.k;                           // time is counted from where this stretch of the record began
       while (from > 0 && !here.trace.gap[from]) from--;
+      const began = from ? here.trace.t[from] : here.trace.began;
       const x = px(place), at = (one) => one.trace.v[one.k];
       g.strokeStyle = 'rgba(243, 238, 223, 0.5)'; g.lineWidth = 1;
       g.beginPath(); g.moveTo(x, top); g.lineTo(x, bottom); g.stroke();
@@ -189,7 +193,7 @@ export function createGraph(canvas, item, traces) {
       for (const one of shown) { g.beginPath(); g.arc(x, py(at(one)), 3.5, 0, Math.PI * 2); g.fill(); }
       const text = shown.map((one) => { const value = one.trace.read(at(one)); return value && `${one.name ? `${one.name} ` : ''}${value}`; }).filter(Boolean).join('   ');
       if (text) notes.push(() => note(g, text, x, lines.length > 1 ? top + size * 1.6 : py(at(shown[0])), size, w));
-      if (i === plots.length - 1) notes.push(() => note(g, `${(fixed ? place : place - here.trace.t[from]).toFixed(2)} ${item.xUnit || 's'}`, x, bottom + size * 1.9, size, w - g.measureText(item.x).width - size * 0.8));
+      if (i === plots.length - 1) notes.push(() => note(g, `${(fixed ? place : place - began).toFixed(item.xDigits || 2)} ${item.xUnit || 's'}`, x, bottom + size * 1.9, size, w - g.measureText(item.x).width - size * 0.8));
     });
     for (const write of notes) write();            // the writing goes on top of every plot
     g.fillStyle = INK; g.textAlign = 'right'; g.fillText(item.x, w - 2, h - size * 0.75);

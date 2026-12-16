@@ -334,6 +334,7 @@ export async function simScreen(found, query, setAddress) {
     el, title: `${found.sim.name} · ${found.subject.name}`,
     enter() { view3d.start(); place(); },
     leave() {
+      if (scene.leave) scene.leave();   // the simulation puts away what it left outside the screen (a sound, a timer, a listener on window)
       clock.pause(); closePanel(); view3d.dispose();
       for (const panel of pinned.values()) panel.stop();
       window.removeEventListener('resize', onResize); tall.removeEventListener('change', onResize);

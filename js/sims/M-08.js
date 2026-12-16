@@ -155,11 +155,11 @@ export default {
     ],
     inquiry: [
       { id: 'specLog', label: '기록 표', kind: 'table', rows: 8, wide: true, when: isSpec,
-        text: '가열기를 꺼내거나 60초 가열이 끝나면 용기마다 한 줄씩 적힙니다. 가한 열과 온도 변화는 처음(20 ℃)부터 잰 값입니다.',
+        text: '가열기를 꺼내거나 60초 가열이 끝나면 용기마다 한 줄씩 적힙니다. 가한 열과 온도 변화는 처음(20 ℃)부터 잰 값입니다. 나눗셈은 반올림하기 전의 값으로 합니다.',
         columns: [{ label: '용기' }, { label: '물질' }, { label: '질량 m', unit: 'g' }, { label: '가한 열 Q', unit: 'J' }, { label: '온도 변화 ΔT', unit: '℃', result: true },
           { label: '열용량 Q ÷ ΔT', unit: 'J/℃', result: true }, { label: 'Q ÷ (mΔT)', unit: 'J/kg·℃', result: true }] },
       { id: 'mixLog', label: '기록 표', kind: 'table', rows: 8, wide: true, when: isMix,
-        text: '물체와 물의 온도가 같아지면 한 줄씩 적힙니다. 온도는 열량계의 온도계로 잰 값이고, 열은 얻으면 +, 잃으면 −로 적습니다.',
+        text: '물체와 물의 온도가 같아지면 한 줄씩 적힙니다. 온도는 열량계의 온도계로 잰 값이고, 열은 얻으면 +, 잃으면 −로 적습니다. 열은 반올림하기 전의 온도로 계산합니다.',
         columns: [{ label: '열량계' }, { label: '물체' }, { label: '물체 m', unit: 'g' }, { label: '물 m', unit: 'g' }, { label: '물체의<br>처음 온도', unit: '℃' }, { label: '열평형<br>온도', unit: '℃', result: true },
           { label: '물체의 열<br>cmΔT', unit: 'J', result: true }, { label: '물의 열<br>cmΔT', unit: 'J', result: true }] },
       { id: 'phaseLog', label: '기록 표', kind: 'table', rows: 8, wide: true, when: isPhase,
@@ -187,10 +187,7 @@ export default {
     let moved = true;
 
     // ---------- shared: labels kept clear of the bars (as in M-06) ----------
-    const madeLabels = [];
-    // (smaller writing where the screen is short: a phone held sideways, or upright with little height)
-    const sizeLabel = (one) => { const f = squat() ? (one.lines ? '10px' : '11px') : short() && one.lines ? '11px' : ''; if (one.l.el.style.fontSize !== f) one.l.el.style.fontSize = f; };
-    const labelOf = (lines = false, shift = 0) => { const at = new T.Vector3(), one = { at, lines, shift0: shift, l: view.label(at, lines, shift) }; madeLabels.push(one); sizeLabel(one); return one; };
+    const labelOf = (lines = false, shift = 0) => { const at = new T.Vector3(), one = { at, lines, shift0: shift, l: view.label(at, lines, shift) }; return one; };
     function name(one, on, where, text) { one.l.show(on); if (!on) return; one.at.copy(where); one.base = where.clone(); one.first = false; one.l.write(text); }
     // a name moved sideways on the screen, so that its edge (not its middle) is at its point: dir -1, it stands to the left
     function beside(one, dir) {
@@ -239,7 +236,6 @@ export default {
       let changed = false;
       for (const one of [...labels.filter((o) => o.first), ...labels.filter((o) => !o.first && !o.keep), ...labels.filter((o) => !o.first && o.keep)]) {
         const el = one.l.el; if (el.hidden || !one.base) continue;
-        sizeLabel(one);
         const want = one.wantShift ?? one.shift0, w = el.offsetWidth, h = el.offsetHeight;
         const p = sprite.copy(one.base).addScaledVector(upScreen, want).project(view.camera);
         if (p.z > 1 || !Number.isFinite(p.x + p.y + p.z)) continue;
@@ -393,7 +389,7 @@ export default {
         if (st.Q <= 0 || Math.abs(st.Q - st.logged) < 1e-6) return;
         st.logged = st.Q;
         const m = sampleOf(ctx.values, st.id), kg = massOf(st), dT = st.T - ROOM;
-        ctx.tables.specLog?.add([st.id, m.name, String(kg * 1000), comma(st.Q), fix(dT, 1), capText(st.Q / dT), comma(st.Q / (kg * dT))]);
+        ctx.tables.specLog?.add([st.id, m.name, String(kg * 1000), comma(st.Q), fix(dT, 2), capText(st.Q / dT), comma(st.Q / (kg * dT))]);
       }
       function advance(dt) {
         let real = dt * SPEC_PACE;
@@ -452,13 +448,13 @@ export default {
           else { st.block.scale.set(sh.r, sh.h, sh.r); st.block.position.y = BASE + sh.h / 2; st.metalM.color.setHex(m.color); st.hole.position.y = BASE + sh.h + 0.005; }
           st.heater.position.y = st.y;
           st.heater.userData.coil.emissive.setHex(st.on && !st.cut ? 0x8a2a10 : 0x000000);
-          st.display.userData.write(`온도계 ${st.id}`, `${fix(st.T, 1)} ℃`);
+          st.display.userData.write(`온도계 ${st.id}`, `${fix(st.T, 2)} ℃`);
           const x = st.s.position.x;
           name(st.name, true, new T.Vector3(x + st.side * 0.12, st.y + 1.85, 0), st.on || fromTop() ? `용기 ${st.id}` : `용기 ${st.id}<br>(가열기를 끌어<br>내려 꽂기)`);
           beside(st.name, st.side);
           const dT = st.T - ROOM, kg = massOf(st);
           const lines = [`<b>${st.id}</b>: ${m.name} ${Math.round(kg * 1000)} g (비열 ${comma(m.c)} J/kg·℃)`, `가한 열 Q = <b>${comma(st.Q)} J</b>`,
-            `온도 변화 ΔT = <b>${fix(dT, 1)} ℃</b>`, `열용량 Q ÷ ΔT = ${dT > 0.05 ? `${capText(st.Q / dT)} J/℃` : '—'}`,
+            `온도 변화 ΔT = <b>${fix(dT, 2)} ℃</b>`, `열용량 Q ÷ ΔT = ${dT > 0.05 ? `${capText(st.Q / dT)} J/℃` : '—'}`,
             st.cut ? (st.pair ? `용기 ${st.id === 'A' ? 'B' : 'A'}의 가열기와 함께 꺼졌습니다` : water ? `물이 끓지 않도록 ${WATER_STOP} ℃에서 가열기가 꺼졌습니다` : `${METAL_STOP} ℃에서 가열기가 꺼졌습니다`) : ''];
           name(st.list, !!v.numbers, new T.Vector3(x, 0, 0.9), lines.filter(Boolean).join('<br>'));
           st.list.wantShift = -0.05;
@@ -817,7 +813,7 @@ export default {
       function log(st) {
         const m = metalOf(st), qb = m.c * mb() * (st.Tb - T0()), qw = C_WATER * mw() * (st.Tw - ROOM);
         const signed = (q) => (q > 0 ? '+' : '') + comma(q);
-        ctx.tables.mixLog?.add([st.id, m.name, String(Math.round(mb() * 1000)), String(Math.round(mw() * 1000)), String(T0()), fix(st.Tw, 1), signed(qb), signed(qw)]);
+        ctx.tables.mixLog?.add([st.id, m.name, String(Math.round(mb() * 1000)), String(Math.round(mw() * 1000)), String(T0()), fix(st.Tw, 2), signed(qb), signed(qw)]);
       }
       function putIn(st) { st.x = st.cupX; st.y = BASE + 0.01; st.inCup = true; st.t = 0; st.trace = [[tReal, st.Tb, st.Tw]]; }
       function advance(dt) {
@@ -876,11 +872,11 @@ export default {
             p.m.material.opacity = h ? 0.2 * Math.sin(Math.PI * p.age) : 0;
             p.m.position.set(st.bathX + Math.sin(j * 2.3) * 0.15, BATH_RIM + 0.15 + p.age * 0.6, Math.cos(j * 1.9) * 0.1); p.m.scale.setScalar(0.6 + p.age * 0.7);
           });
-          st.display.userData.write(`열량계 ${st.id}`, `${fix(st.Tw, 1)} ℃`);
+          st.display.userData.write(`열량계 ${st.id}`, `${fix(st.Tw, 2)} ℃`);
           name(st.name, true, new T.Vector3(st.s.position.x + st.x, st.y + sz.h + 0.45, 0), st.inCup ? `물체 ${st.id}` : `물체 ${st.id}<br>(끌어서 열량계에 넣기)`);
           const cb = m.c * mb(), qb = Math.abs(cb * (st.Tb - T0())), qw = Math.abs(C_WATER * mw() * (st.Tw - ROOM));
           const lines = [`<b>${st.id}</b>: ${m.name} ${Math.round(mb() * 1000)} g → 물 ${Math.round(mw() * 1000)} g`,
-            `물체의 온도 <b>${fix(st.Tb, 1)} ℃</b> (처음 ${T0()} ℃)`, `물의 온도 <b>${fix(st.Tw, 1)} ℃</b> (처음 ${ROOM} ℃)`,
+            `물체의 온도 <b>${fix(st.Tb, 2)} ℃</b> (처음 ${T0()} ℃)`, `물의 온도 <b>${fix(st.Tw, 2)} ℃</b> (처음 ${ROOM} ℃)`,
             st.inCup ? `물체가 ${h ? '잃은' : '얻은'} 열 = <b>${comma(qb)} J</b>` : '', st.inCup ? `물이 ${h ? '얻은' : '잃은'} 열 = <b>${comma(qw)} J</b>` : '',
             st.settled ? '열평형: 두 온도가 같아졌습니다' : ''];
           name(st.list, !!v.numbers, new T.Vector3(st.s.position.x, 0, 0.9), lines.filter(Boolean).join('<br>'));

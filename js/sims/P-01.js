@@ -46,7 +46,7 @@ export default {
       { id: 'bCount', label: 'B 나무 도막', value: 2, ...COUNT }, { id: 'bPos', label: 'B의 위치', value: 0.75, ...PLACE },
       { id: 'pivot', label: '받침점의 위치', kind: 'slider', min: 0, max: 1, step: 0.01, value: 0.5, digits: 2, unit: ' m', when: onLever, advanced: true },
       { id: 'barWeight', label: '막대의 무게', kind: 'slider', min: 1, max: 4, step: 0.5, value: 2, digits: 1, unit: ' N', when: onLever, advanced: true },
-      { id: 'object', label: '물체', kind: 'choice', value: 'ga', when: onBoard, options: Object.keys(KINDS).map((id) => ({ id, label: NAMES[id] })) },
+      { id: 'object', label: '물체', kind: 'choice', value: 'ga', again: true, when: onBoard, options: Object.keys(KINDS).map((id) => ({ id, label: NAMES[id] })) },
       { id: 'baseWidth', label: '받침면의 너비', kind: 'slider', min: 4, max: 10, step: 1, value: 6, unit: ' cm', when: onBoard },
       { id: 'lean', label: '기울인 각', kind: 'slider', min: 0, max: LEAN, step: 1, value: 0, unit: '°', when: onBoard },
       { id: 'cgHeight', label: '무게 중심의 높이', kind: 'slider', min: 4, max: 8, step: 0.1, value: 6, digits: 1, unit: ' cm', when: onBoard, advanced: true },

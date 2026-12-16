@@ -231,10 +231,7 @@ export default {
     let moved = true;
 
     // ---------- shared: labels kept clear of the bars (as in M-06) ----------
-    const madeLabels = [];
-    // (smaller writing where the screen is short: a phone held sideways, or upright with little height)
-    const sizeLabel = (one) => { const f = squat() ? (one.lines ? '10px' : '11px') : short() && one.lines ? '11px' : ''; if (one.l.el.style.fontSize !== f) one.l.el.style.fontSize = f; };
-    const labelOf = (lines = false, shift = 0) => { const at = new T.Vector3(), one = { at, lines, shift0: shift, l: view.label(at, lines, shift) }; madeLabels.push(one); sizeLabel(one); return one; };
+    const labelOf = (lines = false, shift = 0) => { const at = new T.Vector3(), one = { at, lines, shift0: shift, l: view.label(at, lines, shift) }; return one; };
     function name(one, on, where, text) { one.l.show(on); if (!on) return; one.at.copy(where); one.base = where.clone(); one.first = false; one.l.write(text); }
     // a name moved sideways on the screen, so that its edge (not its middle) is at its point: dir -1, it stands to the left
     function beside(one, dir) {
@@ -282,7 +279,6 @@ export default {
       let changed = false;
       for (const one of [...labels.filter((o) => o.first), ...labels.filter((o) => !o.first && !o.keep), ...labels.filter((o) => !o.first && o.keep)]) {
         const el = one.l.el; if (el.hidden || !one.base) continue;
-        sizeLabel(one);
         const want = one.wantShift ?? one.shift0, w = el.offsetWidth, h = el.offsetHeight;
         const p = sprite.copy(one.base).addScaledVector(upScreen, want).project(view.camera);
         if (p.z > 1) continue;
@@ -318,7 +314,7 @@ export default {
     function along(ray, point, dir) {
       w0.copy(ray.origin).sub(point);
       const b = ray.direction.dot(dir), d = ray.direction.dot(w0), e = dir.dot(w0), den = 1 - b * b;
-      if (den < 1e-6) return null;
+      if (den < 0.05) return null;   // (the line within about 13° of the line of sight, as from the top: a small move would throw it end to end)
       return (e - b * d) / den;
     }
     const picker = new T.Raycaster();
@@ -671,7 +667,7 @@ export default {
         const m = metal(), dT = tRod - ROOM, key = `${ctx.values.metal}/${ctx.values.water}`;
         if (Math.abs(Number(ctx.values.water) - tRod) > 0.05 || Math.abs(dT) < 1 || key === logged) return;
         logged = key;
-        const dT0 = Number(ctx.values.water) - ROOM, read = Number(grown(m, dT0).toFixed(3));
+        const dT0 = Number(ctx.values.water) - ROOM, read = Number(fix(grown(m, dT0), 3));   // (rounded as the list is)
         ctx.tables.expLog.add([m.name, String(dT0), read.toFixed(3), fix(read / (EXP_L * 1000 * dT0) * 1e6, 1)]);
       }
       return {
@@ -682,6 +678,8 @@ export default {
           const last = trace[trace.length - 1], dT = tRod - ROOM;
           if (Math.abs(dT - last[0]) > 0.2) { trace.push([dT, grown(metal(), dT)]); if (trace.length > 500) trace.shift(); }
           log(); moved = true;
+          // (at the water's temperature: nothing more to come, the clock stops too)
+          if (Math.abs(tw - tRod) < 0.05) { tRod = tw; trace.push([tw - ROOM, grown(metal(), tw - ROOM)]); ctx.setPlaying(false); }
         },
         draw() {
           const v = ctx.values, m = metal(), tw = Number(v.water) || ROOM, dL = grown(m, tRod - ROOM);
@@ -1159,7 +1157,9 @@ export default {
         halt(); showOnly(); active().toStart(); showAgain();
         return;
       }
-      // the cold source kept colder than the hot one
+      // the cold source kept colder than the hot one (one of them locked: the other goes no nearer than 10 ℃ to it)
+      if (id === 't1' && ctx.locked.has('t2') && Number(v.t1) < Number(v.t2) + 10) ctx.set('t1', Number(v.t2) + 10);
+      if (id === 't2' && ctx.locked.has('t1') && Number(v.t2) > Number(v.t1) - 10) ctx.set('t2', Number(v.t1) - 10);
       if (id === 't1' && Number(v.t2) > Number(v.t1) - 10) ctx.set('t2', Math.max(0, Number(v.t1) - 10));
       if (id === 't2' && Number(v.t2) > Number(v.t1) - 10) ctx.set('t1', Math.min(100, Number(v.t2) + 10));
       // a new rod (its pace differs) or new sources: started again

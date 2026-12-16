@@ -312,7 +312,7 @@ export default {
     graph: [
       { id: 'gW', label: '저울의 눈금–시간', kind: 'graph', x: '시간', xUnit: 's', when: isLift,
         plots: [{ y: '저울의 눈금', floor: true, lines: [{ trace: 'W', color: GOLD, name: '저울의 눈금' }] }, { y: '가속도', lines: [{ trace: 'A', color: '#f0a05a', name: '엘리베이터의 가속도' }] }] },
-      { id: 'gY', label: '떨어진 거리–시간', kind: 'graph', x: '시간', xUnit: 's', when: isShip,
+      { id: 'gY', label: '떨어진 거리–시간', kind: 'graph', x: '시간', xUnit: 's', xDigits: 3, when: isShip,
         plots: [{ y: '떨어진 거리 (우주선 안에서)', floor: true, lines: [{ trace: 'dl', color: '#ff7a6b', name: '빛' }, { trace: 'db', color: '#f0a030', name: '공' }] }] },
       { id: 'gSky', label: '지구에서 본 하늘', kind: 'graph', picture: 'sky', when: isLens },
       { id: 'gBend', label: '휘어진 각–가장 가까운 거리', kind: 'graph', picture: 'bend', when: isLens },
@@ -394,11 +394,9 @@ export default {
       if (n < least) { a.setLength(least); a.scale.setScalar(n / least); } else { a.setLength(n); a.scale.setScalar(1); }
       a.position.copy(from); a.aim(way.copy(vec).divideScalar(n));
     }
-    // a phone held sideways has little height: there every label is written smaller (the user, 2026-12-05)
+    // a phone held sideways has little height
     const squat = () => window.matchMedia('(max-height: 500px) and (min-aspect-ratio: 4/5)').matches;
-    const madeLabels = [];
-    const sizeLabel = (one) => { one.l.el.style.fontSize = squat() ? (one.lines ? '10px' : '11px') : ''; };
-    const labelOf = (lines = false, shift = 0) => { const at = new T.Vector3(), one = { at, lines, shift0: shift, l: view.label(at, lines, shift) }; madeLabels.push(one); sizeLabel(one); return one; };
+    const labelOf = (lines = false, shift = 0) => { const at = new T.Vector3(), one = { at, lines, shift0: shift, l: view.label(at, lines, shift) }; return one; };
     function name(one, on, where, text) { one.l.show(on); if (!on) return; one.at.copy(where); one.l.write(text); if (one.keep) { one.base = where.clone(); keepIn(one); } }
     // A list that hangs from a place of the scene is kept inside the part of the screen that no bar, key, note or open panel
     // covers: where its place would put it partly outside, it is moved just far enough in (to the same depth of the scene).
@@ -2182,7 +2180,7 @@ export default {
     // a phone or tablet turned between upright and wide: the arrangement is framed again (each scene is laid out for one or the other)
     let tallWas = tall(), squatWas = squat();
     view.onUpdate(() => {
-      if (squat() !== squatWas) { squatWas = squat(); madeLabels.forEach(sizeLabel); active().frame(); moved = true; }
+      if (squat() !== squatWas) { squatWas = squat(); active().frame(); moved = true; }
       if (tall() === tallWas) { if (active() !== lens || !lens.resized()) return false; lens.frame(true); moved = true; return true; }   // (scene 3, a fixed view: framed again for the new size)
       tallWas = tall(); active().frame(); moved = true; return true;
     });
@@ -2222,6 +2220,8 @@ export default {
       const same = ['view1', 'pairKind', 'ride', 'place', 'scene'].includes(id) && ctx.values[id] === chosen[id];   // (the chip already chosen pressed again)
       if (id in chosen) chosen[id] = ctx.values[id];   // (only the one told: the frame may tell of other values changed in between, before this one)
       if (same) return;
+      // (scene 1's choices put back by the frame on leaving the advanced mode while another scene is shown: nothing here starts again)
+      if ((id === 'view1' && ctx.values.scene !== 'lift') || (id === 'pairKind' && !isPair(ctx.values))) return;
       if (id === 'scene' || id === 'view1') {
         ctx.setPlaying(false); showOnly(); active().toStart();
         if (isPair(ctx.values)) pair.fresh();

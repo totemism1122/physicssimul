@@ -372,7 +372,7 @@ export default {
       med.acc += dt;
       while (med.acc > 1e-9) {
         med.acc -= DT; step(); if (isWave(v)) record(); else measureBound();
-        // shaken twice: it stops where the front of the wave reaches the far end; one pulse: before what comes back
+        // shaken twice: it stops once both shakes are done and the front has reached the far end; one pulse: before what comes back
         // reaches the grip again
         if (hand.first && med.t - hand.t0 >= hand.first - 1e-9) {
           // (scene 2 started by the play button: the same pulse again from the start, until paused)
@@ -513,11 +513,11 @@ export default {
       if (kind === 'steady') { set('steady', true); cleanF = true; }
       auto = isWave(v); pulseRun = kind === 'once';
       hand.mode = kind; hand.t0 = 0; hand.amp = isWave(v) ? v.amp / 100 : 0; hand.pamp = v.pamp / 100;
-      // where it stops by itself: twice — when the front reaches the far end; once — just before the first echo is back
+      // where it stops by itself: twice — see below; once — just before the first echo is back
       const first = med.parts[0];
-      // (twice: a little after the front reaches the far end, and after the ribbon has been highest twice)
+      // (twice: a little after the front reaches the far end, after the ribbon has been highest twice, and after both shakes)
       const sp = first.v;
-      hand.first = kind === 'twice' ? Math.max(LONG / sp, ribbonAt / sp + 1.25 / v.freq) + 0.05 : kind === 'once' ? 2 * first.b / sp - 0.02 : 0;
+      hand.first = kind === 'twice' ? Math.max(LONG / sp, ribbonAt / sp + 1.25 / v.freq, 2 / v.freq - 0.03) + 0.05 : kind === 'once' ? 2 * first.b / sp - 0.02 : 0;
       if (kind === 'twice') Object.assign(meas, { on: true, th: 0.05 * v.amp / 100, start: null, arrive: null, rib: [], peaks: [] });
     }
     const launch = () => shake(isWave(V()) ? 'steady' : isBound(V()) ? 'once' : 'send');
@@ -864,9 +864,12 @@ export default {
       }
     });
     ctx.on('tick', (t, dt) => { if (dt) advance(dt); });
-    ctx.on('play', (on) => {   // (from the start: the scene's own shake; scene 1, standing still: shaken on from where it is)
+    const still = () => med.y.every((y) => Math.abs(y) < 1e-4);
+    // (from the start: the scene's own shake; scene 1, standing still: shaken on from where it is; scene 2, a pulse made by
+    // hand still on the spring: it goes on)
+    ctx.on('play', (on) => {
       playingNow = on; moved = true; if (!on) return;
-      if (fresh || (isEcho(V()) && !echo.on) || (isBound(V()) && !loop && !hand.first && hand.mode === 'rest' && !grab)) { launch(); if (isBound(V())) loop = true; }
+      if (fresh || (isEcho(V()) && !echo.on) || (isBound(V()) && !loop && !hand.first && hand.mode === 'rest' && !grab && (pulseRun || still()))) { launch(); if (isBound(V())) loop = true; }
       else if (isWave(V()) && hand.mode === 'rest' && !grab) {
         Object.assign(hand, { mode: 'steady', ph: 0, amp: V().amp / 100, first: 0, y: 0, v: 0 }); auto = true; set('steady', true);
       }

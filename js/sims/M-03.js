@@ -272,11 +272,17 @@ export default {
       Object.assign(run, { phi: 0, t: 0, free: null, armed: false, since: 0, phiSince: 0, turns: 0 });
       ctx.seek(0); moved = true;
     }
+    // the two pucks 7 cm apart at least, also when set by the sliders and when B is put on: A pushes B out while there is
+    // room, or else B pushes A in; a locked radius is not pushed (the other one then keeps clear of it). true: one was moved
+    const close = () => radiusB() - radius() < 0.07 - 1e-9;
+    function crowded() {
+      if (!ctx.values.pair || !close()) return false;
+      if (radius() <= 0.23 + 1e-9 && !ctx.locked.has('radiusB')) ctx.set('radiusB', Math.round((radius() + 0.07) * 100) / 100);
+      else ctx.set('radius', Math.round((radiusB() - 0.07) * 100) / 100);
+      return true;
+    }
     function settle() {   // the settings changed: the marks and the turns start again from here (the motor goes on)
-      if (ctx.values.pair && radiusB() - radius() < 0.07 - 1e-9) {   // (the two pucks 7 cm apart at least, also when set by the sliders)
-        if (radius() <= 0.23) ctx.set('radiusB', Math.round((radius() + 0.07) * 100) / 100); else ctx.set('radius', Math.round((radiusB() - 0.07) * 100) / 100);
-        return;
-      }
+      if (crowded()) return;
       regraph();
       if (run.free) { toStart(); return; }
       Object.assign(run, { since: run.t, phiSince: run.phi, turns: 0 }); moved = true;
@@ -477,16 +483,16 @@ export default {
             `A: 반지름 ${radius().toFixed(2)} m · 속력 ${fix(speedA, 2)} m/s · 구심 가속도 ${fix(accA, 2)} m/s²`,
             `B: 반지름 ${radiusB().toFixed(2)} m · 속력 ${fix(speedB, 2)} m/s · 구심 가속도 ${fix(accB, 2)} m/s²`);
         } else {
-          if (tall()) out.push(`반지름 ${radius().toFixed(2)} m · 속력 ${fix(speedA, 2)} m/s · 각속도 ${fix(TAU / Tm, 2)} rad/s`);   // (upright: the mass and the period are by the puck and the dial)
+          if (tall()) out.push(`반지름 ${radius().toFixed(2)} m · 속력 ${fix(speedA, 3)} m/s · 각속도 ${fix(TAU / Tm, 2)} rad/s`);   // (upright: the mass and the period are by the puck and the dial)
           else out.push(`질량 ${m.toFixed(1)} kg · 반지름 ${radius().toFixed(2)} m · 주기 ${it('T')} ${Tm.toFixed(1)} s`,
-            `속력 ${it('v')} = 2π${it('r')} ÷ ${it('T')} = ${fix(speedA, 2)} m/s · 각속도 ${it('ω')} ${fix(TAU / Tm, 2)} rad/s`);
+            `속력 ${it('v')} = 2π${it('r')} ÷ ${it('T')} = ${fix(speedA, 3)} m/s · 각속도 ${it('ω')} ${fix(TAU / Tm, 2)} rad/s`);
           if (free) out.push(run.free.stopped ? '<b>줄을 놓음 — 테두리에 닿음</b>' : '<b>줄을 놓음</b> — 수평 방향의 힘 없음 (알짜힘 0): 등속 직선 운동');
           else {
             out.push(`구심 가속도 ${fix(accA, 2)} m/s² · 줄의 장력 ${fix(fA, 2)} N (= ${it('mv')}²/${it('r')})`, '중력과 수직 항력은 비김 · 운동 방향의 힘은 없음');
             if (showDv) out.push(`속도 변화량 Δ${it('v')} ${fix(2 * speedA * Math.sin(dth / 2), 2)} m/s (Δθ ${Math.round(dth / RAD)}°, Δ${it('t')} ${fix(Tm * dth / TAU, 3)} s) — 원의 중심 쪽`);
             if (showDv && ctx.advanced) { const rate = 2 * speedA * Math.sin(dth / 2) / (Tm * dth / TAU); (tall() ? rules : out).push(`Δ${it('v')} ÷ Δ${it('t')} = ${fix(rate, 3)} m/s² → ${it('v')}²/${it('r')} = ${fix(accA, 3)} m/s² (${fix(rate / accA, 3)}배)`); }
-            if (ctx.advanced) rules.push(`구심력(${it('F')}) = 질량(${it('m')}) × 속력²(${it('v')}²) ÷ 반지름(${it('r')})`, `= ${m.toFixed(1)} kg × (${fix(speedA, 2)} m/s)² ÷ ${radius().toFixed(2)} m = ${fix(fA, 2)} N`,
-              `구심 가속도(${it('a')}) = ${it('v')}² ÷ ${it('r')} = ${it('r')}${it('ω')}² = ${fix(accA, 2)} m/s²`, ...(tall() ? [] : [`주기(${it('T')}) = 2π × 반지름(${it('r')}) ÷ 속력(${it('v')}) = ${Tm.toFixed(1)} s`, '(반올림하기 전의 속력으로 계산)']));   // (upright: fewer lines above the scene)
+            if (ctx.advanced) rules.push(`구심력(${it('F')}) = 질량(${it('m')}) × 속력²(${it('v')}²) ÷ 반지름(${it('r')})`, `= ${m.toFixed(1)} kg × (${fix(speedA, 3)} m/s)² ÷ ${radius().toFixed(2)} m = ${fix(fA, 2)} N`,
+              `구심 가속도(${it('a')}) = ${it('v')}² ÷ ${it('r')} = ${it('r')}${it('ω')}² = ${fix(accA, 2)} m/s²`, ...(tall() ? [] : [`주기(${it('T')}) = 2π × 반지름(${it('r')}) ÷ 속력(${it('v')}) = ${Tm.toFixed(1)} s`]), '(반올림하기 전의 속력으로 계산)');   // (upright: fewer lines above the scene)
           }
         }
         if (!tall() && rules.length) out.push('', ...rules);
@@ -939,9 +945,9 @@ export default {
       L3.list.l.show(Boolean(v.numbers));
       if (v.numbers) {
         const out = [...(tall() ? [] : [`줄의 길이 ${L.toFixed(2)} m · 줄과 연직선 사이의 각 ${Math.round(alpha / RAD)}° · 추 ${m.toFixed(2)} kg`]),   // (upright: the length is by the ring)
-          `반지름 ${it('r')} = ${it('L')} sin α = ${fix(c.r, 3)} m · 속력 ${fix(c.v, 2)} m/s · 주기 ${fix(c.period, 3)} s`,
+          `반지름 ${it('r')} = ${it('L')} sin α = ${fix(c.r, 3)} m · 속력 ${fix(c.v, 3)} m/s · 주기 ${fix(c.period, 3)} s`,
           ...(hold ? ['손으로 잡고 있음 — 놓으면 수평한 원을 그리도록 밀어 줍니다'] : [`중력 ${fix(m * G, 2)} N · 장력 ${fix(c.tension, 2)} N`, `알짜힘 ${fix(c.net, 2)} N — 수평으로, 원의 중심 쪽 (= 구심력)`])];   // (held: the hand's pull is not counted, so no forces are written)
-        if (ctx.advanced && !hold) out.push(`알짜힘 = 장력의 수평 성분 = ${it('mg')} tan α = ${fix(c.net, 2)} N`, `${it('mv')}²/${it('r')} = ${m.toFixed(2)} kg × (${fix(c.v, 2)} m/s)² ÷ ${fix(c.r, 3)} m = ${fix(m * c.v * c.v / c.r, 2)} N`,
+        if (ctx.advanced && !hold) out.push(`알짜힘 = 장력의 수평 성분 = ${it('mg')} tan α = ${fix(c.net, 2)} N`, `${it('mv')}²/${it('r')} = ${m.toFixed(2)} kg × (${fix(c.v, 3)} m/s)² ÷ ${fix(c.r, 3)} m = ${fix(m * c.v * c.v / c.r, 2)} N`, '(반올림하기 전의 값으로 계산)',
           `주기(${it('T')}) = 2π√(${it('L')} cos α ÷ ${it('g')}) = ${fix(c.period, 3)} s`);
         L3.list.l.write(out.join('<br>'));
         if (tall()) L3.list.at.set(0, 15.6, -1); else L3.list.at.set(8.6, 10.6, -1);   // (upright: above the scene)
@@ -1106,8 +1112,13 @@ export default {
       last[id] = ctx.values[id];
       if (['period', 'radius', 'radiusB', 'mass'].includes(id)) { settle(); return; }
       if (id === 'scene' || id === 'rig') { ctx.setPlaying(false); string.toStart(); tube.toStart(); pendulum.toStart(); showRig(); view.look(lookNow()); return; }
-      if (id === 'pair') { toStart(); view.look(lookNow()); return; }
-      if (id === 'kind') { ctx.setPlaying(false); toHold3(); view.look(lookNow()); return; }
+      if (id === 'pair') {
+        if (ctx.values.pair && ctx.locked.has('radius') && (radius() > 0.23 + 1e-9 || (ctx.locked.has('radiusB') && close()))) {   // (no room for B outside A, and A may not be moved)
+          last.pair = false; ctx.set('pair', false); say('반지름이 잠겨 있습니다', pA.g.position.clone().add(new T.Vector3(0, 1.0, 0))); setTimeout(() => tip.show(false), 1800); return;
+        }
+        crowded(); toStart(); view.look(lookNow()); return;
+      }
+      if (id === 'kind') { toHold3(); if (onPend(ctx.values)) { ctx.setPlaying(false); view.look(lookNow()); } return; }   // (the frame puts the cone away with the advanced mode, perhaps while the other scene runs)
       if (id === 'length' || id === 'swing' || id === 'bobMass') { if (!grab) { if (onPend(ctx.values)) ctx.setPlaying(false); toHold3(); } return; }   // (a change from the menu: held again at the new setting)
       ctx.setPlaying(false); tube.toStart();
     });

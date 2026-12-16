@@ -74,7 +74,7 @@ export default {
       { id: 'amp', label: (v) => (isDamp(v) ? '당긴 길이' : '진폭'), kind: 'slider', min: 0.01, max: (v) => ampMax(v), step: 0.01, value: 0.1, unit: ' m', digits: (v) => (Math.abs(v.amp * 100 - Math.round(v.amp * 100)) > 1e-6 ? 3 : 2) },
       { id: 'period', label: '원판의 주기', kind: 'slider', min: 0.3, max: 3, step: 0.01, value: 1.5, unit: ' s', digits: 2, when: isShadow },
       { id: 'match', label: '원판의 주기를 용수철 진자에 맞추기', kind: 'action', when: isShadow },
-      { id: 'radius', label: '원운동의 반지름', kind: 'slider', min: 0.01, max: 0.15, step: 0.01, value: 0.1, unit: ' m', digits: 2, advanced: true, when: isShadow },
+      { id: 'radius', label: '원운동의 반지름', kind: 'slider', min: 0.01, max: 0.15, step: 0.01, value: 0.1, unit: ' m', digits: (v) => (Math.abs(v.radius * 100 - Math.round(v.radius * 100)) > 1e-6 ? 3 : 2), advanced: true, when: isShadow },
       { id: 'phase', label: '처음 회전각', kind: 'slider', min: 0, max: 345, step: 15, value: 0, unit: '°', digits: 0, advanced: true, when: isShadow },
       { id: 'drag', label: '저항의 세기 b', kind: 'slider', min: 0.2, max: 10, step: 0.05, value: 0.5, unit: ' kg/s', digits: 2, when: isDamp },
       { id: 'motor', label: '모터 켜기', kind: 'toggle', when: isDamp },
@@ -343,6 +343,7 @@ export default {
     // advanced: its own radius and starting angle θ₀
     const discAngle = (t) => (ctx.advanced ? V().phase * RAD : pulled() < 0 ? Math.PI : 0) + TAU * t / V().period;
     const discR = () => (ctx.advanced ? V().radius : V().amp);
+    const cmPlaces = (x) => (Math.abs(x * 100 - Math.round(x * 100)) > 1e-6 ? 3 : 2);   // (a length that is not whole cm: three places)
     // scene 3: the energy of the glider and spring (the spring's stretch from its end), and the heat in the strip so far
     const mechE = (x, v, t) => massOf(V()) * v * v / 2 + V().stiff * (x - driveAt(t)) ** 2 / 2;
     // scene 3, the motor on: the amplitude once it has settled. Wait settleTime() after the last change, then take each turn
@@ -481,7 +482,7 @@ export default {
         }
         const up = upright(v), line0 = up ? new T.Vector3(0, 0, 0) : new T.Vector3(0, TY + 0.2, 0), dir = up ? UPV : RIGHT;
         const s0 = along(r, line0, dir);
-        grab = { ...grip, line0, dir, s0, x0: osc.x, moved: false, caught: running };
+        grab = { ...grip, line0, dir, s0, x0: osc.x, moved: false, caught: running, ray0: r.direction.clone() };
         return true;
       },
       move(r) {
@@ -504,6 +505,7 @@ export default {
           if (to !== v.radius) { set('radius', to); toStart(); }
           grab.moved = true; moved = true; return;
         }
+        if (!grab.moved && r.direction.angleTo(grab.ray0) < 0.004) return;   // (a press, the hand not quite still: not a pull)
         const s = along(r, grab.line0, grab.dir);
         if (grab.s0 === null) { grab.blocked = true; return; }   // (the line runs along the sight: not dragged, and not a press either)
         if (s === null) return;
@@ -634,10 +636,10 @@ export default {
         }
         const mid = turn / 2, lr = fr + 0.3;
         show(L.th, angleOn && turn > 0.15, new T.Vector3(lr * Math.cos(mid), DY + lr * Math.sin(mid), DZ + 0.2), `<i>θ</i>`);
-        put(arrows.bv, !!v.velocity, at0, vel, PER_V * speed);
+        put(arrows.bv, !!v.velocity && !held, at0, vel, PER_V * speed);
         put(arrows.ba, accOn, at0, toward, PER_A * cent);
         const sAt = new T.Vector3(sx, SHELF + 0.3, DZ + 0.1);
-        put(arrows.sv, !!v.velocity, sAt, RIGHT, PER_V * (-discR() * w * Math.sin(th)));
+        put(arrows.sv, !!v.velocity && !held, sAt, RIGHT, PER_V * (-discR() * w * Math.sin(th)));
         put(arrows.sa, accOn, sAt.clone().add(new T.Vector3(0, 0.3, 0)), RIGHT, PER_A * (-discR() * w * w * Math.cos(th)));
         show(L.dial, true, new T.Vector3(CTRL.x, 1.25, CTRL.z), `원판의 주기 ${v.period.toFixed(2)} s${!playingNow && !fixedView('top') ? ' (옆으로 끌어서)' : ''}`);
         dial.rotation.y = -(v.period - 0.3) / 2.7 * Math.PI * 1.5;   // (its mark turns with the period)
@@ -652,7 +654,7 @@ export default {
         if (!dm) out.push(`주기: 2π√(${it('m')}/${it('k')}) = ${hid && !revealed ? '?' : `${T0.toFixed(3)} s`}${got ? ` · 잰 값 ${got.toFixed(3)} s` : ''}`);
         if (sc) {
           const th = discAngle(osc.state === 'ready' ? 0 : osc.t), deg = (((th % TAU) + TAU) % TAU) / RAD;
-          out.push(`원운동: 반지름 ${it('r')} ${discR().toFixed(2)} m · 주기 ${v.period.toFixed(3)} s · 각속도 ${it('ω')} ${(TAU / v.period).toFixed(2)} rad/s`);
+          out.push(`원운동: 반지름 ${it('r')} ${fix(discR(), cmPlaces(discR()))} m · 주기 ${v.period.toFixed(3)} s · 각속도 ${it('ω')} ${(TAU / v.period).toFixed(2)} rad/s`);
           out.push(`회전각 ${it('θ')} ${deg.toFixed(0)}° · 그림자의 변위 ${sgn(discR() * Math.cos(th), 3)} m`);
         }
         if (dm) {
@@ -745,12 +747,12 @@ export default {
           const P = v.period, ws = TAU / P, th0 = discAngle(0), th = discAngle(t), r = discR();
           rows.push(['원판 위의 물체', FAINT], ['ω = 2π/T', INK], [`= 2π ÷ ${fix(P, 3)} s ≈ ${fix(ws, 2)} rad/s`, GOLD], ['', 0],
             [`t = ${fix(t, 2)} s일 때`, FAINT], [`θ = ωt + θ₀`, INK], [`= ${fix(ws * t, 2)} rad + ${fix(th0, 2)} rad`, GOLD],
-            ['x = r cos θ', INK], [`= ${fix(r, 2)} m × cos(${fix(th, 2)} rad) ≈ ${sgn(r * Math.cos(th), 3)} m`, GOLD],
+            ['x = r cos θ', INK], [`= ${fix(r, cmPlaces(r))} m × cos(${fix(th, 2)} rad) ≈ ${sgn(r * Math.cos(th), 3)} m`, GOLD],
             ['v = −rω sin θ', INK], [`≈ ${sgn(-r * ws * Math.sin(th), 2)} m/s`, GOLD],
             ['a = −rω² cos θ = −ω²x', INK], [`≈ ${sgn(-r * ws * ws * Math.cos(th), 2)} m/s²`, GOLD]);
         } else {
           const m = massOf(v), k = v.stiff, wv = omega(), A0 = pulled(), hid = hidden(v) && !revealed, acc = accelOf(osc.x, osc.v, t);
-          const dA = Math.abs(v.amp * 100 - Math.round(v.amp * 100)) > 1e-6 ? 3 : 2;   // (a length that is not whole cm: three places)
+          const dA = cmPlaces(v.amp);
           rows.push(['ω = √(k/m)', INK], [hid ? '= ? (질량을 모름)' : `= √(${k} N/m ÷ ${fix(m, 2)} kg) ≈ ${fix(wv, 2)} rad/s`, hid ? FAINT : GOLD],
             ['T = 2π/ω = 2π√(m/k)', INK], [hid ? '= ?' : `≈ ${fix(TAU / wv, 3)} s`, hid ? FAINT : GOLD], ['', 0],
             [`t = ${fix(t, 2)} s일 때 (놓은 변위 A = ${sgn(A0, dA)} m)`, FAINT],
