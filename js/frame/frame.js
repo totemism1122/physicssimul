@@ -207,6 +207,7 @@ export async function simScreen(found, query, setAddress) {
     if (!open) return;
     open.panel.stop(); open.panel.el.remove(); open = null;
     markSubmenu();
+    if (tall.matches) place();   // (the pinned panel above it has its height back)
   }
   function togglePin(id) {
     if (pinned.has(id)) { const panel = pinned.get(id); panel.stop(); panel.el.remove(); pinned.delete(id); }
@@ -219,13 +220,18 @@ export async function simScreen(found, query, setAddress) {
   }
 
   // Where the detailed menu and the open panel go. Wide screens: beside the fan. Tall screens: the panel
-  // rises from the bottom, above the viewpoint bar (css/sim.css does the rest).
+  // rises from the bottom, above the viewpoint bar (css/sim.css does the rest). Neither the open panel nor the pinned
+  // column is given more height than there is between the top bar and the viewpoint bar: a longer card slides inside.
   function place() {
     const isTall = tall.matches;
     if (isTall && host.parentNode !== bottom) bottom.prepend(host);
     if (!isTall && host.parentNode !== el) el.insertBefore(host, dock);
     const scale = fan.toggle.offsetWidth / 80, height = el.clientHeight, width = el.clientWidth;
-    const ceiling = topbar.offsetTop + topbar.offsetHeight + 6, floor = bottom.offsetTop - 6;
+    const ceiling = topbar.offsetTop + topbar.offsetHeight + 6;
+    // (tall screens: the open panel is part of .bottom, so its own height goes into the floor; 126 is left to a pinned one)
+    if (isTall) host.style.maxHeight = `${Math.max(120, bottom.offsetTop + host.offsetHeight - ceiling - (pinned.size ? 126 : 0))}px`;
+    const floor = bottom.offsetTop - 6;
+    if (!isTall) host.style.maxHeight = `${Math.max(120, floor - ceiling)}px`;
     // a detailed menu too long for the screen (a phone held sideways) is set in two columns
     submenu.classList.remove('two');
     if (submenu.offsetHeight > bottom.offsetTop + bottom.offsetHeight - ceiling) submenu.classList.add('two');
@@ -233,14 +239,18 @@ export async function simScreen(found, query, setAddress) {
     const top = Math.max(ceiling, Math.min(floor - submenu.offsetHeight, height / 2 + shift - submenu.offsetHeight / 2));
     submenu.style.top = `${top}px`;
     const dockTop = isTall || low.matches ? ceiling : ceiling + 100 * scale;
-    dock.style.top = `${dockTop}px`; dock.style.maxHeight = isTall ? '' : `${Math.max(120, floor - dockTop)}px`;
-    if (isTall) { host.style.left = host.style.top = host.style.maxWidth = ''; return; }
+    const high = `${Math.max(120, floor - dockTop)}px`;
+    dock.style.top = `${dockTop}px`; dock.style.maxHeight = high; dock.style.setProperty('--high', high);
+    for (const panel of pinned.values()) panel.more();
+    dock.classList.toggle('over', dock.scrollHeight > dock.clientHeight + 1);   // the column itself slides: only then does it take the pointer
+    if (isTall) { host.style.left = host.style.top = host.style.maxWidth = ''; if (open) open.panel.more(); return; }
     // the open panel stands beside the detailed menu and keeps clear of the pinned column, narrower if it must
     const wanted = submenu.offsetLeft + submenu.offsetWidth + Math.max(10, 24 * scale), edge = pinned.size ? dock.offsetLeft - 8 : width - Math.max(8, parseFloat(getComputedStyle(topbar).paddingRight) - 2);   // the right margin holds the notch
     host.style.maxWidth = `${Math.max(200, edge - wanted)}px`;
     const left = Math.min(wanted, edge - host.offsetWidth);
     host.style.left = `${Math.max(8, left)}px`;
     host.style.top = `${Math.max(ceiling, Math.min(top, floor - host.offsetHeight))}px`;
+    if (open) open.panel.more();
   }
 
   // Puts away whatever no longer belongs on screen: an advanced item after leaving the advanced mode,

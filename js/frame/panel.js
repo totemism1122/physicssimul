@@ -59,12 +59,16 @@ export function buildPanel(item, ctx, on) {
   } else if (item.kind === 'table') {
     // rows are added by the simulation (ctx.tables[id].rows); a cell that differs from the row above is marked
     const table = ctx.tables[item.id];
+    let newest = null;   // the last row shown: when another comes, the rows slide to the bottom so that it is in sight (also when the card opens)
     refresh = () => {
       const columns = item.columns.map((column, i) => [column, i]).filter(([column]) => !column.advanced || ctx.advanced);
       body.innerHTML = table.rows.length ? `<table><thead><tr>${columns.map(([column]) => `<th>${column.label}<small>${column.unit || ''}</small></th>`).join('')}</tr></thead><tbody>${
         table.rows.map((row, r) => `<tr>${columns.map(([column, i]) =>
           `<td${r && !column.result && table.rows[r - 1][i] !== row[i] ? ' class="changed"' : ''}>${row[i]}</td>`).join('')}</tr>`).join('')}</tbody></table>`
         : `<p>${item.text || ''}</p>`;
+      const last = table.rows.at(-1) || null;
+      if (last && last !== newest) requestAnimationFrame(() => { body.scrollTop = body.scrollHeight; });   // (then 'scroll' asks more())
+      newest = last;
     };
     el.querySelector('.wipe').addEventListener('click', () => { table.clear(); ctx.emit('wipe', item.id); });   // ('wipe': for a simulation that keeps more than the rows)
   } else {
@@ -85,6 +89,14 @@ export function buildPanel(item, ctx, on) {
     refresh = () => { const name = labelOf(item, ctx); if (heading.innerHTML !== name) heading.innerHTML = name; values(); };
   }
   refresh();
+  // A card higher than its room keeps its name and buttons and slides its writing between them (css/sim.css). While there is
+  // more below, the last line fades (class "more"). Asked by the frame's place() and whenever the writing is slid.
+  const more = () => {
+    const hidden = body.scrollHeight - body.clientHeight;
+    el.style.setProperty('--own', `${el.offsetHeight + hidden - 1}px`);   // (- 1: these are whole pixels, the card may be a little less)
+    el.classList.toggle('more', hidden - body.scrollTop > 2);
+  };
+  body.addEventListener('scroll', more, { passive: true });
 
-  return { el, item, refresh, stop, setPinned(pinned) { pin.setAttribute('aria-pressed', pinned); el.classList.toggle('pinned', pinned); } };
+  return { el, item, refresh, stop, more, setPinned(pinned) { pin.setAttribute('aria-pressed', pinned); el.classList.toggle('pinned', pinned); } };
 }

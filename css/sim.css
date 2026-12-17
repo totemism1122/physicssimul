@@ -101,11 +101,15 @@
 .sub.toggle[aria-pressed="true"]::before { background: var(--gold); box-shadow: inset 0 0 0 2px #0d0f17; }   /* filled box = on */
 
 /* ---------- control panels ---------- */
-.panel-host { position: absolute; width: max(230px, calc(380 * var(--s))); }
+.panel-host { position: absolute; width: max(230px, calc(380 * var(--s))); display: flex; flex-direction: column; }   /* its greatest height: js/frame/frame.js */
 .panel-host:empty { display: none; }
 .panel-host.wide { width: max-content; min-width: max(330px, calc(560 * var(--s))); }   /* a table with many columns: as wide as its columns need */
 .panel { padding: max(11px, calc(22 * var(--s))) max(14px, calc(26 * var(--s))); background: var(--surface); border: 1.5px solid var(--edge);
-  border-radius: max(14px, calc(22 * var(--s))); pointer-events: auto; }
+  border-radius: max(14px, calc(22 * var(--s))); pointer-events: auto; display: flex; flex-direction: column; min-height: 0; }
+.panel > * { flex: none; }
+/* A card higher than its room keeps its name and its buttons in sight; the writing, the rows or the choices slide between them. */
+.panel-note .panel-body, .panel-table .panel-body, .panel-choice .panel-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(243, 238, 223, 0.4) transparent; }
+.panel.more:not(.panel-graph) .panel-body { -webkit-mask-image: linear-gradient(#000 calc(100% - 1.6em), rgba(0, 0, 0, 0.25)); mask-image: linear-gradient(#000 calc(100% - 1.6em), rgba(0, 0, 0, 0.25)); }   /* more below */
 .panel header { display: flex; align-items: baseline; justify-content: space-between; gap: 1em; }
 .panel h3 { margin: 0; font-size: var(--f-l); font-weight: 700; white-space: nowrap; }
 .panel output { font-size: var(--f-l); font-weight: 700; color: var(--gold); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -115,6 +119,7 @@
 .panel-body canvas { display: block; width: 100%; height: max(104px, calc(190 * var(--s))); font-family: var(--serif); font-size: var(--f-s); }
 .chips { display: flex; flex-wrap: wrap; gap: max(6px, calc(10 * var(--s))); }
 .chip { display: inline-flex; align-items: center; min-height: max(30px, calc(34 * var(--s))); padding: 0 max(12px, calc(20 * var(--s))); font-size: var(--f-s); }
+.panel-choice .panel-body { margin: calc(max(6px, 14 * var(--s)) - 5px) -5px calc(max(8px, 16 * var(--s)) - 5px); padding: 5px; }   /* (room for the ring round a button chosen with the keyboard) */
 .chip.option { min-height: max(34px, calc(42 * var(--s))); font-size: var(--f-m); }
 .chip.close { display: none; margin-left: auto; }
 /* a graph keeps its buttons in the top right corner, leaving the height to the plot */
@@ -150,16 +155,24 @@
 .panel input[type="range"]::-moz-range-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); background: #0f1118; border: 2.5px solid var(--ink); border-radius: 50%; }
 
 /* pinned panels: a column on the right */
-/* The column ends above the viewpoint bar (js/frame/frame.js sets its top and its greatest height). Pinned graphs
-   give up some of their height when the column would not fit; only if that is not enough does the column scroll. */
-.dock { position: absolute; right: var(--edge-r); --dock: max(220px, calc(370 * var(--s))); overflow: hidden auto;
+/* The column ends above the viewpoint bar (js/frame/frame.js sets its top and its greatest height). When it would not fit,
+   pinned graphs give up some of their height first, then the notes and the tables (each slides inside); only
+   if that is not enough does the column itself scroll (.over). Only then is it a scrolling box, and then it takes the pointer:
+   in Safari a scrolling box with pointer-events: none is not moved by a finger, nor is any scrolling box inside it. */
+.dock { position: absolute; right: var(--edge-r); --dock: max(220px, calc(370 * var(--s)));
   display: flex; flex-direction: column; align-items: flex-end; gap: max(8px, calc(14 * var(--s))); pointer-events: none; }
+.dock.over { overflow: hidden auto; overscroll-behavior: contain; pointer-events: auto; }
+.dock.over .panel-body { overscroll-behavior: auto; }   /* at its end, the column goes on */
 .dock .panel { flex: none; width: var(--dock); }
+.dock .panel-note, .dock .panel-table, .dock .panel-choice { flex: 0 1 auto; min-height: min(var(--own, 0px), var(--high, 0px), max(150px, calc(250 * var(--s)))); }   /* --own: the height of the whole card (js/frame/panel.js), so a short one is not stretched */
+.dock .panel-note { flex-shrink: 1.6; }
+.dock .panel-choice { min-height: min(var(--own, 0px), var(--high, 0px)); }   /* its buttons stay in sight, unless it alone is higher than the column (--high: js/frame/frame.js) */
 .dock .panel.wide { width: max-content; min-width: max(330px, calc(560 * var(--s)), var(--dock)); max-width: calc(100vw - var(--edge-l) - var(--edge-r)); }   /* a table with many columns keeps the width it has when open */
-.dock .panel-graph { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
-.dock .panel-graph .panel-body { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
-.dock .panel-graph canvas { flex: 0 1 max(104px, calc(190 * var(--s))); height: auto; min-height: max(64px, calc(110 * var(--s))); }
-.dock .panel-graph.stacked canvas { flex-basis: max(180px, calc(330 * var(--s))); min-height: max(110px, calc(190 * var(--s))); }
+.dock .panel-graph { flex: 0 1000000 auto; --least: max(64px, calc(110 * var(--s))); min-height: calc(var(--least) + max(11px, 22 * var(--s)) + max(6px, 14 * var(--s)) + 1.5 * var(--f-l) + 3px); }   /* (at the least, the plot also takes the card's lower margin) */
+.dock .panel-graph.stacked { --least: max(110px, calc(190 * var(--s))); }
+:is(.dock, .panel-host) .panel-graph .panel-body { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+:is(.dock, .panel-host) .panel-graph canvas { flex: 0 1 max(104px, calc(190 * var(--s))); height: auto; min-height: max(64px, calc(110 * var(--s))); }
+:is(.dock, .panel-host) .panel-graph.stacked canvas { flex-basis: max(180px, calc(330 * var(--s))); min-height: max(110px, calc(190 * var(--s))); }
 
 /* ---------- bottom: viewpoint ---------- */
 .bottom { position: absolute; left: var(--edge-l); right: var(--edge-r); bottom: calc(max(10px, 34 * var(--s)) + env(safe-area-inset-bottom, 0px)); pointer-events: none;
