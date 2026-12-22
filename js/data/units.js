@@ -41,7 +41,7 @@ export const SUBJECTS = [
     id: 'quantum', name: '전자기와 양자',
     parts: [
       { roman: 'I', name: '전자기적 상호작용', chapters: [
-        { name: '전기장과 자기장', sims: [s('Q-01', '전기력선과 등전위면', true), s('Q-02', '정전기 유도와 유전 분극', true), s('Q-03', '전류에 의한 자기장', true), s('Q-04', '로런츠 힘')] },
+        { name: '전기장과 자기장', sims: [s('Q-01', '전기력선과 등전위면', true), s('Q-02', '정전기 유도와 유전 분극', true), s('Q-03', '전류에 의한 자기장', true), s('Q-04', '로런츠 힘', true)] },
         { name: '전자기 활용', sims: [s('Q-05', '전자기 유도'), s('Q-06', '저항, 축전기, 인덕터의 활용'), s('Q-07', '반도체 소자')] },
       ] },
       { roman: 'II', name: '빛과 정보통신', chapters: [

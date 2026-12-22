@@ -20,10 +20,12 @@
 // The overlap survey for every size at once: one small window (iframe) per screen size, each running the same cases
 // (tools/survey/harness.js, tools/survey/cases/<sim>.js). Open /tools/survey/?sim=M-06 in the preview.
 // Options: &sizes=375x667,640x360 (only these), &batch=7 (so many windows at a time), &cases=sun15,sun06 (only these).
+// &hand=1: for a hidden preview (byhand.js) — time moved on by hand instead of waiting for frames to be drawn.
 // The result is left in window.SURVEY ({ done, results }) and written under the windows.
 // Unlike the preview's own size setting, a window here is not made to look like a touch phone; the layout does not
 // depend on that, only how the pointer works.
 import { harness } from './harness.js';
+import { byHand } from './byhand.js';
 import { findSim } from '/js/data/units.js';
 
 const SIZES = ['1280x800', '1280x720', '1024x768', '768x1024', '375x812', '375x667', '360x780', '390x844',
@@ -61,7 +63,7 @@ async function survey([w, h], k) {
   const win = frame.contentWindow;
   for (let i = 0; i < 300 && !(win.document && win.document.querySelector('.sim .viewbar') && win.document.querySelector('.scene-label')); i++) await wait(100);
   await wait(1500);
-  const H = harness(win);
+  const H = harness(p.get('hand') ? await byHand(win) : win);
   try {
     const r = await H.run(cases, names);
     cell.classList.add(Object.keys(r.found).length || Object.keys(r.errors).length ? 'bad' : 'done');
