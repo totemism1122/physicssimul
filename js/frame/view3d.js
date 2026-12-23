@@ -17,7 +17,11 @@ export function createView3D(T, canvas, ctx, cam = {}) {
   const home = { r: cam.r || 12, theta: cam.theta === undefined ? 0.45 : cam.theta, phi: cam.phi === undefined ? 1.2 : cam.phi };
   const orbit = { theta: home.theta, phi: home.phi, r: home.r };   // r before the tall-screen factor
   const FIXED = { front: [0, 1.45], left: [-Math.PI / 2, 1.45], right: [Math.PI / 2, 1.45], top: [0, 0.02] };   // theta, phi
-  const R_MIN = 5, R_MAX = cam.rMax || 16, PHI_MIN = 0.45, PHI_MAX = 1.5;
+  // How near and far the user may go: from 5 to rMax, but always from 0.4 of the distance the scene was framed at (a small
+  // apparatus is framed from nearer than 5: with 5 alone the first touch of the wheel threw the camera back) to that distance.
+  const R_MIN = 5, R_MAX = cam.rMax || 16, NEARER = 0.4;
+  let framedAt = home.r;
+  const PHI_MIN = 0.45, PHI_MAX = 1.5;
   let goal = null;       // { theta, phi } the camera is gliding towards
   let aim = null;        // { target, r } the point looked at and the distance are gliding towards
   let tallFactor = 1;    // tall screens stand 1.3 times farther back so the apparatus fits
@@ -43,8 +47,8 @@ export function createView3D(T, canvas, ctx, cam = {}) {
   // now: true moves the point looked at (and the distance, if given) at once, without gliding: for following a moving thing
   // frame by frame, so it stays still on screen (M-06: the observer riding in the elevator)
   function look(to = {}) {
-    if (to.now) { target.set(...(to.target || homeTarget)); if (to.r) orbit.r = to.r; aim = null; dirty = true; return; }
-    aim ={ target: new T.Vector3(...(to.target || homeTarget)), r: to.r || home.r };
+    if (to.now) { target.set(...(to.target || homeTarget)); if (to.r) framedAt = orbit.r = to.r; aim = null; dirty = true; return; }
+    aim ={ target: new T.Vector3(...(to.target || homeTarget)), r: to.r || home.r }; framedAt = aim.r;
     if (to.phi !== undefined) {
       const angle = { theta: to.theta === undefined ? orbit.theta : to.theta, phi: to.phi };
       if (ctx.view.kind === 'free') goal = angle; else freeAngle = angle;
@@ -91,7 +95,7 @@ export function createView3D(T, canvas, ctx, cam = {}) {
     ray.setFromCamera(ndc, camera);
     return ray.ray;
   }
-  const zoom = (factor) => { orbit.r = Math.min(R_MAX, Math.max(R_MIN, orbit.r * factor)); if (aim) aim.r = orbit.r; dirty = true; };
+  const zoom = (factor) => { orbit.r = Math.min(Math.max(R_MAX, framedAt), Math.max(Math.min(R_MIN, framedAt * NEARER), orbit.r * factor)); if (aim) aim.r = orbit.r; dirty = true; };
   function down(e) {
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
     try { canvas.setPointerCapture(e.pointerId); } catch (error) { /* a pointer that cannot be captured still works */ }
@@ -131,7 +135,7 @@ export function createView3D(T, canvas, ctx, cam = {}) {
     sized = key; renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
     tallFactor = w / h < 0.8 ? 1.3 : 1;
-    if (!framed) { framed = true; if (tallFactor > 1 && cam.tall) { Object.assign(home, cam.tall); Object.assign(orbit, home); } }
+    if (!framed) { framed = true; if (tallFactor > 1 && cam.tall) { Object.assign(home, cam.tall); Object.assign(orbit, home); framedAt = home.r; } }
     dirty = true;
   }
   function step(dt) {

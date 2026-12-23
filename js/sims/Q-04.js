@@ -913,7 +913,7 @@ export default {
         if (isSwing(vals())) { sw.peak = 0; sw.done = true; if (sw.closed) { pushed(); ctx.setPlaying(true); } return; }   // (changed while the current runs: the swing moves on from where it is)
         go.along = false; if (id === 'setup2') arrange(); wipe(['efield', 'efDir', 'speed', 'field', 'ion', 'fieldDir', 'speedS', 'fieldS', 'theta'].includes(id)); if (id === 'aim' && vals().aim) toHome(); if (id === 'where' || id === 'setup2') frame();
       },
-      mode() { const apart = vals().setup2 !== 'box'; for (const [id, one] of [['setup2', 'box'], ['ionC', 'hp'], ['bottle', false], ['tune', false]]) flow.set(id, one); if (apart) { arrange(); if (isOrbit(vals())) frame(); } if (!ctx.advanced && ctx.tables.log3.rows.some((q) => q[7] !== IONS.hp.name)) ctx.tables.log3.clear(); go.run = null; wipe(); restSwing(); forget(); flow.set('aim', false); },
+      mode() { const apart = vals().setup2 !== 'box'; for (const [id, one] of [['setup2', 'box'], ['ionC', 'hp'], ['bottle', false], ['tune', false]]) flow.set(id, one); flow.restore(); if (apart) { arrange(); if (isOrbit(vals())) frame(); } if (!ctx.advanced && ctx.tables.log3.rows.some((q) => q[7] !== IONS.hp.name)) ctx.tables.log3.clear(); go.run = null; wipe(); restSwing(); forget(); flow.set('aim', false); },
       reset() { toHome(); go.along = false; wipe(); restSwing(); forget(); tried.length = shots.length = helices.length = 0; },
     }, forget: ['aim'] });
     // 심화: what each arrangement in the box begins with (a locked value stays)
