@@ -97,8 +97,8 @@ export default {
     ],
     time: [
       { id: 'reset', label: '처음으로', kind: 'action' },
-      { id: 'reverse', label: '거꾸로 보기', kind: 'action', when: isBox },
       { id: 'slow', label: '느리게', kind: 'toggle', when: isBox },
+      { id: 'reverse', label: '거꾸로 보기', kind: 'action', when: isBox },
     ],
     layers: [
       { id: 'hue', label: '속력을 색으로', kind: 'toggle', when: isBox },
@@ -110,15 +110,15 @@ export default {
     inquiry: [
       { id: 'boxThink', label: '생각해 볼 것', kind: 'note', when: isBox,
         text: '① "한쪽은 진공"에서 입자 4개와 100개로 해 보세요. 칸막이를 빼고 기다리면 기체가 다시 한쪽에 모일까요?<br>② 거꾸로 보기에서 무엇이 어색한가요? 입자끼리의 충돌 하나만 보면 어떤가요?<br>③ 온도가 다른 기체: 충돌 하나하나는 어느 쪽으로도 에너지를 넘길 수 있습니다. 전체로는 열이 어느 쪽에서 어느 쪽으로 이동했나요? 입자가 적을 때와 많을 때 그래프의 흔들림은 어떻게 다른가요?<br>④ 칸막이를 빼기 전과 뺀 뒤, 어느 상태의 엔트로피가 더 클까요?<br>⑤ 두 기체는 물과 잉크의 모형입니다. 물에 떨어뜨린 잉크가 퍼지는 까닭을 설명해 보세요.<br>⑥ 깨진 컵이 스스로 붙지 않는 것, 마찰로 잃은 역학적 에너지가 돌아오지 않는 것, 진자가 언젠가 멈추는 것도 같은 까닭으로 설명할 수 있을까요?' },
-      { id: 'boxDeep', label: '심화: 생각해 볼 것', kind: 'note', advanced: true, when: isBox,
+      { id: 'boxDeep', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: isBox,
         text: '① 입자가 어느 쪽에 있는지만 셀 때, 칸막이를 열기 전의 미시 상태 수 W와 엔트로피 S는 얼마인가요? 연 뒤에는 어떻게 되나요?<br>② 입자가 10개일 때와 100개일 때, 엔트로피–시간 그래프가 가장 큰 값 근처에서 흔들리는 정도를 가장 큰 값과 견주어 비교해 보세요.<br>③ 온도가 다른 기체: 왼쪽 기체의 엔트로피는 줄어드는데 전체 엔트로피가 느는 까닭은 무엇일까요?' },
       { id: 'urnThink', label: '생각해 볼 것', kind: 'note', when: isUrn,
         text: '① 공 하나를 옮기는 것은 가역 과정과 비가역 과정 중 어느 것일까요?<br>② 여러 번 옮긴 뒤 공의 개수는 어떻게 나누어져 있나요? 계속하면 처음 상태(모두 왼쪽)로 다시 돌아갈 수 있을까요? 공이 4개일 때와 20개일 때를 비교해 보세요.<br>③ 왼쪽 바구니의 공이 10²³개라면, 공이 담긴 모습이 변해 가는 과정은 가역 과정일까요, 비가역 과정일까요?<br>④ 모두 왼쪽인 상태와 반반인 상태 중 어느 쪽의 엔트로피가 클까요?<br>⑤ 공을 에너지 덩어리라고 생각하면, 열이 고온에서 저온으로만 이동하는 것을 어떻게 설명할 수 있을까요?' },
-      { id: 'urnDeep', label: '심화: 생각해 볼 것', kind: 'note', advanced: true, when: isUrn,
+      { id: 'urnDeep', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: isUrn,
         text: '① 흰 점(실제로 머문 비율)은 많이 던질수록 어디에 다가가나요?<br>② 공이 100개일 때, 반반인 상태의 미시 상태 수는 모두 왼쪽인 상태(1가지)의 몇 배인가요?' },
       { id: 'diceThink', label: '생각해 볼 것', kind: 'note', when: isDice,
         text: '① 주사위 2개: 각 숫자 합이 나오는 경우의 수는 몇 가지인지 세어 보세요(경우의 수 표).<br>② 두 주사위의 합으로 어떤 숫자가 나올 확률이 가장 높을까요?<br>③ 상자 속 보기를 끄면 표시 장치의 합만 보입니다. 합이 7일 때 상자 속 주사위가 어떤 조합인지 알 수 있나요?<br>④ 합이 5인 경우와 2인 경우 중 엔트로피가 큰 쪽은 어느 것일까요?<br>⑤ 주사위가 많을수록 숫자 합은 어디에 몰리나요? 10,000개의 합이 10,000이 될 수 있을까요?' },
-      { id: 'diceDeep', label: '심화: 생각해 볼 것', kind: 'note', advanced: true, when: isDice,
+      { id: 'diceDeep', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: isDice,
         text: '① 주사위 100개의 합이 350 근처가 되는 조합의 수와, 모두 1이 나와 합이 100이 되는 조합의 수(1가지)를 비교해 보세요.<br>② 주사위 10,000개를 1초에 100번 던진다면, 모두 1이 나오기를 기다리는 데 대략 얼마나 걸릴까요?' },
     ],
   },
@@ -806,8 +806,7 @@ export default {
       const blue = new T.MeshStandardMaterial({ color: 0x4f86c0, roughness: 0.6, transparent: true, opacity: 1 });
       add(boxG, box(BW, WALL, BD), mat(0x3d6a9a), 0, WALL / 2, 0);
       add(boxG, box(BW - 0.1, 0.005, BD - 0.1), mat(0xdfe6ee), 0, WALL + 0.003, 0, false);
-      const walls = [[BW, BH, WALL, 0, BH / 2, BD / 2 - WALL / 2], [BW, BH, WALL, 0, BH / 2, -BD / 2 + WALL / 2], [WALL, BH, BD, BW / 2 - WALL / 2, BH / 2, 0], [WALL, BH, BD, -BW / 2 + WALL / 2, BH / 2, 0], [BW, WALL, BD, 0, BH - WALL / 2, 0]]
-        .map(([w, h, d, x, y, z]) => add(boxG, box(w, h, d), blue, x, y, z, false, false));
+      for (const [w, h, d, x, y, z] of [[BW, BH, WALL, 0, BH / 2, BD / 2 - WALL / 2], [BW, BH, WALL, 0, BH / 2, -BD / 2 + WALL / 2], [WALL, BH, BD, BW / 2 - WALL / 2, BH / 2, 0], [WALL, BH, BD, -BW / 2 + WALL / 2, BH / 2, 0], [BW, WALL, BD, 0, BH - WALL / 2, 0]]) add(boxG, box(w, h, d), blue, x, y, z, false, false);
       const boxGrab = add(boxG, box(BW, BH, BD), invisible, 0, BH / 2, 0, false, false);
       const disp = screenBox(g, 1.1, 0.55, 0, BH + 0.4, 0.2);
       add(g, box(0.06, 0.12, 0.06), dark, -0.35, BH + 0.06, 0.2); add(g, box(0.06, 0.12, 0.06), dark, 0.35, BH + 0.06, 0.2);

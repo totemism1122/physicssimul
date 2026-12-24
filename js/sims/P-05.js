@@ -86,25 +86,25 @@ export default {
       { id: 'systemBars', label: '역학적 에너지 보존', kind: 'graph', bars: 'system', when: working },
     ],
     time: [
-      { id: 'slow', label: '느리게', kind: 'toggle' },
       { id: 'reset', label: '처음으로', kind: 'action' },
+      { id: 'slow', label: '느리게', kind: 'toggle' },
       { id: 'step', label: '한 단계씩', kind: 'action', advanced: true },
     ],
     layers: [
       { id: 'pullArrow', label: '힘 화살표', kind: 'toggle', when: working },
+      { id: 'forceArrow', label: '힘 화살표', kind: 'toggle', advanced: true, when: (v) => !working(v) },
       { id: 'velocityArrow', label: '속도 화살표', kind: 'toggle' },
       { id: 'heightMark', label: '높이', kind: 'toggle', when: coasting },
       { id: 'stretchMark', label: '늘어난 길이', kind: 'toggle', when: springy },
       { id: 'numbers', label: '값', kind: 'toggle' },
-      { id: 'forceArrow', label: '힘 화살표', kind: 'toggle', advanced: true, when: (v) => !working(v) },
     ],
     inquiry: [
       { id: 'table', label: '기록 표', kind: 'table', wide: true, rows: 7, when: coasting, text: '수레가 출발할 때와 기둥 위를 지날 때마다 한 줄씩 적힙니다.',
         columns: [{ label: '지점' }, { label: '높이', unit: 'm' }, { label: '속력', unit: 'm/s' }, { label: '위치 에너지', unit: 'J', result: true }, { label: '운동 에너지', unit: 'J', result: true }, { label: '합', unit: 'J', result: true }] },
-      { id: 'workTable', label: '기록 표: 일과 운동 에너지', kind: 'table', wide: true, when: working, text: '수레가 포토게이트 2를 지날 때마다 한 줄씩 적힙니다. 거리는 두 포토게이트 사이의 거리입니다.',
+      { id: 'workTable', label: '일과 운동 에너지 기록 표', kind: 'table', wide: true, when: working, text: '수레가 포토게이트 2를 지날 때마다 한 줄씩 적힙니다. 거리는 두 포토게이트 사이의 거리입니다.',
         columns: [{ label: '거리', unit: 'm' }, { label: '질량', unit: 'kg' }, { label: V1, unit: 'm/s', result: true }, { label: V2, unit: 'm/s', result: true }, { label: '힘', unit: 'N', result: true },
           { label: '받은 일', unit: 'J', result: true }, { label: '운동 에너지 변화량', unit: 'J', result: true }] },
-      { id: 'systemTable', label: '기록 표: 역학적 에너지', kind: 'table', wide: true, when: working, text: '두 포토게이트 사이에서 추가 잃은 위치 에너지와 수레와 추가 얻은 운동 에너지입니다.',
+      { id: 'systemTable', label: '역학적 에너지 기록 표', kind: 'table', wide: true, when: working, text: '두 포토게이트 사이에서 추가 잃은 위치 에너지와 수레와 추가 얻은 운동 에너지입니다.',
         columns: [{ label: '거리', unit: 'm' }, { label: '추의<br>위치 에너지<br>감소량', unit: 'J', result: true }, { label: '수레의<br>운동 에너지<br>증가량', unit: 'J', result: true },
           { label: '추의<br>운동 에너지<br>증가량', unit: 'J', result: true }, { label: '운동 에너지<br>증가량의<br>합', unit: 'J', result: true }] },   // narrow headings, so that the table fits an upright phone
       // as the table of the textbook's experiment: the lowest point, the highest point and O, where it is fastest
@@ -733,10 +733,13 @@ export default {
       }
       now().changed(id);
     });
+    let wasAdvanced = ctx.advanced;
     ctx.on('mode', () => {   // the ball and the moved level belong to the advanced mode
+      moved = true;
+      if (ctx.advanced === wasAdvanced) return;   // (this comes for the class and inquiry buttons too, and when the screen opens)
+      wasAdvanced = ctx.advanced;
       if (!ctx.advanced) { if (ctx.values.body !== 'cart') ctx.set('body', 'cart'); if (ctx.values.ground !== 0) ctx.set('ground', 0); if (ctx.values.mu !== 0.1) ctx.set('mu', 0.1); }
       if (ctx.values.scene === 'coaster') { if (run.state !== 'ready') ctx.emit('action', 'reset'); else toStart(); }   // a run under way is taken back first: it stops there
-      moved = true;
     });
 
     // ---------- every frame: the cart sits on the track, and the marks and readings follow ----------

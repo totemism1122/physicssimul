@@ -525,13 +525,13 @@ export default {
     time: [
       { id: 'reset', label: '처음으로', kind: 'action' },
       { id: 'slow', label: '느리게', kind: 'toggle' },
+      { id: 'step', label: '한 단계씩', kind: 'action' },
       { id: 'skip', label: '돌아올 때까지 건너뛰기', kind: 'action', when: (v) => v._away && !isRocket(v) },
       { id: 'window', label: '다음 발사 시기로 건너뛰기', kind: 'action', advanced: true, when: (v) => isHoh(v) && !v._burns },
-      { id: 'step', label: '한 단계씩', kind: 'action', advanced: true },
     ],
     layers: [
-      { id: 'velocity', label: '속도', kind: 'toggle', when: (v) => !isRocket(v) },
-      { id: 'rvel', label: '속도', kind: 'toggle', value: true, when: isRocket },
+      { id: 'velocity', label: '속도 화살표', kind: 'toggle', when: (v) => !isRocket(v) },
+      { id: 'rvel', label: '속도 화살표', kind: 'toggle', value: true, when: isRocket },
       { id: 'force', label: '중력', kind: 'toggle', when: (v) => !isRocket(v) },
       { id: 'push', label: '가스와 로켓이 서로 미는 힘', kind: 'toggle', when: isRocket },
       { id: 'path', label: '궤적', kind: 'toggle', value: true, when: (v) => !isRocket(v) },

@@ -107,7 +107,6 @@ export default {
   clock: (t, v) => (isGas(v) ? `${t.toFixed(1)} s` : timeText(t * (isPhase(v) ? PHASE_PACE.now : SPEC_PACE))),
   fixedViews: ['front', 'left', 'right', 'top'],
   camera: { target: [0, 1.4, 0], r: 12, theta: 0, phi: 1.2, rMax: 40 },
-  stepTime: 0.05,
   menus: {
     vars: [
       { id: 'scene', label: '장면 선택', kind: 'choice', value: 'heat', options: [{ id: 'heat', label: '열과 온도 변화' }, { id: 'gas', label: '기체의 압력·부피·온도' }] },

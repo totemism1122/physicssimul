@@ -80,7 +80,7 @@ export default {
 
   // Builds the apparatus on the bench (world) and returns { update(dt) }.
   create({ T, kit, world, view, ctx }) {
-    const { mat, glow, add, box, cyl, canvasTexture } = kit;
+    const { mat, glow, add, box, cyl } = kit;
     world.userData.things.visible = false;   // the apparatus is turned round on the bench: it needs the room
     const M = { dark: mat(0x3a4057), steel: mat(0x8f96a8), pale: mat(0xf2efe9), copper: mat(0xc58a4f, { roughness: 0.45, metalness: 0.3 }), red: mat(0xc8392f, { roughness: 0.7 }), black: mat(0x2b2b2b, { roughness: 0.7 }) };
     const INK = { field: 0x2f7d5c, flow: 0xe3a93b };

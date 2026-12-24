@@ -66,16 +66,16 @@ export default {
       { id: 'byCart', label: '가속도–수레의 질량', kind: 'graph', bars: 'byCart', when: hung },
     ],
     time: [
-      { id: 'slow', label: '느리게', kind: 'toggle' },
       { id: 'reset', label: '처음으로', kind: 'action' },
+      { id: 'slow', label: '느리게', kind: 'toggle' },
       { id: 'step', label: '한 단계씩', kind: 'action', advanced: true },
     ],
     layers: [
       { id: 'forceArrow', label: '힘 화살표', kind: 'toggle' },
       { id: 'velocityArrow', label: '속도 화살표', kind: 'toggle' },
       { id: 'strobe', label: '같은 시간 간격의 위치', kind: 'toggle' },
-      { id: 'numbers', label: '값', kind: 'toggle' },
       { id: 'rateArrow', label: '가속도 화살표', kind: 'toggle', advanced: true },
+      { id: 'numbers', label: '값', kind: 'toggle' },
     ],
     inquiry: [
       { id: 'table', label: '기록 표', kind: 'table', wide: true, when: pulled, text: '수레가 끝 선에 닿을 때마다 한 줄씩 적힙니다.',

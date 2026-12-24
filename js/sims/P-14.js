@@ -106,9 +106,9 @@ export default {
         plots: [{ y: '반사율', floor: true, lines: [{ trace: 'rw', color: '#f3eedf' }, { trace: 'rq', color: GOLD, name: '지금' }] }] },
     ],
     time: [
-      { id: 'slow', label: '느리게', kind: 'toggle' },
       { id: 'reset', label: '처음으로', kind: 'action' },
-      { id: 'step', label: '한 단계씩', kind: 'action' },
+      { id: 'slow', label: '느리게', kind: 'toggle' },
+      { id: 'step', label: '한 단계씩', kind: 'action', advanced: true },
     ],
     layers: [
       { id: 'parts', label: '각 파동(점선)', kind: 'toggle', value: true, when: onWave },

@@ -100,15 +100,15 @@ export default {
     time: [
       { id: 'reset', label: '처음으로', kind: 'action' },
       { id: 'slow', label: '느리게', kind: 'toggle' },
-      { id: 'step', label: '한 단계씩', kind: 'action', advanced: true },
+      { id: 'step', label: '한 단계씩', kind: 'action' },
       { id: 'skip', label: '진폭이 자리 잡을 때까지 건너뛰기', kind: 'action', when: (v) => isDamp(v) && v.motor },
     ],
     layers: [
       { id: 'disp', label: '변위', kind: 'toggle', when: (v) => !isDamp(v) },
       { id: 'angle', label: '회전각', kind: 'toggle', when: isShadow },
-      { id: 'velocity', label: '속도', kind: 'toggle' },
-      { id: 'accel', label: '가속도', kind: 'toggle' },
-      { id: 'force', label: '힘', kind: 'toggle', when: isSpring },
+      { id: 'velocity', label: '속도 화살표', kind: 'toggle' },
+      { id: 'accel', label: '가속도 화살표', kind: 'toggle' },
+      { id: 'force', label: '힘 화살표', kind: 'toggle', when: isSpring },
       { id: 'paper', label: '기록지', kind: 'toggle', when: upright },
       { id: 'strobe', label: '같은 시간 간격의 위치', kind: 'toggle', when: isSpring },
       { id: 'numbers', label: '값', kind: 'toggle', value: true },
@@ -275,7 +275,7 @@ export default {
     add(disc, cyl(DR, DR, 0.12, 64).rotateX(Math.PI / 2), M.disc, 0, 0, 0, false);
     add(disc, new T.TorusGeometry(DR, 0.04, 8, 80), M.rim, 0, 0, 0.06, false);
     add(disc, cyl(0.1, 0.1, 0.1, 16).rotateX(Math.PI / 2), M.dark, 0, 0, 0.1, false);
-    const slot = add(disc, box(1.6, 0.05, 0.01), M.mark, 0.85, 0, 0.065, false);   // the groove the body sits in
+    add(disc, box(1.6, 0.05, 0.01), M.mark, 0.85, 0, 0.065, false);   // the groove the body sits in
     const body = add(disc, cyl(0.11, 0.11, 0.18, 18).rotateX(Math.PI / 2), M.red, 1, 0, 0.14, false);
     const bodyGrip = add(disc, new T.SphereGeometry(0.4, 12, 8), M.grip, 1, 0, 0.14, false, false);   // (advanced: dragged along its groove)
     // the lamps over the disc, and the faint beams straight down to the shelf

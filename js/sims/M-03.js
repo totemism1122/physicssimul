@@ -86,11 +86,11 @@ export default {
     time: [
       { id: 'reset', label: '처음으로', kind: 'action' },
       { id: 'slow', label: '느리게', kind: 'toggle' },
-      { id: 'step', label: '한 단계씩', kind: 'action', advanced: true },
+      { id: 'step', label: '한 단계씩', kind: 'action' },
     ],
     layers: [
-      { id: 'velocity', label: '속도', kind: 'toggle' },
-      { id: 'force', label: '힘', kind: 'toggle' },
+      { id: 'velocity', label: '속도 화살표', kind: 'toggle' },
+      { id: 'force', label: '힘 화살표', kind: 'toggle' },
       { id: 'accel', label: '구심 가속도', kind: 'toggle', when: onCircle },
       { id: 'net', label: '알짜힘', kind: 'toggle', when: onPend },
       { id: 'five', label: '다섯 자리의 힘', kind: 'toggle', when: onSimple },

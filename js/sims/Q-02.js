@@ -399,7 +399,7 @@ export default {
       { id: 'thick', label: '끼운 것의 두께', kind: 'slider', min: 1, max: (v) => SLABS[v.fill]?.most || 4, step: 0.5, digits: 1, value: 2, unit: ' cm', advanced: true, when: hasSlab },
       { id: 'supply', label: `전원 연결 (${SUPPLY} V)`, kind: 'toggle', value: true, advanced: true, when: isCap },
     ],
-    graph: [{ id: 'curve', label: '전기력–거리 그래프', kind: 'graph', picture: 'curve', tall: true, when: isNear }, { id: 'curveQ', label: '유도 전하량 그래프', kind: 'graph', picture: 'curveQ', tall: true, advanced: true, when: isNear }, { id: 'curveC', label: '전기 용량–두께 그래프', kind: 'graph', picture: 'curveC', tall: true, advanced: true, when: isCap }],
+    graph: [{ id: 'curve', label: '전기력–거리', kind: 'graph', picture: 'curve', tall: true, when: isNear }, { id: 'curveQ', label: '유도 전하량–거리', kind: 'graph', picture: 'curveQ', tall: true, advanced: true, when: isNear }, { id: 'curveC', label: '전기 용량–두께', kind: 'graph', picture: 'curveC', tall: true, advanced: true, when: isCap }],
     time: [{ id: 'reset', label: '처음으로', kind: 'action' }, { id: 'slow', label: '느리게', kind: 'toggle', when: (v) => !isCap(v) }],
     layers: [
       { id: 'look', label: '전하 보기', kind: 'choice', value: 'all', options: [{ id: 'all', label: '모든 전하' }, { id: 'net', label: '남는 전하만' }], when: isNear },
@@ -548,7 +548,7 @@ export default {
     front.renderOrder = 6;
     const faceShape = new T.Shape(); outline.forEach((p, i) => (i ? faceShape.lineTo(p.x, p.y) : faceShape.moveTo(p.x, p.y))); for (let i = outline.length - 1; i >= 0; i--) faceShape.lineTo(outline[i].x, -outline[i].y);
     const faceMat = new T.MeshStandardMaterial({ color: shells.foil.face, roughness: 1 });
-    const face = add(body, new T.ShapeGeometry(faceShape), faceMat, 0, 0, 0, false, true);
+    add(body, new T.ShapeGeometry(faceShape), faceMat, 0, 0, 0, false, true);
     const rim = new T.Line(new T.BufferGeometry().setFromPoints([...outline.map((p) => new T.Vector3(p.x, p.y, 0.002)), ...[...outline].reverse().map((p) => new T.Vector3(p.x, -p.y, 0.002)), new T.Vector3(outline[0].x, outline[0].y, 0.002)]), new T.LineBasicMaterial({ color: 0x5d6475 }));
     body.add(rim);
 

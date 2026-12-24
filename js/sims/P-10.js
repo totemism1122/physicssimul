@@ -94,15 +94,15 @@ export default {
       { id: 'voltGap', label: '전압–간격', kind: 'graph', x: '간격', xUnit: 'cm', span: [0, 5], plots: [{ y: '전압', trace: 'vd', dots: true }], advanced: true, when: onGap },
     ],
     time: [
-      { id: 'slow', label: '느리게', kind: 'toggle', when: (v) => !onGap(v) },
       { id: 'reset', label: '처음으로', kind: 'action' },
+      { id: 'slow', label: '느리게', kind: 'toggle', when: (v) => !onGap(v) },
       { id: 'step', label: '한 단계씩', kind: 'action', advanced: true, when: (v) => !onGap(v) },
     ],
     layers: [
       { id: 'charges', label: '전하', kind: 'toggle', value: true },
       { id: 'arrows', label: '전류 화살표', kind: 'toggle', value: true, when: (v) => !onGap(v) },
       { id: 'drift', label: '전자의 이동(모형)', kind: 'toggle', when: onCircuit },
-      { id: 'field', label: '전기장', kind: 'toggle', when: onCircuit },
+      { id: 'field', label: '전기장 화살표', kind: 'toggle', when: onCircuit },
       { id: 'lines', label: '전기장 선(모형)', kind: 'toggle', when: onGap },
       { id: 'numbers', label: '값', kind: 'toggle' },
     ],

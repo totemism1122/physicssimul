@@ -201,12 +201,12 @@ export default {
       { id: 'amps', label: '전류의 세기', kind: 'slider', min: 0, max: 5, step: 0.5, value: 2, digits: 1, unit: ' A', when: isRings },
       { id: 'reversed', label: '전류의 방향 바꾸기', kind: 'toggle', when: isRings },
     ],
-    time: [{ id: 'reset', label: '처음으로', kind: 'action' }, { id: 'wipe', label: '나침반 자취 지우기', kind: 'action' }, { id: 'slow', label: '느리게', kind: 'toggle' }],
+    time: [{ id: 'reset', label: '처음으로', kind: 'action' }, { id: 'slow', label: '느리게', kind: 'toggle' }, { id: 'wipe', label: '나침반 자취 지우기', kind: 'action' }],
     layers: [
       { id: 'lines', label: '자기력선', kind: 'toggle', value: true },
       { id: 'show', label: '자기력선 보기', kind: 'choice', value: 'sum', options: [{ id: 'a', label: 'A의 자기장만' }, { id: 'b', label: 'B의 자기장만' }, { id: 'both', label: 'A, B를 따로 그려 겹침' }, { id: 'sum', label: '합 (실제 자기력선)' }], when: (v) => isWires(v) && v.lines },
       { id: 'form', label: '자기력선을 그리는 곳', kind: 'choice', value: 'flat', options: [{ id: 'flat', label: '판 위' }, { id: 'space', label: '공간' }], when: (v) => v.lines },
-      { id: 'dense', label: '자기력선의 간격 (모형)', kind: 'choice', value: 'mid', options: [{ id: 'wide', label: '넓게' }, { id: 'mid', label: '보통' }, { id: 'close', label: '좁게' }], when: (v) => v.lines },
+      { id: 'dense', label: '자기력선의 간격(모형)', kind: 'choice', value: 'mid', options: [{ id: 'wide', label: '넓게' }, { id: 'mid', label: '보통' }, { id: 'close', label: '좁게' }], when: (v) => v.lines },
       { id: 'arrows', label: '자기장 화살표', kind: 'toggle' },
       { id: 'measure', label: '화살표의 길이', kind: 'choice', value: 'm5', options: [1, 2, 5, 10, 20].map((x) => ({ id: `m${x}`, label: `1 cm에 ${x} ${MU}T`, advanced: x === 20 })), when: (v) => isWires(v) && v.arrows },
       { id: 'measureR', label: '화살표의 길이', kind: 'choice', value: 'm10', options: [5, 10, 20, 50, 100].map((x) => ({ id: `m${x}`, label: `1 cm에 ${x} ${MU}T` })), when: (v) => isRings(v) && v.arrows },
@@ -218,7 +218,7 @@ export default {
       { id: 'flow', label: '전류의 방향', kind: 'toggle', value: true },
       { id: 'numbers', label: '값', kind: 'toggle', value: true },
     ],
-    graph: [{ id: 'along', label: '자기장–위치 그래프', kind: 'graph', picture: 'along', tall: true, when: isWires }, { id: 'axisR', label: '자기장–위치 그래프', kind: 'graph', picture: 'axisR', tall: true, when: isRings }],
+    graph: [{ id: 'along', label: '자기장–위치', kind: 'graph', picture: 'along', tall: true, when: isWires }, { id: 'axisR', label: '자기장–위치', kind: 'graph', picture: 'axisR', tall: true, when: isRings }],
     inquiry: [
       { id: 'exSame', label: '예제 배치: 같은 방향 2.0 A, 4.0 A', kind: 'action', when: isWires },
       { id: 'exOpp', label: '예제 배치: 반대 방향 2.0 A, 4.0 A', kind: 'action', when: isWires },
@@ -242,7 +242,7 @@ export default {
         text: '고리의 수, 전류, 센서의 자리를 바꾸며 "지금 값 기록"을 누르면 한 줄씩 적습니다. 자리는 고리들의 가운데에서 축을 따라, 축에서 옆으로 잰 값입니다.',
         columns: [{ label: '고리의 수', unit: '개' }, { label: '전류', unit: 'A' }, { label: '축을 따라', unit: 'cm' }, { label: '축에서', unit: 'cm' }, { label: '자기장', unit: 'μT', result: true }] },
       { id: 'think2', label: '생각해 볼 것', kind: 'note', when: isRings,
-        text: '① 고리 1개에서 "같은 자리의 두 직선 도선과 견주기"를 켜 보세요. 도선 가까이와 원의 가운데에서 두 자기력선은 어떻게 다른가요? 센서로 가운데의 세기를 비교해 보세요.<br>② "조각마다의 자기장"을 켜 보세요. 원의 안쪽에서 조각들이 만드는 자기장은 서로 같은 방향인가요? 원의 바깥쪽에서는 어떤가요?<br>③ 고리를 1, 2, 5, 10, 20개로 늘리며 가운데의 자기장을 기록해 보세요. "자기장–위치 그래프"의 모양은 어떻게 바뀌나요?<br>④ 고리 20개에서 센서를 솔레노이드 속 여러 곳에 놓아 보세요. 속의 자기장은 어떤가요? 끝에서는 가운데의 몇 배쯤인가요?<br>⑤ 솔레노이드 바깥에 센서를 놓아 보세요. 자기장은 정확히 0인가요? 자기력선을 "공간"으로 그리면 바깥의 선은 어떻게 이어지나요?<br>⑥ 전류를 2배로 하면 가운데의 자기장과 자기력선의 수는 어떻게 되나요? "자기력선의 간격"을 바꾸었을 때와 무엇이 다른가요?' },
+        text: '① 고리 1개에서 "같은 자리의 두 직선 도선과 견주기"를 켜 보세요. 도선 가까이와 원의 가운데에서 두 자기력선은 어떻게 다른가요? 센서로 가운데의 세기를 비교해 보세요.<br>② "조각마다의 자기장"을 켜 보세요. 원의 안쪽에서 조각들이 만드는 자기장은 서로 같은 방향인가요? 원의 바깥쪽에서는 어떤가요?<br>③ 고리를 1, 2, 5, 10, 20개로 늘리며 가운데의 자기장을 기록해 보세요. "자기장–위치" 그래프의 모양은 어떻게 바뀌나요?<br>④ 고리 20개에서 센서를 솔레노이드 속 여러 곳에 놓아 보세요. 속의 자기장은 어떤가요? 끝에서는 가운데의 몇 배쯤인가요?<br>⑤ 솔레노이드 바깥에 센서를 놓아 보세요. 자기장은 정확히 0인가요? 자기력선을 "공간"으로 그리면 바깥의 선은 어떻게 이어지나요?<br>⑥ 전류를 2배로 하면 가운데의 자기장과 자기력선의 수는 어떻게 되나요? "자기력선의 간격"을 바꾸었을 때와 무엇이 다른가요?' },
       { id: 'think2a', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: isRings,
         text: '① 고리 1개에서 "조각마다의 자기장"을 켜고 센서를 원의 중심에 놓으세요. 조각을 4, 8, 16, 32, 64개로 나누며 조각들의 합을 정확한 값과 견주어 보세요.<br>② 센서를 원의 중심에서 축을 따라, 또 옆으로 옮겨 보세요. 조각들의 화살표를 이은 모양은 어떻게 바뀌나요? 판에 수직인 성분은 어떻게 되나요?<br>③ 조각 하나를 눌러 Δ<i>l</i>, <i>r</i>, <i>θ</i>를 보세요. 센서에 가까운 조각과 먼 조각의 자기장은 몇 배 다른가요? 식으로 그 까닭을 설명해 보세요.<br>④ 고리를 늘려 가며 가운데의 자기장을 값 목록의 <i>μ</i><sub>0</sub><i>nI</i>와 견주어 보세요. 고리 50개에서도 조금 작은 까닭은 무엇일까요?' },
     ],
@@ -258,7 +258,7 @@ export default {
   },
 
   create({ T, kit, world, view, ctx }) {
-    const { mat, glow, add, box, cyl } = kit;
+    const { mat, add, box, cyl } = kit;
     if (world.userData.things) world.userData.things.visible = false;
     let moved = true, stale = true;   // stale: the lines and the arrows must be laid anew
     const S = createStage({ T, kit, view, world, again: () => { moved = true; } });

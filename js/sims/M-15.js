@@ -36,7 +36,7 @@ const COL = { s1: 0x2f62b8, s2: 0xd2772a, add: 0xc8392f, cut: 0x2f62b8, path: 0x
 // ---- scene 2 (one unit of the scene is 2 cm) ----
 const U2 = 50;
 const CUP = { x0: -0.75, x1: 1.45, y: 10.9, r: 2.2 };   // the inside of the cup, in units of the scene
-const XM = -1.05 / U2, XE = 1.3 / U2;                  // the outer microphone ① and the ear ③ (m)
+const XE = 1.3 / U2;                                   // the ear ③ (m)
 const BUST = { scale: 0.2, at: [4.3, 5.72, -0.8], turn: -0.25 };   // the scan (mm, z up): on the bench, the right ear at the cup
 const LIFT = CUP.y - 2.0, RISE = 5.5;                  // the noise source on a stand, the control box on a riser
 const SRC_X = -7;                                       // the noise source (units of the scene)

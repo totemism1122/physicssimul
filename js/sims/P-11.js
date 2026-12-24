@@ -47,8 +47,8 @@ export default {
       { id: 'loopGraph', label: '자기화–외부 자기장', kind: 'graph', x: '외부 자기장', xUnit: 'T', span: [-B0, B0], plots: [{ y: '자기화된 정도', trace: 'loop' }], advanced: true },
     ],
     time: [
-      { id: 'slow', label: '느리게', kind: 'toggle' },
       { id: 'reset', label: '처음으로', kind: 'action' },
+      { id: 'slow', label: '느리게', kind: 'toggle' },
       { id: 'step', label: '한 단계씩', kind: 'action', advanced: true },
     ],
     layers: [
@@ -421,7 +421,8 @@ export default {
       if (id === 'flipped' && ctx.advanced && !flip()) { byScene = true; ctx.set('flipped', !value); byScene = false; return; }
       if (id === 'lift' || id === 'temp' || id === 'flipped') stir();
     });
-    ctx.on('mode', () => { run.calm = 0; run.fresh = true; run.sumM = run.sumT = 0; moved = true; });   // the temperature and the turned magnet count in the advanced mode only
+    let wasAdvanced = ctx.advanced;
+    ctx.on('mode', () => { moved = true; if (ctx.advanced === wasAdvanced) return; wasAdvanced = ctx.advanced; run.calm = 0; run.fresh = true; run.sumM = run.sumT = 0; });   // the temperature and the turned magnet count in the advanced mode only
 
     toStart();
     return {

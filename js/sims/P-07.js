@@ -69,15 +69,15 @@ export default {
       { id: 'engineBars', label: '에너지 막대', kind: 'graph', bars: 'engine', when: inEngine },
     ],
     time: [
-      { id: 'slow', label: '느리게', kind: 'toggle' },
       { id: 'reset', label: '처음으로', kind: 'action' },
+      { id: 'slow', label: '느리게', kind: 'toggle' },
       { id: 'step', label: '한 단계씩', kind: 'action', advanced: true },
     ],
     layers: [
       { id: 'particles', label: '입자 운동', kind: 'toggle', value: true },   // on from the start: the gas cannot be seen otherwise
-      { id: 'flow', label: '열과 일 화살표', kind: 'toggle' },   // bands as wide as the heat and the work; switched on whenever the engine is shown
-      { id: 'numbers', label: '값', kind: 'toggle' },
+      { id: 'flow', label: '일과 열 화살표', kind: 'toggle' },   // bands as wide as the heat and the work; switched on whenever the engine is shown
       { id: 'forceArrow', label: '힘 화살표', kind: 'toggle', advanced: true, when: inGas },
+      { id: 'numbers', label: '값', kind: 'toggle' },
     ],
     inquiry: [
       { id: 'table', label: '기록 표', kind: 'table', wide: true, when: inGas, text: '압력이 일정한 과정이 끝날 때마다 한 줄씩 적힙니다.',
@@ -601,10 +601,13 @@ export default {
       }
       now().changed(id);
     });
+    let wasAdvanced = ctx.advanced;
     ctx.on('mode', () => {   // the other processes and the cold plate belong to the advanced mode
+      moved = true;
+      if (ctx.advanced === wasAdvanced) return;   // (this comes for the class and inquiry buttons too, and when the screen opens)
+      wasAdvanced = ctx.advanced;
       if (!ctx.advanced) { if (ctx.values.process !== 'isobaric') ctx.set('process', 'isobaric'); if (ctx.values.source !== 'heat') ctx.set('source', 'heat'); }
       if (now().run.state !== 'ready') ctx.emit('action', 'reset'); else now().toStart();
-      moved = true;
     });
     // An upright screen stands further back, so that the whole of the cylinder is in sight.
     // The engine with its two bodies is wide and low.

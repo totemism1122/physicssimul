@@ -65,8 +65,8 @@ export default {
       { id: 'massT', label: '질량–시간', kind: 'graph', x: '시간', when: byRocket, plots: [{ y: '수레의 질량', trace: 'mass' }], advanced: true },
     ],
     time: [
-      { id: 'slow', label: '느리게', kind: 'toggle' },
       { id: 'reset', label: '처음으로', kind: 'action' },
+      { id: 'slow', label: '느리게', kind: 'toggle' },
       { id: 'step', label: '한 단계씩', kind: 'action', advanced: true },
     ],
     layers: [
@@ -76,8 +76,8 @@ export default {
       { id: 'bodyT', label: '물체별로 보기', kind: 'choice', value: 'all', when: inThrust, options: [{ id: 'all', label: '전체' }, { id: 'a', label: '수레' }, { id: 'b', label: '공기' }] },
       { id: 'netArrow', label: '알짜힘', kind: 'toggle', when: inBalance },
       { id: 'velocityArrow', label: '속도 화살표', kind: 'toggle' },
-      { id: 'numbers', label: '값', kind: 'toggle' },
       { id: 'rateArrow', label: '가속도 화살표', kind: 'toggle', advanced: true },
+      { id: 'numbers', label: '값', kind: 'toggle' },
     ],
     inquiry: [
       { id: 'table', label: '기록 표', kind: 'table', wide: true, when: inPush, text: '용수철이 다 펴져 서로 떨어질 때마다 한 줄씩 적힙니다. 힘은 가장 클 때의 값입니다.',

@@ -83,16 +83,16 @@ export default {
     time: [
       { id: 'reset', label: '처음으로', kind: 'action' },
       { id: 'slow', label: '느리게', kind: 'toggle' },
-      { id: 'step', label: '한 단계씩', kind: 'action', advanced: true },
+      { id: 'step', label: '한 단계씩', kind: 'action' },
     ],
     layers: [
-      { id: 'forces', label: '힘', kind: 'toggle' },
+      { id: 'forces', label: '힘 화살표', kind: 'toggle' },
       { id: 'net', label: '알짜힘', kind: 'toggle' },
       { id: 'parallel', label: '평행사변형법', kind: 'toggle', when: onTableV },
       { id: 'triangle', label: '삼각형법', kind: 'toggle', when: onTableV },
       { id: 'balance', label: '평형을 이루는 힘', kind: 'toggle', advanced: true, when: onTableV },
       { id: 'marks', label: '같은 시간 간격의 위치', kind: 'toggle', when: onSlopeV },
-      { id: 'accel', label: '가속도', kind: 'toggle', advanced: true, when: onSlopeV },
+      { id: 'accel', label: '가속도 화살표', kind: 'toggle', advanced: true, when: onSlopeV },
       { id: 'parts', label: '성분', kind: 'toggle' },
       { id: 'numbers', label: '값', kind: 'toggle' },
     ],
@@ -1116,7 +1116,6 @@ export default {
       const friction = -Math.sign(Math.abs(v) < 1e-9 ? drive : v) * mu() * N, a = (drive + friction) / mass;
       return { N, drive, friction, a, still: false, together, tension: together ? mb * (G - a) : 0 };
     }
-    const bottomOfB = (yTop) => yTop - lenB();
     // while joined, how far A may go: up to the pulley or until B is on the floor; down to the stop or until B is at the pulley
     const highest = () => Math.min(SL.UMAX, joined() ? SL.UMIN + (pulleyAt().y - 0.7 - lenB() - (SL.FLOOR + 0.12)) : SL.UMAX);
     const lowest = () => SL.UMIN;   // (going down, A reaches the stop before B can reach the pulley)

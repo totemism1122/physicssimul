@@ -112,7 +112,7 @@ export default {
       { id: 'send', label: '초음파 보내기', kind: 'action', when: isEcho },
     ],
     layers: [
-      { id: 'velocity', label: '속도', kind: 'toggle', when: isWave },
+      { id: 'velocity', label: '속도 화살표', kind: 'toggle', when: isWave },
       { id: 'points', label: '여러 점의 속도', kind: 'toggle', when: isWave },
       { id: 'marks', label: '마루·골, 밀·소와 파장', kind: 'toggle', when: isWave },
       { id: 'names', label: '입사파·반사파·투과파', kind: 'toggle', value: true, when: isBound },

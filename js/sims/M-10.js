@@ -91,8 +91,8 @@ export default {
     ],
     layers: [
       { id: 'inside', label: '속 보기', kind: 'toggle', value: true, when: isModel },
-      { id: 'modelArrows', label: '열과 일 화살표', kind: 'toggle', value: true, when: isModel },
-      { id: 'cycleArrows', label: '열과 일 화살표', kind: 'toggle', value: true, when: isCycle },
+      { id: 'modelArrows', label: '일과 열 화살표', kind: 'toggle', value: true, when: isModel },
+      { id: 'cycleArrows', label: '일과 열 화살표', kind: 'toggle', value: true, when: isCycle },
       { id: 'hue', label: '공의 색으로 온도 보기', kind: 'toggle', value: true, when: isCycle },
       { id: 'flash', label: '부딪혀 빨라지거나 느려질 때 표시', kind: 'toggle', value: true, when: isCycle },
       { id: 'numbers', label: '값', kind: 'toggle', value: true },

@@ -72,16 +72,16 @@ export default {
       { id: 'loadBars', label: '소비 전력 막대', kind: 'graph', bars: 'load', when: onStrip },
     ],
     time: [
-      { id: 'slow', label: '느리게', kind: 'toggle' },
       { id: 'reset', label: '처음으로', kind: 'action' },
+      { id: 'slow', label: '느리게', kind: 'toggle' },
       { id: 'step', label: '한 단계씩', kind: 'action', advanced: true },
     ],
     layers: [
       { id: 'arrows', label: '전류 화살표', kind: 'toggle', value: true, when: onBoard },
       { id: 'drift', label: '전자의 이동(모형)', kind: 'toggle', when: onBoard },
       { id: 'heat', label: (v) => (onStrip(v) ? '전선의 발열' : '저항의 발열'), kind: 'toggle', value: true },
-      { id: 'numbers', label: '값', kind: 'toggle' },
       { id: 'laws', label: '키르히호프 법칙 확인', kind: 'toggle', advanced: true, when: onBoard },
+      { id: 'numbers', label: '값', kind: 'toggle' },
     ],
     inquiry: [
       { id: 'table', label: '기록 표', kind: 'table', wide: true, rows: 8, when: onBoard, text: '전압계나 전류계를 연결해 두면, 연결하거나 값을 바꿀 때마다 한 줄씩 적힙니다. 두 계기가 같은 부품을 잴 때 저항(전압 ÷ 전류)과 소비 전력(전압 × 전류)도 적힙니다.',

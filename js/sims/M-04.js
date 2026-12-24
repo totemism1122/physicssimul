@@ -160,11 +160,11 @@ export default {
     time: [
       { id: 'reset', label: '처음으로', kind: 'action' },
       { id: 'slow', label: '느리게', kind: 'toggle' },
-      { id: 'step', label: '한 단계씩', kind: 'action', advanced: true },
+      { id: 'step', label: '한 단계씩', kind: 'action' },
     ],
     layers: [
-      { id: 'velocity', label: '속도', kind: 'toggle' },
-      { id: 'force', label: '힘', kind: 'toggle' },
+      { id: 'velocity', label: '속도 화살표', kind: 'toggle' },
+      { id: 'force', label: '힘 화살표', kind: 'toggle' },
       { id: 'path', label: '궤적', kind: 'toggle' },
       { id: 'marks', label: '같은 시간 간격의 위치', kind: 'toggle' },
       { id: 'sweep', label: '같은 시간 동안 쓸고 지나간 면적', kind: 'toggle', when: isSun },

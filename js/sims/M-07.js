@@ -145,7 +145,6 @@ export default {
   clock: (t, v) => (isCond(v) ? timeText(t * paceOf(v)) : isRad(v) ? timeText(t * RAD_PACE) : `${t.toFixed(1)} s`),
   fixedViews: ['front', 'left', 'right', 'top'],
   camera: { target: [0, 1, 0], r: 14, theta: 0, phi: 1.25, rMax: 40 },
-  stepTime: 0.05,
   traces: {
     top: { window: 120, range: 60, read: (y) => `${fix(y, 1)} ℃` },
     bottom: { window: 120, range: 60, read: (y) => `${fix(y, 1)} ℃` },

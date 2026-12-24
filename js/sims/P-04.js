@@ -54,19 +54,19 @@ export default {
       { id: 'kinetic', label: '운동 에너지 막대', kind: 'graph', bars: 'energy', advanced: true },
     ],
     time: [
-      { id: 'slow', label: '느리게', kind: 'toggle' },
       { id: 'reset', label: '처음으로', kind: 'action' },
-      { id: 'toImpact', label: '충돌 순간으로', kind: 'action', advanced: true },
+      { id: 'slow', label: '느리게', kind: 'toggle' },
       { id: 'step', label: '한 단계씩', kind: 'action', advanced: true },
+      { id: 'toImpact', label: '충돌 순간으로', kind: 'action', advanced: true },
     ],
     layers: [
       { id: 'velocityArrow', label: '속도 화살표', kind: 'toggle' },
       { id: 'momentumArrow', label: '운동량 화살표', kind: 'toggle' },
-      { id: 'numbers', label: '값', kind: 'toggle' },
       { id: 'trail', label: '지나간 길', kind: 'toggle', when: onPlane },
       { id: 'angles', label: '산란각', kind: 'toggle', when: onPlane },
       { id: 'pairForce', label: '주고받는 힘', kind: 'toggle', advanced: true },
       { id: 'centre', label: '질량 중심', kind: 'toggle', advanced: true },
+      { id: 'numbers', label: '값', kind: 'toggle' },
     ],
     inquiry: [
       { id: 'table', label: '기록 표', kind: 'table', wide: true, when: onRail, text: '충돌이나 분리가 끝날 때마다 한 줄씩 적힙니다.',
@@ -80,7 +80,7 @@ export default {
         { id: 'bounce', label: '정지한 수레에 충돌' }, { id: 'stick', label: '붙는 충돌' }, { id: 'headon', label: '마주 보고 충돌' }, { id: 'push', label: '밀기' }, { id: 'apart', label: '분리' },
         { id: 'glance', label: '비스듬히 충돌', advanced: true }, { id: 'heavy', label: '무거운 원판에 비스듬히', advanced: true }, { id: 'cross', label: '직각으로 만나 붙음', advanced: true },
       ] },
-      { id: 'energy', label: '운동 에너지 비교', kind: 'table', advanced: true, text: '충돌이 끝날 때마다 충돌 전과 후의 운동 에너지가 한 줄씩 적힙니다.',
+      { id: 'energy', label: '운동 에너지 비교 기록 표', kind: 'table', advanced: true, text: '충돌이 끝날 때마다 충돌 전과 후의 운동 에너지가 한 줄씩 적힙니다.',
         columns: [{ label: '튕기는', unit: '정도' }, { label: '충돌 전', unit: 'J', result: true }, { label: '충돌 후', unit: 'J', result: true }, { label: '남은', unit: '비율', result: true }] },
     ],
   },
@@ -387,7 +387,7 @@ export default {
     }
     function partDiscs() {   // the push is over: the discs go on with their new velocities
       const c = run.contact, mA = mass(DA), mB = mass(DB), total = mA + mB, reduced = mA * mB / total;
-      const dx = DB.x - DA.x, dy = DB.y - DA.y, far = Math.hypot(dx, dy), nx = dx / far, ny = dy / far;
+      const dx = DB.x - DA.x, dy = DB.y - DA.y, far = Math.hypot(dx, dy);
       const vx = (mA * DA.vx + mB * DB.vx) / total, vy = (mA * DA.vy + mB * DB.vy) / total;   // the centre of mass keeps its velocity
       const swing = reduced * TOUCH * c.slide;   // angular momentum of the two about their centre of mass: the push, along the line of the middles, left it as it was
       if (c.e === 0) {   // held rim to rim they go on as one body, which turns if they met off-centre

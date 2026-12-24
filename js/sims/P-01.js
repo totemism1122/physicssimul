@@ -57,8 +57,8 @@ export default {
       { id: 'tip', label: '넘어진 각', kind: 'graph', bars: 'tip', when: onBoard },
     ],
     time: [
-      { id: 'slow', label: '느리게', kind: 'toggle' },
       { id: 'reset', label: '처음으로', kind: 'action' },
+      { id: 'slow', label: '느리게', kind: 'toggle' },
       { id: 'step', label: '한 단계씩', kind: 'action', advanced: true },
     ],
     layers: [
@@ -68,9 +68,9 @@ export default {
       { id: 'centre', label: '무게 중심', kind: 'toggle', when: onBoard },
       { id: 'gravity', label: '중력과 연직선', kind: 'toggle', when: onBoard },
       { id: 'base', label: '받침면', kind: 'toggle', when: onBoard },
-      { id: 'numbers', label: '값', kind: 'toggle' },
       { id: 'barCentre', label: '막대의 무게 중심', kind: 'toggle', when: onLever, advanced: true },
       { id: 'critical', label: '넘어지는 각', kind: 'toggle', when: onBoard, advanced: true },
+      { id: 'numbers', label: '값', kind: 'toggle' },
     ],
     inquiry: [
       { id: 'table', label: '기록 표', kind: 'table', wide: true, when: onLever, text: '지레 막대가 수평을 이룰 때마다 한 줄씩 적힙니다. 거리는 받침점에서 잰 것입니다.',

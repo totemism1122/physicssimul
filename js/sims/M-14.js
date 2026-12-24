@@ -83,7 +83,7 @@ export default {
       { id: 'spheres', label: '공 모양 파면', kind: 'toggle', advanced: true },
       { id: 'cone', label: '충격파면', kind: 'toggle', value: true, advanced: true, when: isSrc },
       { id: 'phi', label: 'C로 오는 소리의 방향', kind: 'toggle', value: true, advanced: true, when: isSrc },
-      { id: 'velocity', label: '속도', kind: 'toggle', value: true },
+      { id: 'velocity', label: '속도 화살표', kind: 'toggle', value: true },
       { id: 'numbers', label: '값', kind: 'toggle', value: true },
       { id: 'listen', label: '소리 듣기', kind: 'choice', value: 'off', again: true, when: isSrc,
         options: [{ id: 'off', label: '끔' }, { id: 'a', label: '마이크 A' }, { id: 'b', label: '마이크 B' }, { id: 'c', label: '마이크 C' }, { id: 's', label: '음원 S' }] },

@@ -62,16 +62,25 @@ export function createView3D(T, canvas, ctx, cam = {}) {
   // shift: how far up the screen from that point the writing sits, in lengths of the scene; negative: below the point, hanging down
   function label(at, lines, shift = 0) {
     const el = document.createElement('div'); el.className = `scene-label${lines ? ' lines' : ''}`; el.hidden = true; canvas.after(el);
-    const one = { el, at, shift, show(on) { if (el.hidden === on) { el.hidden = !on; dirty = true; } }, write(html) { if (el.innerHTML !== html) el.innerHTML = html; } };
+    const one = { el, at, shift, lines, show(on) { if (el.hidden === on) { el.hidden = !on; dirty = true; } }, write(html) { if (el.innerHTML !== html) el.innerHTML = html; } };
     labels.push(one);
     return one;
   }
+  const EDGE = 4;   // (as stage.js layOut's margin M: a box it has placed stays where it put it, to within the half pixel it lets pass)
   function placeLabels() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     screenUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
-    for (const { el, at, shift } of labels) if (!el.hidden) {
+    for (const { el, at, shift, lines } of labels) if (!el.hidden) {
       spot.copy(at).addScaledVector(screenUp, shift).project(camera);
-      el.style.transform = `translate(${((spot.x + 1) / 2 * w).toFixed(1)}px, ${((1 - spot.y) / 2 * h).toFixed(1)}px) translate(-50%, ${shift < 0 ? 0 : -100}%)`;
+      let x = (spot.x + 1) / 2 * w, y = (1 - spot.y) / 2 * h;
+      if (lines && spot.z < 1) {   // a block of lines is kept whole inside while any of it would be in sight; once all of it is out it goes on out, without a jump
+        const half = el.offsetWidth / 2, tall = el.offsetHeight, top = shift < 0 ? y : y - tall;
+        const outX = Math.max(0, x - half - w) + Math.min(0, x + half), outY = Math.max(0, top - h) + Math.min(0, top + tall);
+        x = Math.max(half + EDGE, Math.min(w - half - EDGE, x)) + outX;
+        const t = Math.max(EDGE, Math.min(h - tall - EDGE, top)) + outY;
+        y = shift < 0 ? t : t + tall;
+      }
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, ${shift < 0 ? 0 : -100}%)`;
     }
   }
 

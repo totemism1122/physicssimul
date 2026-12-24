@@ -101,14 +101,14 @@ export default {
       { id: 'energyBarsSigned', label: '에너지 막대', kind: 'graph', bars: 'energySigned', advanced: true, when: (v) => onPlates(v) && v.probeSign === 'minus' },
     ],
     time: [
-      { id: 'slow', label: '느리게', kind: 'toggle' },
       { id: 'reset', label: '처음으로', kind: 'action' },
+      { id: 'slow', label: '느리게', kind: 'toggle' },
       { id: 'step', label: '한 단계씩', kind: 'action', advanced: true },
     ],
     layers: [
       { id: 'arrows', label: '전기장 화살표', kind: 'toggle', value: true, when: (v) => !onLine(v) },   // switched on whenever a field is shown (see create)
       { id: 'lines', label: '전기장 선(모형)', kind: 'toggle', when: (v) => !onLine(v) },
-      { id: 'lineCount', label: '선의 개수(1 μC당)', kind: 'slider', min: 4, max: 16, step: 4, value: 8, unit: '개', when: (v) => onField(v) && v.lines },
+      { id: 'lineCount', label: '선의 개수 (1 μC당)', kind: 'slider', min: 4, max: 16, step: 4, value: 8, unit: '개', when: (v) => onField(v) && v.lines },
       { id: 'forces', label: '전기력 화살표', kind: 'toggle', value: true },
       // the force from each of the others, beside their sum: on the line with three charges, in the field with two and the test charge
       { id: 'parts', label: '전하별 전기력', kind: 'toggle', when: (v) => (onField(v) ? v.second && v.probe : v.third) },

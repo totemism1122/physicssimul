@@ -10,7 +10,6 @@ const MENUS = [
   { id: 'layers', label: '표시' }, { id: 'inquiry', label: '탐구' },
 ];
 const DIRS = [['left', '좌'], ['right', '우'], ['front', '정면'], ['top', '상단']];
-const opensPanel = (item) => item.kind !== 'toggle' && item.kind !== 'action';
 
 const backArrow = '<svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const playIcon = '<svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>'

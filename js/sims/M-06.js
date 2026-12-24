@@ -276,7 +276,6 @@ export default {
   clock: (t, v) => (isShip(v) ? `${(t * SLOW).toFixed(3)} s` : isHole(v) ? `${(t * REAL4).toFixed(1)} s` : `${t.toFixed(1)} s`),
   fixedViews: ['front', 'left', 'right', 'top'],
   camera: { target: [-1.6, 3.9, 0], r: 14.5, theta: 0.22, phi: 1.45, rMax: R_FAR },   // (scene 3: a short upright screen stands back to about 53; a small phone held sideways, fitted in a fixed view, to about 60)
-  stepTime: 0.05,
   traces: {
     W: { window: 14, range: 600, read: (w) => `${Math.round(w)} N` },
     A: { window: 14, range: 2, read: (a) => `${fix(a, 1)} m/s²` },
@@ -322,12 +321,12 @@ export default {
     ],
     time: [
       { id: 'reset', label: '처음으로', kind: 'action', when: (v) => !isNear(v) },
-      { id: 'drop', label: '공 놓기', kind: 'action', when: isPair },
       { id: 'slow', label: '느리게', kind: 'toggle', value: true, when: (v) => !isNear(v) },   // (on for scene 1; scene 2 is slowed already)
+      { id: 'drop', label: '공 놓기', kind: 'action', when: isPair },
     ],
     layers: [
-      { id: 'force', label: '힘', kind: 'toggle', value: true, when: (v) => v.scene === 'lift' },
-      { id: 'accel', label: '가속도', kind: 'toggle', value: true, when: (v) => v.scene === 'lift' || isShip(v) },
+      { id: 'force', label: '힘 화살표', kind: 'toggle', value: true, when: (v) => v.scene === 'lift' },
+      { id: 'accel', label: '가속도 화살표', kind: 'toggle', value: true, when: (v) => v.scene === 'lift' || isShip(v) },
       { id: 'fan', label: '빛의 길', kind: 'toggle', value: true, when: isLens },
       { id: 'newton', label: '뉴턴 역학으로 계산한 값과 비교', kind: 'toggle', value: false, advanced: true, when: isLens },
       { id: 'marks', label: '같은 시간 간격의 위치 (공)', kind: 'toggle', value: true, when: isShip },
@@ -1517,7 +1516,7 @@ export default {
               // the middle of the line, so that neither comes nearer than the frame's near cut)
               if (tall()) to.target[0] = 0;
               const t = new T.Vector3(...to.target), d = to.r * (W / f.H < 0.8 ? 1.3 : 1); poseAt(dir, t, d, W, f.H);
-              const [cx, cy] = pxOf(t, W, f.H);
+              const [, cy] = pxOf(t, W, f.H);
               // (upright: under the middle, and under the lowest the Earth can go, its name beside it — or, where there is not room
               // for them there, at the top)
               if (tall()) {

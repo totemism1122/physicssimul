@@ -59,8 +59,8 @@ export default {
       { id: 'riseTime', label: '온도 변화–시간', kind: 'graph', x: '시간', plots: [{ y: '온도 변화', trace: 'rise' }], when: stirring },
     ],
     time: [
-      { id: 'slow', label: '느리게', kind: 'toggle' },
       { id: 'reset', label: '처음으로', kind: 'action' },
+      { id: 'slow', label: '느리게', kind: 'toggle' },
       { id: 'step', label: '한 단계씩', kind: 'action', advanced: true },
     ],
     layers: [
@@ -68,8 +68,8 @@ export default {
       { id: 'particles', label: '입자 운동', kind: 'toggle' },
       { id: 'velocityArrow', label: '속도 화살표', kind: 'toggle' },
       { id: 'heightMark', label: '높이', kind: 'toggle', when: sloping },
-      { id: 'numbers', label: '값', kind: 'toggle' },
       { id: 'forceArrow', label: '힘 화살표', kind: 'toggle', advanced: true },
+      { id: 'numbers', label: '값', kind: 'toggle' },
     ],
     inquiry: [
       { id: 'table', label: '기록 표', kind: 'table', wide: true, when: sloping, text: '상자가 멈출 때마다 한 줄씩 적힙니다.',

@@ -22,8 +22,8 @@ export default {
       { id: 'flux', label: '자기선속–시간', kind: 'graph', x: '시간', plots: [{ trace: 'flux', y: '자기선속' }, { trace: 'current', y: '유도 전류' }], advanced: true },
     ],
     time: [
-      { id: 'slow', label: '느리게', kind: 'toggle' },
       { id: 'reset', label: '처음으로', kind: 'action' },
+      { id: 'slow', label: '느리게', kind: 'toggle' },
       { id: 'step', label: '한 단계씩', kind: 'action', advanced: true },
     ],
     layers: [
@@ -34,7 +34,7 @@ export default {
       { id: 'fluxValue', label: '자기선속 값', kind: 'toggle', advanced: true },
     ],
     inquiry: [
-      { id: 'compare', label: '세기 비교', kind: 'table', text: '재생 단추로 자석을 한 번 넣었다 뺄 때마다, 바늘이 가장 많이 움직인 눈금이 한 줄씩 적힙니다.',
+      { id: 'compare', label: '세기 비교 기록 표', kind: 'table', text: '재생 단추로 자석을 한 번 넣었다 뺄 때마다, 바늘이 가장 많이 움직인 눈금이 한 줄씩 적힙니다.',
         columns: [{ label: '속력', unit: 'm/s' }, { label: '자석의', unit: '세기' }, { label: '감은 수', unit: '회' }, { label: '바늘', unit: '칸', result: true }] },
       { id: 'fall', label: '자유 낙하', kind: 'toggle' },
       { id: 'lying', label: '눕힌 자석', kind: 'toggle', advanced: true },
