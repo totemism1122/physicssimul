@@ -21,7 +21,9 @@
 // (tools/survey/harness.js, tools/survey/cases/<sim>.js). Open /tools/survey/?sim=M-06 in the preview.
 // Options: &sizes=375x667,640x360 (only these), &batch=7 (so many windows at a time), &cases=sun15,sun06 (only these).
 // &hand=1: for a hidden preview (byhand.js) — time moved on by hand instead of waiting for frames to be drawn.
-// The result is left in window.SURVEY ({ done, results }) and written under the windows.
+// The result is left in window.SURVEY ({ done, results }) and written under the windows. Besides what overlaps, the names
+// that were moved 30 px or more from where they were wanted are listed (P-01 to M-05 only: harness.js moves()) — to be
+// looked at by eye, since a name moved far may read as another thing's.
 // Unlike the preview's own size setting, a window here is not made to look like a touch phone; the layout does not
 // depend on that, only how the pointer works.
 import { harness } from './harness.js';
@@ -85,6 +87,7 @@ for (const r of window.SURVEY.results) {
   const f = Object.entries(r.found || {}), e = Object.entries(r.errors || {});
   lines.push(`\n${r.size}: ${f.length || e.length ? '' : '겹침 없음'}`);
   for (const [key, list] of f) lines.push(`  ${key}  ${list.join(' / ')}`);
+  for (const [key, list] of Object.entries(r.moved || {})) lines.push(`  (30px 넘게 옮겨짐) ${key}  ${list.join(' / ')}`);
   for (const [key, m] of e) lines.push(`  오류 ${key}: ${m}`);
   if (r.moving && r.moving.length) lines.push(`  (움직이는 중에 잼: ${r.moving.join(', ')})`);
 }

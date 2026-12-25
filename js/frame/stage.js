@@ -201,6 +201,71 @@ export function createStage({ T, kit, view, world, again }) {
     return changed;
   }
 
+  // ---------- the names of an older simulation (P-01 to M-05), laid out where they stand ----------
+  // Those simulations put each name at a point of the scene that they keep moving themselves (view.label) and know nothing of
+  // layOut. Here their names are laid out all the same: each stays where the simulation puts it, and steps aside only where
+  // it would lie on another name, under the frame's buttons or panels, or over the edge of the screen (2026-12-25).
+  // The simulation does two things:
+  //   const names = createStage({ T, kit, view, world }).keepClear();
+  //   names.label(spot, lines, shift)   in place of view.label(spot, lines, shift), for every name it has (one left out is not
+  //                                     kept clear of); it gets the view's label back, and goes on moving `spot` as before
+  //   return { update: names.wrap((dt) => { … }) };   its own update, wrapped
+  // wrap keeps the order a frame needs (a layOut hung on view.onUpdate inside create() would run before the simulation's update,
+  // on last frame's points): the simulation's update → each name's place taken from its point → the lists put at a place on the
+  // screen (`lists`, optional: (one) => { pin(one(listLabel), 16, 10, depth); } — one(label) is what pin and overPremise take) →
+  // layOut. It is done every frame, drawn or not, so the names follow the camera, the premise and a panel opened or closed.
+  // - The place a name is drawn at is kept apart from the simulation's point: where layOut moved it never becomes the place it
+  //   is moved from next time.
+  // - A name whose place is wholly outside the screen (or behind the camera) is not laid out: it is left at its point, where
+  //   the view draws it (a block of lines goes on out without a jump — view3d.js placeLabels).
+  // - A shift the simulation sets while drawing (label.shift = …) is taken as the shift it wants: known by its not being the one
+  //   left here last frame.
+  // - Blocks of several lines (the lists of values, a law's lines) are placed after the names (keep), so that a thing's name
+  //   stays nearest to it.
+  // - names.tip(spot) in place of names.label(spot) for the note shown for a moment while something is handled: it is placed
+  //   after the other names, so that it steps aside from them (the names by the things do not jump when it comes and goes).
+  function keepClear() {
+    const ones = [], of = new Map();
+    function label(src, lines = false, shift = 0) {
+      const l = view.label(src, lines, shift), one = { src, at: src.clone(), seen: src.clone(), base: src.clone(), shift0: shift, laid: shift, keep: !!lines, l };
+      l.at = one.at; ones.push(one); of.set(l, one);
+      return l;
+    }
+    const tip = (src, lines, shift) => { const l = label(src, lines, shift); of.get(l).last = true; return l; };
+    function wrap(update, lists) {
+      const run = (dt) => {
+        let again = !!update(dt);
+        for (const one of ones) {
+          if (one.l.shift !== one.laid) one.shift0 = one.l.shift;
+          one.seen.copy(one.at); one.base.copy(one.src); one.first = false; one.wantShift = undefined;
+        }
+        if (lists) lists((l) => of.get(l));
+        const c = canvas(), W = c.clientWidth, H = c.clientHeight, inSight = [], tips = [];
+        upScreen.set(0, 1, 0).applyQuaternion(view.camera.quaternion);
+        for (const one of ones) {
+          const el = one.l.el, want = one.wantShift ?? one.shift0;
+          let out = el.hidden;
+          if (!out) {
+            const p = sprite.copy(one.base).addScaledVector(upScreen, want).project(view.camera), w = el.offsetWidth, h = el.offsetHeight;
+            const left = (p.x + 1) / 2 * W - w / 2, top = (1 - p.y) / 2 * H - (want < 0 ? 0 : h);
+            out = !(p.z <= 1) || !Number.isFinite(left + top) || left >= W || left + w <= 0 || top >= H || top + h <= 0;
+          }
+          one.out = out;
+          if (out) { one.at.copy(one.base); one.l.shift = want; } else (one.last ? tips : inSight).push(one);
+        }
+        layOut(inSight.concat(tips));
+        for (const one of ones) {
+          if (!one.l.el.hidden && (one.l.shift !== one.laid || one.at.distanceTo(one.seen) > 1e-4)) again = true;
+          one.laid = one.l.shift;
+        }
+        return again;
+      };
+      run.names = ones;   // (for the overlap survey: how far each name stands from where it was wanted — tools/survey/harness.js)
+      return run;
+    }
+    return { label, tip, wrap };
+  }
+
   // ---------- dragging ----------
   // where a pointer's ray comes nearest to a line (P-15's rule for dragging along a rail); null when the line is within about
   // 13° of the line of sight (as from the top: a small move would throw the thing end to end)
@@ -256,5 +321,5 @@ export function createStage({ T, kit, view, world, again }) {
     if (now.every((x, i) => Math.abs(x - camWas[i]) <= 1e-5)) return false;   // (none yet: undefined, so not the same)
     camWas = now; return true;
   }
-  return { tall, squat, short, across, upward, labelOf, name, beside, onScreen, pin, pinRight, overPremise, layOut, along, hitOf, wideLook, screenBox, cameraMoved };
+  return { tall, squat, short, across, upward, labelOf, name, beside, onScreen, pin, pinRight, overPremise, layOut, keepClear, along, hitOf, wideLook, screenBox, cameraMoved };
 }

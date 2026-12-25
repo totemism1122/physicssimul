@@ -14,6 +14,8 @@
 // What is set by hand can be set from the menu as well, over the same ranges and in the same steps.
 // Lengths are life-size: one unit of the scene is 10 cm, and the rule beside the track reads in cm.
 // The motion is worked out from the textbook's formulas: a = F / m, v = v0 + a t, s = v0 t + a t^2 / 2.
+import { createStage } from '../frame/stage.js';
+
 const GOLD = '#e3c26b', DIM = 'rgba(227, 194, 107, 0.6)', FAINT = 'rgba(227, 194, 107, 0.34)';
 const minus = (text) => text.replace('-', '−');
 // The graphs show the present run and the two before it, one over the other. "axis" is an empty record as long as
@@ -100,6 +102,7 @@ export default {
 
   // Builds the apparatus on the bench (world) and returns { update(dt) }.
   create({ T, kit, world, view, ctx }) {
+    const names = createStage({ T, kit, view, world }).keepClear();   // (the names kept clear of each other and of the frame: js/frame/stage.js)
     const { mat, add, box, cyl, canvasTexture, roundedBox } = kit;
     world.userData.things.visible = false;   // the track and its rule take the whole bench
     const M = {
@@ -207,7 +210,7 @@ export default {
     hangHandle.userData.grip = { kind: 'hang' };
     add(hangParts, box(1.5, 0.16, 1.5), mat(0x7d9a8c), PULLEY.x + PULLEY.r, -8.42, 0);          // a soft mat on the floor under the weights
     const weightArrow = kit.arrow(0x9a3fc2, 0.045), liftArrow = kit.arrow(0x9a3fc2, 0.045); world.add(weightArrow, liftArrow);
-    const hangSpot = new T.Vector3(), hangLabel = view.label(hangSpot, true);
+    const hangSpot = new T.Vector3(), hangLabel = names.label(hangSpot, true);
 
     // ---------- marks: arrows, the places at equal intervals of time, readings ----------
     const forceArrow = kit.arrow(INK.force, 0.045), dragArrow = kit.arrow(INK.drag, 0.04), speedArrow = kit.arrow(INK.velocity, 0.045), rateArrow = kit.arrow(INK.rate, 0.045);
@@ -216,7 +219,7 @@ export default {
     const GHOSTS = 44;   // enough for the slowest run (0.2 s apart for over 8 s)
     const ghosts = new T.InstancedMesh(bodyGeo, new T.MeshBasicMaterial({ color: 0xd9584a, transparent: true, opacity: 0.2, depthWrite: false }), GHOSTS);
     ghosts.count = 0; ghosts.frustumCulled = false; world.add(ghosts);
-    const spot = new T.Vector3(), label = view.label(spot, true, 0.2), tipSpot = new T.Vector3(), tip = view.label(tipSpot);
+    const spot = new T.Vector3(), label = names.label(spot, true, 0.2), tipSpot = new T.Vector3(), tip = names.tip(tipSpot);
 
     // ---------- physics ----------
     // run: one run. pull: whether it is the cart pulled along; x: the cart on the bench; s: its place in metres from the
@@ -471,14 +474,14 @@ export default {
     charts(); toStart();
     return {
       state: () => ({ ...run }), found,
-      update(dt) {
+      update: names.wrap((dt) => {
         if (!framed) { framed = true; if (tall()) view.look(looks()); }
         if (stopSoon) { stopSoon = false; ctx.setPlaying(false); }
         if (tipTime > 0) { tipTime -= dt; if (tipTime <= 0) { tip.show(false); moved = true; } }
         if (!moved) return false;
         moved = false; draw();
         return true;
-      },
+      }),
     };
   },
 };

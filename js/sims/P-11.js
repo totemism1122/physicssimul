@@ -17,6 +17,8 @@
 // thousand times too large: at their true size nothing would be seen. The ferromagnet is to scale with itself.
 // What is set by hand can be set from the menu as well, over the same ranges and in the same steps.
 // One unit of the scene is 10 cm.
+import { createStage } from '../frame/stage.js';
+
 const two = (value) => (Math.abs(value) < 0.005 ? '0.00' : value.toFixed(2)), whole = (value) => String(Math.round(value) || 0);   // (no "-0")
 const B0 = 0.3;        // the field midway between the poles with the magnet right over the block (T)
 const NEAR = 0.02;     // a field weaker than this counts as none (T)
@@ -79,6 +81,7 @@ export default {
 
   // Builds the apparatus on the bench (world) and returns { update(dt) }.
   create({ T, kit, world, view, ctx }) {
+    const names = createStage({ T, kit, view, world }).keepClear();   // (the names kept clear of each other and of the frame: js/frame/stage.js)
     const { mat, add, box, cyl, canvasTexture } = kit;
     const M = { dark: mat(0x3a4057), steel: mat(0x8f96a8) };
     world.userData.things.visible = false;   // the stand left on the bench would be taken for part of this
@@ -104,7 +107,7 @@ export default {
     }
     add(magnet, box(2 * POLE.x + POLE.thick, 0.12, POLE.deep), M.steel, 0, POLE.tall / 2 + 0.25 + 0.06, 0);
     const handle = add(carrier, box(1.5, 1.5, 1.0), M.dark, 0, 0.15, 0, false, false); handle.visible = false; handle.userData.grip = { kind: 'magnet' };
-    const pieceSpot = new T.Vector3(), pieceLabel = view.label(pieceSpot, false, -0.04);
+    const pieceSpot = new T.Vector3(), pieceLabel = names.label(pieceSpot, false, -0.04);
 
     // ---------- the inside of the piece, drawn large ----------
     // A square pane with the 8 x 8 atoms SPACE apart in the plane that faces the viewer; a bar at each side shows
@@ -153,9 +156,9 @@ export default {
     const fields = [-1.26, 0, 1.26].flatMap((y) => [-1.2, 0, 1.2].map((x) => { const arrow = kit.arrow(0x5fb98a, 0.035, false); arrow.userData.least = 0.035 * 7; arrow.visible = false; rig.add(arrow); return { arrow, x, y }; }));
     // how far the piece as a whole is a magnet: an arrow under the pane, 2 long with every atomic magnet along the field
     const WHOLE = 2, sumArrow = kit.arrow(0xe3c26b, 0.07); sumArrow.userData.least = 0.07 * 7; sumArrow.visible = false; rig.add(sumArrow);
-    const sumSpot = new T.Vector3(), sumLabel = view.label(sumSpot, false, -0.04);
-    const stateSpot = new T.Vector3(), stateLabel = view.label(stateSpot, true), valueSpot = new T.Vector3(), valueLabel = view.label(valueSpot, true);   // (the values: under the state on a wide screen, beside the magnet on an upright one)
-    const tipSpot = new T.Vector3(), tip = view.label(tipSpot);   // what is being set, while the magnet is handled
+    const sumSpot = new T.Vector3(), sumLabel = names.label(sumSpot, false, -0.04);
+    const stateSpot = new T.Vector3(), stateLabel = names.label(stateSpot, true), valueSpot = new T.Vector3(), valueLabel = names.label(valueSpot, true);   // (the values: under the state on a wide screen, beside the magnet on an upright one)
+    const tipSpot = new T.Vector3(), tip = names.tip(tipSpot);   // what is being set, while the magnet is handled
 
     // ---------- physics ----------
     // The ferromagnet. Each atomic magnet belongs to a domain that points along +x, +y, -x or -y (the easy ways of
@@ -427,7 +430,7 @@ export default {
     toStart();
     return {
       state: () => ({ B: run.B, shown: run.shown, mean: ctx.values.kind === 'dia' ? -WEAK * run.B / B0 : mean(), phase: phase(), grid: Array.from(grid.s), domains: [grid.sum[0] / ATOMS, grid.sum[1] / ATOMS], lost: grid.lost, order: order(temp()), share: share(ctx.values.lift) }),
-      update(dt) {
+      update: names.wrap((dt) => {
         if (!framed) { framed = true; if (tall()) frame(); }
         const aim = turned() ? Math.PI : 0;
         if (Math.abs(aim - spin) > 0.001) { spin += (aim - spin) * Math.min(1, dt * 8); if (Math.abs(aim - spin) < 0.01) spin = aim; moved = true; }
@@ -435,7 +438,7 @@ export default {
         if (!moved) return false;
         moved = false; draw();
         return true;
-      },
+      }),
     };
   },
 };

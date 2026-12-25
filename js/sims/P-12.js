@@ -17,6 +17,8 @@
 // menu as well, over the same range and in the same steps. Where the compasses stand is set by hand only.
 // One unit of the scene is 10 cm. Fields are in μT, and with lengths in these units the field of a piece of wire
 // with 1 A in it needs no factor: μ0 / 4π is 0.1 μT m / A, and a unit is 0.1 m.
+import { createStage } from '../frame/stage.js';
+
 const MU = '<span style="font-family: Georgia, serif">μ</span>', MATH = (letters) => `<i style="font-family: Georgia, serif">${letters}</i>`;
 const tenth = (value) => (Math.abs(value) < 0.05 ? '0.0' : value.toFixed(1)), whole = (value) => String(Math.round(value) || 0);
 const EARTH = 30;   // the part of the Earth's field along the bench (μT)
@@ -80,6 +82,7 @@ export default {
 
   // Builds the apparatus on the bench (world) and returns { update(dt) }.
   create({ T, kit, world, view, ctx }) {
+    const names = createStage({ T, kit, view, world }).keepClear();   // (the names kept clear of each other and of the frame: js/frame/stage.js)
     const { mat, glow, add, box, cyl } = kit;
     world.userData.things.visible = false;   // the apparatus is turned round on the bench: it needs the room
     const M = { dark: mat(0x3a4057), steel: mat(0x8f96a8), pale: mat(0xf2efe9), copper: mat(0xc58a4f, { roughness: 0.45, metalness: 0.3 }), red: mat(0xc8392f, { roughness: 0.7 }), black: mat(0x2b2b2b, { roughness: 0.7 }) };
@@ -139,7 +142,7 @@ export default {
     const cornerHandle = add(rig, new T.SphereGeometry(0.3, 10, 8), M.dark, WIDE / 2, BY + 0.05, DEEP / 2, false, false); cornerHandle.visible = false; cornerHandle.userData.grip = { kind: 'turn' };
     const north = new T.Group(); north.position.set(-4.4, 0.02, 1.9); world.add(north);
     add(north, box(0.1, 0.02, 1.1), M.red, 0, 0, 0, false, false); add(north, new T.ConeGeometry(0.2, 0.4, 3).rotateX(-Math.PI / 2), M.red, 0, 0, -0.72, false, false).scale.y = 0.15;
-    const northSpot = new T.Vector3(-3.9, 0.02, 1.5), northLabel = view.label(northSpot);
+    const northSpot = new T.Vector3(-3.9, 0.02, 1.5), northLabel = names.label(northSpot);
 
     // ---------- the compasses and the marks ----------
     // HOME: where the six compasses stand at first with each wire; number 1 is the one the table and the graph of the current go by.
@@ -153,7 +156,7 @@ export default {
       add(needle, box(0.11, 0.012, 0.036), mat(0xd8402f), 0.055, 0, 0, false, false); add(needle, box(0.11, 0.012, 0.036), mat(0x2a5fd0), -0.055, 0, 0, false, false); add(needle, cyl(0.014, 0.014, 0.02, 8), M.dark, 0, 0, 0, false, false);
       const handle = add(rig, cyl(0.28, 0.28, 0.3, 12), M.dark, 0, 0, 0, false, false); handle.visible = false; handle.userData.grip = { kind: 'compass', k };   // (wider than the compass, for a finger)
       const spot = new T.Vector3();
-      return { body, needle, handle, spot, label: view.label(spot), aim: Math.random() * Math.PI * 2, unit: [0, 0] };   // (aim: the way its needle points; unit: the field there for 1 A)
+      return { body, needle, handle, spot, label: names.label(spot), aim: Math.random() * Math.PI * 2, unit: [0, 0] };   // (aim: the way its needle points; unit: the field there for 1 A)
     });
     // the field on the board as arrows, as long as it is strong: a tail at every point of a grid (none close to the wire)
     const GRID = [];
@@ -172,9 +175,9 @@ export default {
     const MOST = 14000, linePlaces = new T.BufferAttribute(new Float32Array(MOST * 6), 3), lineGeo = new T.BufferGeometry(); lineGeo.setAttribute('position', linePlaces);
     const lineMesh = new T.LineSegments(lineGeo, new T.LineBasicMaterial({ color: INK.field })); lineMesh.frustumCulled = false; lineMesh.visible = false; rig.add(lineMesh);
     const lineHeads = new T.InstancedMesh(new T.ConeGeometry(0.06, 0.16, 3).rotateZ(-Math.PI / 2).scale(1, 0.12, 1), fieldInk, 16); lineHeads.frustumCulled = false; lineHeads.visible = false; rig.add(lineHeads);
-    const supplySpot = new T.Vector3(), supplyLabel = view.label(supplySpot);
-    const listSpot = new T.Vector3(), listLabel = view.label(listSpot, true);   // with the values on: what is found where each compass stands and, in the advanced mode, what the formula gives
-    const tipSpot = new T.Vector3(), tip = view.label(tipSpot);   // what is being set, while something is handled
+    const supplySpot = new T.Vector3(), supplyLabel = names.label(supplySpot);
+    const listSpot = new T.Vector3(), listLabel = names.label(listSpot, true);   // with the values on: what is found where each compass stands and, in the advanced mode, what the formula gives
+    const tipSpot = new T.Vector3(), tip = names.tip(tipSpot);   // what is being set, while something is handled
 
     // ---------- physics ----------
     // geo: the wire as straight pieces [ax, ay, az, bx, by, bz, …] with the current running from a to b (heights from
@@ -531,7 +534,7 @@ export default {
     toStart(); fresh = false;
     return {
       state: () => ({ shape: ctx.values.shape, wire: wire(), bearing: Math.round(bearing * 180 / Math.PI), amps: amps(), now: { ...now }, spots: spots[wire()].map((p) => [...p]), fields: compasses.map((one) => [amps() * one.unit[0], amps() * one.unit[1]]), aims: compasses.map((one) => one.aim), earth: earth(), pieces: geo.pieces.length / 6 }),
-      update(dt) {
+      update: names.wrap((dt) => {
         if (!framed) { framed = true; if (tall()) frame(); }
         if (stopSoon) { stopSoon = false; ctx.setPlaying(false); }
         if (tipTime > 0) { tipTime -= dt; if (tipTime <= 0) { tip.show(false); moved = true; } }
@@ -548,7 +551,7 @@ export default {
         if (!moved) return false;
         moved = false; draw();
         return true;
-      },
+      }),
     };
   },
 };

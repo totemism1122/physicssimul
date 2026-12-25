@@ -14,6 +14,8 @@
 // quarter of a year; the bodies are drawn far bigger than to scale, and the first orbit is far more squashed than any
 // planet's (said in the premise). The Sun is taken to stay still (far heavier than the planet).
 
+import { createStage } from '../frame/stage.js';
+
 const U = 10;                                   // units of the scene in a metre
 const S = 2.2;                                  // units for one AU (22 cm)
 const YEAR_PER_S = 0.25;                        // model years for one second of the clock
@@ -204,11 +206,12 @@ export default {
   },
 
   create({ T, kit, world, view, ctx }) {
+    const names = createStage({ T, kit, view, world }).keepClear();   // (the names kept clear of each other and of the frame: js/frame/stage.js)
     const { mat, add, box, cyl } = kit;
     if (world.userData.things) world.userData.things.visible = false;   // (the whole bench is needed)
     const UP = new T.Vector3(0, 1, 0), way = new T.Vector3();
     const tall = () => window.matchMedia('(max-aspect-ratio: 4/5)').matches;
-    const tipSpot = new T.Vector3(), tip = view.label(tipSpot);
+    const tipSpot = new T.Vector3(), tip = names.tip(tipSpot);
     let moved = true, grab = null, framed = false, tipUntil = 0, selfPause = false, stopSoon = false;
     function say(text, at, hold = 0) { tip.write(text); tipSpot.copy(at); tip.show(true); tipUntil = hold ? performance.now() + hold : 0; moved = true; }
     // a point of the orbit (x, y in AU; y towards the back of the bench, so going round anticlockwise seen from above) in the scene
@@ -258,7 +261,7 @@ export default {
     const sun = glowing(SUN_R, 0xffd36a, 1.5);
     const pool = add(world, new T.CircleGeometry(0.9, 40), new T.MeshBasicMaterial({ map: haloTex, transparent: true, opacity: 0.5, depthWrite: false, blending: T.AdditiveBlending }), 0, TOP + 0.004, 0, false, false);
     pool.rotation.x = -Math.PI / 2;
-    const sunAt = new T.Vector3(), sunTag = view.label(sunAt, false, 0); sunTag.show(true);
+    const sunAt = new T.Vector3(), sunTag = names.label(sunAt, false, 0); sunTag.show(true);
     const starA = glowing(1, 0xfff1c8, 6), starB = glowing(0.13, 0xffb46a, 0.8);   // (A is sized by its mass when the pair is set)
     starB.children[0].userData.grip = { kind: 'planet' };
 
@@ -308,7 +311,7 @@ export default {
       if (n < least) { a.setLength(least); a.scale.setScalar(n / least); } else { a.setLength(n); a.scale.setScalar(1); }
       a.position.copy(from); a.aim(way.copy(vec).divideScalar(n));
     }
-    const labelOf = (lines = false, shift = 0) => { const at = new T.Vector3(); return { at, l: view.label(at, lines, shift) }; };
+    const labelOf = (lines = false, shift = 0) => { const at = new T.Vector3(); return { at, l: names.label(at, lines, shift) }; };
 
     // ---------- the planets: one, or three for "the same semi-major axis" (bodies[1] also draws star A of the double star) ----------
     function bodyOf(color, letter) {
@@ -1071,7 +1074,7 @@ export default {
     fitSpeed(false); toStart(); toStart2(); lawLines();
     return {
       state: () => ({ run, bodies: bodies.slice(0, run.n).map((b) => ({ s: b.s, orbit: b.orbit, peri: b.peri, aphe: b.aphe, period: b.period, m: b.m, circle: b.circle, ang: b.ang, v0: b.v0, r0: b.r0 })) }),
-      update() {
+      update: names.wrap(() => {
         if (!framed) { framed = true; if (tall()) view.look(lookFor()); }   // (upright: the board's long side up the screen)
         if (tipUntil && performance.now() > tipUntil) { tipUntil = 0; tip.show(false); }
         if (stopSoon) { stopSoon = false; selfPause = true; ctx.setPlaying(false); selfPause = false; }
@@ -1079,7 +1082,7 @@ export default {
         moved = false;
         if (earthNow()) { hide1(); draw2(); } else { hide2(); draw(); }
         return true;
-      },
+      }),
     };
   },
 };

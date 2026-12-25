@@ -75,10 +75,10 @@ export function harness(win) {
   // (the top bar: the title pill — the back arrow and the unit's name — and the play pill — the button and the clock's
   // writing — are measured whole, so a label under the title or the clock is found too, not only one under a button)
   const UI = { '.title-pill': '제목 칸', '.play-pill': '재생 칸', '.modes': '모드 단추', '.key': '범례', '.fan-toggle': '메뉴 단추', '.premise': '가정 칸', '.viewbar': '시점 막대', '.panel-host .panel': '열린 패널', '.dock .panel': '고정한 패널' };
+  const name = (e) => (e.classList.contains('lines') ? '값 목록' : e.textContent.trim().slice(0, 16));
   function overlaps() {
     const screen = q('.sim-scene').getBoundingClientRect();
     const labels = qa('.scene-label').map((e) => [e, shown(e)]).filter((x) => x[1]);
-    const name = (e) => (e.classList.contains('lines') ? '값 목록' : e.textContent.trim().slice(0, 16));
     const ui = Object.entries(UI).flatMap(([s, n]) => qa(s).map((e) => [n, shown(e, true)])).filter((x) => x[1]);
     const out = [];
     labels.forEach(([e, r], i) => {
@@ -91,11 +91,30 @@ export function harness(win) {
     return [...new Set(out)];
   }
 
+  // How far each name stands from where its simulation wanted it (px): the names that were moved `least` px or more to keep
+  // them clear. What overlaps() cannot see — a name pushed so far that it reads as another thing's — is looked for among these,
+  // by eye. Only for the simulations whose names stage.js keepClear lays out (P-01 to M-05: their wrapped update carries the
+  // names); for the others nothing is found.
+  function moves(least = 30) {
+    const sim = q('.sim'), ones = sim && sim.scene && sim.scene.update && sim.scene.update.names;
+    if (!ones) return [];
+    const cam = sim.view.camera, c = q('.sim-scene').getBoundingClientRect(), out = [];
+    for (const one of ones) {
+      const el = one.l.el, r = shown(el); if (!r || one.out) continue;   // (out: not laid out — on its way off the screen)
+      const want = one.wantShift ?? one.shift0, up = one.base.clone().set(0, 1, 0).applyQuaternion(cam.quaternion);
+      const p = one.base.clone().addScaledVector(up, want).project(cam);
+      const left = c.left + (p.x + 1) / 2 * c.width - r.width / 2, top = c.top + (1 - p.y) / 2 * c.height - (want < 0 ? 0 : r.height);
+      const d = Math.round(Math.hypot(r.left - left, r.top - top));
+      if (d >= least) out.push(`${name(el)} ${d}px`);
+    }
+    return out;
+  }
+
   // ---------- a survey ----------
   // cases: { name: async (H) => { ...set the screen up... } }; each is looked at from every view in `views`.
-  // Returns { size, found: { 'case:view': [...] }, moving: [...], errors: { case: message } }.
+  // Returns { size, found: { 'case:view': [...] }, moved: { 'case:view': [...] }, moving: [...], errors: { case: message } }.
   async function run(cases, names = Object.keys(cases), views = VIEWS) {
-    const found = {}, moving = [], errors = {};
+    const found = {}, moved = {}, moving = [], errors = {};
     for (const n of names) {
       try {
         await view('free'); await cases[n](H);
@@ -109,13 +128,14 @@ export function harness(win) {
           const key = `${n}:${dir || kind}`;
           if (!ok) moving.push(key);
           if (o.length) found[key] = o;
+          const far = moves(); if (far.length) moved[key] = far;
         }
       } catch (e) { errors[n] = e.message; }
     }
     await view('free');
-    return { size: `${win.innerWidth}×${win.innerHeight}`, found, moving, errors };
+    return { size: `${win.innerWidth}×${win.innerHeight}`, found, moved, moving, errors };
   }
 
-  const H = { win, q, qa, wait, click, fan, menu, closePanel, choice, slider, toggle, action, mode, done, stop, play, settle, view, overlaps, run };
+  const H = { win, q, qa, wait, click, fan, menu, closePanel, choice, slider, toggle, action, mode, done, stop, play, settle, view, overlaps, moves, run };
   return H;
 }
