@@ -1,7 +1,7 @@
 // Helpers a 3D simulation's scene builds on: the names and lists of values kept clear of each other and of the frame's
 // buttons, dragging along a line, the framing of a low wide screen, a small display, the picture graphs, and the writing
 // of numbers. Taken from M-08 (2026-12-07, the user's choice) and used from M-09 on. M-07 and M-08 keep their own older
-// copies of the same code: a fix made here is not made there (made in all three, 2026-12-08: the title and play pills kept
+// copies of the same code (M-08 all but axes, line and dot, which it takes from here since 2026-12-25): a fix made here is not made there (made in all three, 2026-12-08: the title and play pills kept
 // clear of; and drawing again while the camera moves — cameraMoved here, the same few lines in M-07's and M-08's update()).
 //
 // A simulation imports it: import { createStage, fix, comma, sci, niceUp, minus, heatRGB } from '../frame/stage.js';
@@ -39,7 +39,53 @@ const AX = 'rgba(243, 238, 223, 0.5)';
 export const ticks = (lo, hi, n = 4) => Array.from({ length: n + 1 }, (_, k) => lo + (hi - lo) * k / n);
 export const fifths = (hi) => { const m = hi / 10 ** Math.floor(Math.log10(hi)); return Math.abs(m - 2.5) < 1e-9 || Math.abs(m - 5) < 1e-9 ? 5 : 4; };   // (0, 0.5, … 2.5 rather than 0.625)
 export const tidy = (x) => String(Number(x.toPrecision(6)));
-// o: { x0, x1, y0, y1, xTicks, yTicks, xName, yName, fx, fy, pad } → { px, py, left, right, top, bottom }
+// Reading by pressing. While a graph panel paints a picture, gr.reading is set (js/frame/graph.js, createPicture) and axes(),
+// line() and dot() note down what they draw: a press then marks the nearest line or dot and writes the values there. On any
+// other canvas (a display in the scene) nothing is noted. What is noted:
+//   axes: always. A value is written with the unit in the last brackets of the axis's name, up to a comma ('시간 (ms, 실제)':
+//     ms), and with decimals to suit the axis's span (whole for things counted, and with commas where the axis's own numbers
+//     have them). An axis without numbers (xTicks: []) is not read; without a horizontal axis that is read, nothing of the
+//     picture is. An upper picture without a name on its horizontal axis is read as the one below with the same span.
+//     o.read: { x, y }, each (value) => writing in place of that (brackets that hold no unit, a scale that is not the value's
+//     own), a name to take the unit from ('부피 (cm³)': an axis named somewhere else), a number of decimal places (or [name,
+//     places]) where the list of values writes the quantity with other places than the span gives, or false for an axis not
+//     to be read.
+//   line: when its px or py is the one axes() gave (so not a piece of a key, drawn with (x) => x), except a line of two points
+//     that stands upright (a guide, a bar) or lies level and is dashed (a level to compare with). Lines drawn one after the
+//     other, each beginning with the very point the last ended with, are one line.
+//   dot: when it stands inside the axes.
+//   read (the last argument of line and dot): false, not noted (a key, a mark that is not a value); true, noted whatever its
+//     shape; (value, say) => writing, its own writing of the value found on the vertical axis — say: the axis's writing — for
+//     what is drawn to another scale, or held at the edge of the axes ('' there: nothing is written); for a dot also a
+//     number, the value it stands for when it was drawn somewhere else.
+//   readLine, readDot: note a line or a place that the simulation drew itself (a ring round the value now).
+const COUNTED = /^(개|번|회)$/;
+function written(name, lo, hi, marks, tick, own) {
+  if (own === false) return null;
+  if (typeof own === 'function') return own;
+  let places = null;   // (own as a number, or [name, number]: that many decimal places — as the list of values writes the quantity)
+  if (Array.isArray(own)) [name, places] = own; else if (typeof own === 'number') places = own; else if (typeof own === 'string') name = own; else if (!marks.length) return null;
+  const unit = ((name.match(/\(([^()]*)\)[^()]*$/) || [])[1] || '').split(',')[0].trim();
+  const whole = places === null ? COUNTED.test(unit) || marks.some((v) => String(tick(v)).includes(',')) : !places, d = places === null ? Math.max(0, Math.min(4, Math.floor(3 - Math.log10(Math.abs(hi - lo) || 1) + 1e-9))) : places;
+  const end = !unit ? '' : unit === '°' || /^[가-힣]+$/.test(unit) ? unit : ` ${unit}`;   // (30°, 3개, 12.3분: written close)
+  return (v) => (whole ? comma(v) : fix(v, d)) + end;
+}
+// the same writing for a line drawn to a scale of its own (a second quantity on the axes of the first): writer('(mA)', −40, 40)
+export const writer = (name, lo, hi, places) => written(name, lo, hi, [0], tidy, places);
+// (alone: written only where it is the line pressed — one of many lines to set the main one against;
+//  smooth: a record of something that never jumps, its points perhaps closer than a px — a steep stretch of it is read
+//  between its ends like any other, not taken for a step)
+export function readLine(gr, pts, px, py, read, color = INK, dash = null, alone = false, smooth = false) {
+  const R = gr.reading; if (!R || pts.length < 2) return;
+  let box = null; for (let k = R.boxes.length - 1; k >= 0 && !box; k--) if (R.boxes[k].px === px || R.boxes[k].py === py) box = R.boxes[k];
+  if (!box) return;
+  const last = R.runs[R.runs.length - 1], own = read === true ? undefined : read;
+  if (last && last.box === box && last.px === px && last.py === py && last.read === own && last.alone === alone && last.smooth === smooth && last.end === pts[0]) { last.parts.push({ pts, color }); last.end = pts[pts.length - 1]; return; }
+  if (read !== true && pts.length === 2 && (pts[0][0] === pts[1][0] || (dash && pts[0][1] === pts[1][1]))) return;
+  R.runs.push({ box, px, py, read: own, alone, smooth, parts: [{ pts, color }], end: pts[pts.length - 1] });
+}
+export function readDot(gr, x, y, read, color = GOLD) { const R = gr.reading; if (R && R.boxes.length) R.dots.push({ x, y, read: read === true ? undefined : read, color, m: gr.getTransform(), n: R.boxes.length }); }
+// o: { x0, x1, y0, y1, xTicks, yTicks, xName, yName, fx, fy, pad, read } → { px, py, left, right, top, bottom }
 export function axes(gr, w, h, size, o) {
   const fy = o.fy || tidy, fx = o.fx || tidy;
   const left = Math.max(size * 3.2, ...o.yTicks.map((y) => gr.measureText(fy(y)).width + size * 0.6)), right = w - size * (o.pad ?? 1.0), top = size * 1.8, bottom = h - size * 2.6;
@@ -51,14 +97,27 @@ export function axes(gr, w, h, size, o) {
   gr.textAlign = 'right'; gr.fillText(o.xName, w - size * 0.2, h - size * 0.45);
   gr.textAlign = 'center'; for (const x of o.xTicks) gr.fillText(fx(x), px(x), bottom + size * 0.95);
   gr.textAlign = 'right'; for (const y of o.yTicks) gr.fillText(fy(y), left - size * 0.2, py(y) + size * 0.3);
+  readAxes(gr, { ...o, left, right, top, bottom, px, py });
   return { px, py, left, right, top, bottom };
 }
-export function line(gr, pts, px, py, color, width = 2, dash = null) {
+// Axes noted down for a press to read (in a graph panel — js/frame/graph.js, createPicture). axes() does it for its own; a
+// simulation that draws its axes itself says where they stand: o as for axes(), with left, right, top, bottom (px: where
+// x0, x1, y1 and y0 stand) and px, py (the very functions its lines are drawn with). An axis with no marks is not written,
+// unless o.read says how. o.upright: the line is a value along the upright axis (a temperature at each height) — the mark is
+// kept as a place on that axis, and runs across. (One upright axes turns the whole picture: every axes of it is read so.)
+export function readAxes(gr, o) {
+  if (!gr.reading) return;
+  const name = o.xName || '';
+  gr.reading.boxes.push({ left: o.left, right: o.right, top: o.top, bottom: o.bottom, x0: o.x0, x1: o.x1, y0: o.y0, y1: o.y1, px: o.px, py: o.py, m: gr.getTransform(), xName: name, up: !!o.upright, lent: !name && !(o.read && 'x' in o.read),
+    x: written(name, o.x0, o.x1, o.xTicks || [], o.fx || tidy, o.read && o.read.x), y: written(o.yName || '', o.y0, o.y1, o.yTicks || [], o.fy || tidy, o.read && o.read.y) });
+}
+export function line(gr, pts, px, py, color, width = 2, dash = null, read) {
   if (pts.length < 2) return;
   gr.strokeStyle = color; gr.lineWidth = width; if (dash) gr.setLineDash(dash);
   gr.beginPath(); pts.forEach(([x, y], k) => (k ? gr.lineTo(px(x), py(y)) : gr.moveTo(px(x), py(y)))); gr.stroke(); gr.setLineDash([]);
+  if (gr.reading && read !== false) readLine(gr, pts, px, py, read, color, dash);
 }
-export const dot = (gr, x, y, r, color) => { gr.fillStyle = color; gr.beginPath(); gr.arc(x, y, r, 0, TAU); gr.fill(); };
+export const dot = (gr, x, y, r, color, read) => { gr.fillStyle = color; gr.beginPath(); gr.arc(x, y, r, 0, TAU); gr.fill(); if (gr.reading && read !== false) readDot(gr, x, y, read, color); };
 
 export function createStage({ T, kit, view, world, again }) {
   const { mat, add } = kit;

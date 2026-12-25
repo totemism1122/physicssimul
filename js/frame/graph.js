@@ -53,6 +53,20 @@ function roundRect(g, x, y, w, h, r) {   // a path, for browsers without roundRe
   g.beginPath(); g.moveTo(x + c, y); g.arcTo(x + w, y, x + w, y + h, c); g.arcTo(x + w, y + h, x, y + h, c);
   g.arcTo(x, y + h, x, y, c); g.arcTo(x, y, x + w, y, c); g.closePath();
 }
+// A small dark plate with writing, kept inside the picture (limit: its right edge). text: a string, or several
+// [[writing, colour], …], each after a spot of its colour (set one under the other where they would not fit side by side).
+function note(g, text, x, y, size, limit) {
+  const parts = typeof text === 'string' ? [[text]] : text, spot = size * 0.8, gap = size * 0.9, height = size * 1.5;
+  const wide = parts.map(([words, color]) => g.measureText(words).width + (color ? spot : 0)), width = wide.reduce((a, b) => a + b, 0) + gap * (parts.length - 1) + size * 0.9;
+  if (parts.length > 1 && width > limit - 2) { parts.forEach((part, k) => note(g, [part], x, y + k * (height + 2), size, limit)); return; }
+  const px = Math.max(1, Math.min(limit - width - 1, x + size * 0.6)), py = Math.max(1, y - height - size * 0.3);
+  g.fillStyle = 'rgba(12, 15, 24, 0.92)'; roundRect(g, px, py, width, height, height / 2); g.fill();
+  let at = px + size * 0.45;
+  parts.forEach(([words, color], k) => {
+    if (color) { g.fillStyle = color; g.beginPath(); g.arc(at + size * 0.25, py + height / 2, size * 0.25, 0, Math.PI * 2); g.fill(); at += spot; }
+    g.fillStyle = '#f3eedf'; g.textAlign = 'left'; g.fillText(words, at, py + height / 2 + 0.5); at += wide[k] - (color ? spot : 0) + gap;
+  });
+}
 // Sizes the canvas for sharp drawing and calls paint(g, w, h, size) whenever key() gives a new answer.
 function keepDrawn(canvas, key, paint) {
   const g = canvas.getContext('2d');
@@ -100,12 +114,6 @@ export function createGraph(canvas, item, traces) {
   const empty = () => plots.every((plot) => plot.lines.every((line) => !line.trace.t.length));
   let mark = null;       // the moment marked by pressing the graph (a time of the record), or null
   let scale = null;      // how the time axis was last drawn: { left, right, start, span, end }
-  function note(g, text, x, y, size, limit) {   // a small dark plate with writing, kept inside the picture (limit: its right edge)
-    const width = g.measureText(text).width + size * 0.9, height = size * 1.5;
-    const px = Math.max(1, Math.min(limit - width - 1, x + size * 0.6)), py = Math.max(1, y - height - size * 0.3);
-    g.fillStyle = 'rgba(12, 15, 24, 0.92)'; roundRect(g, px, py, width, height, height / 2); g.fill();
-    g.fillStyle = '#f3eedf'; g.textAlign = 'left'; g.fillText(text, px + size * 0.45, py + height / 2 + 0.5);
-  }
   function paint(g, w, h, size) {
     const left = size * 0.9, right = w - 4, each = (h - size * 1.5) / plots.length, notes = [];
     scale = null;
@@ -224,8 +232,220 @@ export function createGraph(canvas, item, traces) {
 // A picture the simulation draws itself (a diagram that is not a record against time). picture(): what the
 // simulation has put in ctx.pictures under the item's name, { key(), paint(g, w, h, size) }, or nothing yet.
 // It is drawn again whenever key() gives a new answer.
+// Pressing it reads it, as far as it was drawn with axes(), line() and dot() of js/frame/stage.js: while the picture is
+// painted these note down what they draw (g.reading; the rules are written there). A press within REACH px of a line or a dot
+// marks that place: a line up and down through it, the values there of the line or dot pressed and of every other line
+// that passes that place just once and every dot at it — in the same axes and in axes above or below with the same span,
+// no more than MOST values in each — and the place itself written by the horizontal axis. Dragging moves the mark; a press on it, without dragging, or a press
+// away from every line takes it away. The mark is kept as a place on the horizontal axis and read anew whenever the picture
+// is drawn again (of several lines there, the one nearest to where it was); with nothing left there, it goes.
+// A picture whose axes are noted upright (readAxes, o.upright) is read turned: the mark is a place on the upright axis, the
+// line through it runs across, and the place is written with the values, at the line or dot. (seen is then kept turned —
+// across and up exchanged — so that every rule below holds as it stands; only a press coming in and the drawing are turned back.)
+// ?reads=1 in the address: what was noted is drawn over each picture in pink, and counted in the canvas's data-reads
+// (axes / lines / dots) with what a mark writes in data-mark, to check what a new picture lets a press read.
+// REACH: how near a press must be; EDGE: how far past its axes a line is still read; SHORT: stretches shorter than this are
+// taken at their ends; BESIDE: a mark this near a dot goes to the dot; SAME: dots no further apart than this stand at one
+// place; STEP: a stretch rising more than this within one px across is a jump; MOST: values written in one axes.
+const REACH = 18, EDGE = 4, SHORT = 6, BESIDE = 1.5, SAME = 0.3, STEP = 2.5, MOST = 4;
 export function createPicture(canvas, picture) {
-  return keepDrawn(canvas, () => { const one = picture(); return one ? one.key() : ''; }, (g, w, h, size) => { const one = picture(); if (one) one.paint(g, w, h, size); });
+  const check = /[?&]reads=1/.test(location.href);
+  let mark = null;      // { box: which of the picture's axes, name: of its horizontal axis, x, y: the place, as values on those axes }
+  let seen = null;      // what the picture drew last: { boxes, runs, dots }, with their places in the canvas's own px
+  let presses = 0;      // (a press or a drag: the picture is drawn again)
+
+  // where the things noted stand on the canvas (they were drawn under whatever shift the picture had set: a picture of two halves)
+  function placed({ boxes, runs, dots }, base) {
+    const up = boxes.some((b) => b.up);
+    const out = (m) => { const a = m.a / base.a, d = m.d / base.d, e = (m.e - base.e) / base.a, f = (m.f - base.f) / base.d; return up ? (x, y) => [d * y + f, a * x + e] : (x, y) => [a * x + e, d * y + f]; };
+    for (const b of boxes) { b.out = out(b.m); [b.L, b.T] = b.out(b.left, b.top); [b.R, b.B] = b.out(b.right, b.bottom); }
+    for (const b of boxes) if (b.lent) { const other = boxes.find((o) => !o.lent && o.x0 === b.x0 && o.x1 === b.x1); if (other) b.x = other.x; }
+    if (up) for (const b of boxes) { [b.x0, b.x1, b.y0, b.y1] = [b.y1, b.y0, b.x1, b.x0]; [b.x, b.y] = [b.y, b.x]; }   // (turned: L…R runs down the canvas from y1 to y0, T…B across it from x0 to x1)
+    const inside = (b, X, Y) => X >= b.L - EDGE && X <= b.R + EDGE && Y >= b.T - EDGE && Y <= b.B + EDGE, kept = [];
+    for (const d of dots) {
+      [d.X, d.Y] = out(d.m)(d.x, d.y); d.box = null;
+      for (let k = d.n - 1; k >= 0 && !d.box; k--) if (boxes[k].x && inside(boxes[k], d.X, d.Y)) d.box = boxes[k];
+      if (d.box) { d.at = Math.max(d.box.L, Math.min(d.box.R, d.X)); kept.push(d); }   // (at: where it stands along the axis, a dot drawn a little outside counted at the end)
+    }
+    return { boxes, runs: runs.filter((run) => run.box.x), dots: kept, up };
+  }
+  // a line's points on the canvas, and the colour of each stretch between two of them
+  function nodes(run) {
+    if (!run.nodes) {
+      run.nodes = []; run.colors = [];
+      run.parts.forEach(({ pts, color }, n) => pts.forEach((p, k) => {
+        if (n && !k) return;
+        const at = run.box.out(run.px(p[0]), run.py(p[1])), was = run.nodes[run.nodes.length - 1];
+        if (was && Math.abs(at[0] - was[0]) < 0.01 && Math.abs(at[1] - was[1]) < 0.5) return;   // (a point given twice is one place, not an upright stretch)
+        run.nodes.push(at); run.colors.push(color);
+      }));
+    }
+    return run.nodes;
+  }
+  // the part of a stretch that lies in its axes (and a little over): from where to where along it, or null
+  function within(ax, ay, bx, by, b) {
+    let from = 0, to = 1;
+    for (const [p, q] of [[ax - bx, ax - b.L + EDGE], [bx - ax, b.R + EDGE - ax], [ay - by, ay - b.T + EDGE], [by - ay, b.B + EDGE - ay]]) {
+      if (!p) { if (q < 0) return null; continue; }
+      const r = q / p;
+      if (p < 0) { if (r > to) return null; from = Math.max(from, r); } else { if (r < from) return null; to = Math.min(to, r); }
+    }
+    return [from, to];
+  }
+  // the line or dot nearest to a place on the canvas, no further than reach: { box, X, Y }. A dot is taken before a line
+  // that is a little nearer (a value tried, on the line of the law); on a line of many short stretches, its nearest point.
+  function nearest(cx, cy, only, reach) {
+    let best = null;
+    const take = (far, box, X, Y, first) => { if (far <= reach && (!best || far - first < best.far)) best = { far: far - first, box, X, Y }; };
+    for (const run of seen.runs) {
+      if (only && run.box !== only) continue;
+      const n = nodes(run);
+      for (let k = 1; k < n.length; k++) {
+        const [ax, ay] = n[k - 1], [bx, by] = n[k]; if (!Number.isFinite(ax + ay + bx + by)) continue;
+        const part = within(ax, ay, bx, by, run.box); if (!part) continue;
+        const dx = bx - ax, dy = by - ay, long = dx * dx + dy * dy;
+        let t = Math.max(part[0], Math.min(part[1], long ? ((cx - ax) * dx + (cy - ay) * dy) / long : 0));
+        if (long < SHORT * SHORT) { const end = t < 0.5 ? 0 : 1; if (end >= part[0] && end <= part[1]) t = end; }
+        take(Math.hypot(cx - ax - t * dx, cy - ay - t * dy), run.box, ax + t * dx, ay + t * dy, 0);
+      }
+    }
+    for (const d of seen.dots) if (!only || d.box === only) take(Math.hypot(cx - d.X, cy - d.Y), d.box, d.X, d.Y, 6);
+    return best;
+  }
+  // where a line stands over X: [{ Y, color }, …], only what is in its axes. A stretch that jumps there (upright, or as good
+  // as upright: a step drawn through many points) gives one of its ends — a value the line has, not one between: the end
+  // nearest to `want`. An upright one is marked wide (the line has no one value there). (A line noted smooth has no jumps and no upright stretches: it is read between its points throughout.)
+  function over(run, X, want) {
+    const n = nodes(run), b = run.box, found = [], same = (p, q) => Math.abs(p - q) < 1e-6;
+    for (let k = 1; k < n.length; k++) {
+      const [ax, ay] = n[k - 1], [bx, by] = n[k]; if (!Number.isFinite(ax + ay + bx + by)) continue;
+      const jump = !run.smooth && Math.abs(bx - ax) < 1 && Math.abs(by - ay) > STEP, end = () => (want === undefined ? Math.abs(X - ax) <= Math.abs(X - bx) : Math.abs(want - ay) <= Math.abs(want - by)) ? ay : by;
+      let Y, wide = false;
+      if (!run.smooth && Math.abs(bx - ax) < 0.01) { if (Math.abs(X - ax) > 0.5) continue; wide = jump; Y = jump ? end() : (ay + by) / 2; }
+      else if (same(X, ax)) Y = ay;
+      else if (same(X, bx)) { if (k < n.length - 1 && Number.isFinite(n[k + 1][0] + n[k + 1][1])) continue; Y = by; }   // (a point between two stretches is counted with the one it begins)
+      else if ((X - ax) * (X - bx) < 0) Y = jump ? end() : ay + (X - ax) / (bx - ax) * (by - ay);
+      else continue;
+      if (Y >= b.T - EDGE && Y <= b.B + EDGE) found.push({ Y, wide, color: run.colors[k] });
+    }
+    return found;
+  }
+  const xOf = (b, x) => b.L + (x - b.x0) / (b.x1 - b.x0) * (b.R - b.L), yOf = (b, y) => b.B - (y - b.y0) / (b.y1 - b.y0) * (b.B - b.T);
+  const valueOf = (b, Y) => b.y0 + (b.B - Y) / (b.B - b.T) * (b.y1 - b.y0);
+  // the line or dot in the axes b that stands at X nearest to the height `want`
+  function nearestAt(b, X, want) {
+    let best = null;
+    for (const run of seen.runs) if (run.box === b) for (const one of over(run, X, want)) if (!best || Math.abs(one.Y - want) < Math.abs(best.Y - want)) best = { ...one, box: b, run, read: run.read };
+    for (const d of seen.dots) if (d.box === b && Math.abs(d.at - X) <= SAME && (!best || Math.abs(d.Y - want) <= Math.abs(best.Y - want) + 2.5)) best = { Y: d.Y, color: d.color, box: b, dot: d, read: d.read };
+    return best;
+  }
+  // what stands at the mark: { boxes (each with at: where the mark stands across it), list: [{ Y, color, box, words }, …] with
+  // the one the mark is on first, y: the height of that one on its axis }; null when nothing stands there
+  function atMark() {
+    const b = seen.boxes[mark.box], tiny = b && Math.abs(b.x1 - b.x0) * 1e-9;
+    if (!b || !b.x || b.xName !== mark.name || mark.x < Math.min(b.x0, b.x1) - tiny || mark.x > Math.max(b.x0, b.x1) + tiny) return null;
+    const main = nearestAt(b, xOf(b, mark.x), yOf(b, mark.y));
+    if (!main) return null;
+    // (axes above or below with the same span: the same value stands at its own place across each, their left ends not always in line)
+    const boxes = seen.boxes.filter((o) => o === b || (o.x && o.x0 === b.x0 && o.x1 === b.x1 && o.L < b.R && o.R > b.L)), list = [main];
+    // (a dot on its line, or two dots at one place, are written once: with the number the dot stands for if it has one, in the
+    // line's colour. Read in different ways — a line to another scale lying on this one — they are two values.)
+    const fits = (p, q) => p.read === q.read || (p.dot && typeof p.read === 'number' && q.read === undefined);
+    const add = (one) => {
+      const twin = list.find((o) => o.box === one.box && Math.abs(o.Y - one.Y) < 2.5 && (o.dot || one.dot) && (fits(o, one) || fits(one, o)));
+      if (!twin) { list.push(one); return; }
+      if (twin.read === undefined) twin.read = one.read;
+      if (twin.dot && one.run) twin.color = one.color;
+    };
+    for (const o of boxes) {
+      o.at = xOf(o, mark.x);
+      for (let k = seen.runs.length - 1; k >= 0; k--) {   // (the lines drawn last first: of many, those are kept)
+        const run = seen.runs[k]; if (run.box !== o || run === main.run || run.alone) continue;
+        const at = over(run, o.at); if (at.length === 1 && !at[0].wide) add({ ...at[0], box: o, run, read: run.read });
+      }
+      for (const d of seen.dots) if (d.box === o && d !== main.dot && Math.abs(d.at - o.at) <= SAME) add({ Y: d.Y, color: d.color, box: o, dot: d, read: d.read });
+    }
+    const none = () => '';
+    for (const one of list) { const o = one.box, r = one.read; one.words = typeof r === 'function' ? r(valueOf(o, one.Y), o.y || none) : o.y ? o.y(typeof r === 'number' ? r : valueOf(o, one.Y)) : ''; }
+    // (two lines that lie on each other there: written once)
+    return { boxes, list: list.filter((one, k) => !list.slice(0, k).some((o) => o.box === one.box && o.words === one.words && Math.abs(o.Y - one.Y) < 2.5)), y: valueOf(b, main.Y) };
+  }
+  function show(g, w, size) {
+    const got = atMark(); if (!got) { mark = null; return; }
+    mark.y = got.y;   // (the mark follows its line as the picture changes)
+    const { boxes, list } = got, b = seen.boxes[mark.box], low = boxes.reduce((p, q) => (q.B > p.B ? q : p)), said = [b.x(mark.x)];
+    g.strokeStyle = 'rgba(243, 238, 223, 0.5)'; g.lineWidth = 1;
+    if (seen.up) {   // (turned: the line runs across; the place and the values on one plate, at the line or dot)
+      g.beginPath(); for (const o of boxes) { g.moveTo(o.T, o.at); g.lineTo(o.B, o.at); } g.stroke();
+      for (const o of boxes) {
+        const mine = list.filter((one) => one.box === o).slice(0, MOST), told = mine.filter((one) => one.words);
+        g.fillStyle = '#f3eedf'; for (const one of mine) { g.beginPath(); g.arc(one.Y, o.at, 3.5, 0, Math.PI * 2); g.fill(); }
+        if (told.length) note(g, [...(o === b ? [[said[0]]] : []), ...told.map((one) => (told.length > 1 ? [one.words, one.color] : [one.words]))], told[0].Y, o.at, size, w);
+        said.push(...told.map((one) => one.words));
+      }
+      if (check) canvas.dataset.mark = said.join(' | ');
+      return;
+    }
+    g.beginPath(); for (const o of boxes) { g.moveTo(o.at, o.T); g.lineTo(o.at, o.B); } g.stroke();
+    for (const o of boxes) {
+      const mine = list.filter((one) => one.box === o).slice(0, MOST).sort((p, q) => p.Y - q.Y), told = mine.filter((one) => one.words);
+      g.fillStyle = '#f3eedf'; for (const one of mine) { g.beginPath(); g.arc(o.at, one.Y, 3.5, 0, Math.PI * 2); g.fill(); }
+      if (told.length === 1) note(g, told[0].words, o.at, told[0].Y, size, w); else if (told.length) note(g, told.map((one) => [one.words, one.color]), o.at, o.T + size * 1.6, size, w);
+      said.push(...told.map((one) => one.words));
+    }
+    note(g, said[0], low.at, low.B + size * 1.9, size, w);
+    if (check) canvas.dataset.mark = said.join(' | ');
+  }
+  function paint(g, w, h, size) {
+    const one = picture(); seen = null;
+    if (one) {
+      const base = g.getTransform(), font = g.font, noted = g.reading = { boxes: [], runs: [], dots: [] };
+      g.save(); one.paint(g, w, h, size); g.restore(); g.reading = null;
+      if (check && String(g.getTransform()) !== String(base)) console.warn('a picture left its own save() open', canvas);
+      g.setTransform(base); g.font = font; g.textBaseline = 'middle'; g.setLineDash([]); g.globalAlpha = 1;   // (a picture may end with these changed)
+      seen = placed(noted, base);
+      if (check) {
+        g.strokeStyle = g.fillStyle = '#ff3fd0'; g.lineWidth = 1; canvas.dataset.reads = `${seen.boxes.filter((b) => b.x).length}/${seen.runs.length}/${seen.dots.length}`;
+        const at = seen.up ? (X, Y) => [Y, X] : (X, Y) => [X, Y];
+        for (const b of seen.boxes) if (b.x) g.strokeRect(...at(b.L, b.T), ...at(b.R - b.L, b.B - b.T));
+        for (const run of seen.runs) { g.beginPath(); for (const [X, Y] of nodes(run)) { const [x, y] = at(X, Y); g.lineTo(x, y + 3); } g.stroke(); }
+        for (const d of seen.dots) { g.beginPath(); g.arc(...at(d.X, d.Y), 6, 0, Math.PI * 2); g.stroke(); }
+        delete canvas.dataset.mark;
+      }
+      if (mark) show(g, w, size);
+    }
+    canvas.style.cursor = seen && (seen.runs.length || seen.dots.length) ? '' : 'default';   // (nothing to read: not the cross of css/sim.css)
+  }
+  const kept = keepDrawn(canvas, () => { const one = picture(); return one ? `${one.key()}/${presses}` : ''; }, paint);
+
+  let pressed = null, dragged = false, onMark = false, from = null;   // pressed: which axes the press began in
+  const spot = (e) => { const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return seen && seen.up ? [y, x] : [x, y]; };
+  function put(hit) {
+    const b = hit.box;
+    // (beside a dot: at the nearest dot, so that its value is not written under another place; a line drawn a little past the axes: read at their end)
+    let beside = null; for (const d of seen.dots) if (d.box === b && Math.abs(d.at - hit.X) <= BESIDE && (!beside || Math.abs(d.at - hit.X) < Math.abs(beside.at - hit.X))) beside = d;
+    const X = beside ? beside.at : Math.max(b.L, Math.min(b.R, hit.X));
+    mark = { box: seen.boxes.indexOf(b), name: b.xName, x: b.x0 + (X - b.L) / (b.R - b.L) * (b.x1 - b.x0), y: valueOf(b, hit.Y) }; presses++;
+  }
+  function down(e) {
+    if (!seen) return;
+    const [cx, cy] = spot(e), hit = nearest(cx, cy, null, REACH);
+    if (!hit) { if (mark) { mark = null; presses++; } return; }
+    onMark = !!mark && seen.boxes[mark.box] === hit.box && Math.abs(hit.X - xOf(hit.box, mark.x)) < Math.max(6, (hit.box.R - hit.box.L) * 0.03);
+    pressed = seen.boxes.indexOf(hit.box); dragged = false; from = [cx, cy]; put(hit);
+    try { canvas.setPointerCapture(e.pointerId); } catch (error) { /* works without capture too */ }
+  }
+  // (dragging: the mark goes along under the pointer, on the line or dot nearest to it there; where nothing stands under it, to the nearest of all)
+  function move(e) {
+    const b = pressed !== null && seen && seen.boxes[pressed]; if (!b || !b.x) return;
+    const [cx, cy] = spot(e); if (!dragged && Math.hypot(cx - from[0], cy - from[1]) < 3) return;
+    const X = Math.max(b.L, Math.min(b.R, cx)), under = nearestAt(b, X, cy), hit = under ? { box: b, X, Y: under.Y } : nearest(cx, cy, b, Infinity);
+    dragged = true; if (hit) put(hit);
+  }
+  function up() { if (pressed !== null && onMark && !dragged) { mark = null; presses++; } pressed = null; }
+  canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move);
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', () => { pressed = null; });   // (a press the system took away: the mark stays)
+  return kept;
 }
 
 // A bar chart: the groups stand side by side, each with one bar for every name. The value is written at the end of each bar.

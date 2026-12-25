@@ -17,7 +17,7 @@
 // exactly where the path difference is an even number of half wavelengths (the Fable review): the microphone's list shows
 // the amplitudes of S1 alone, S2 alone and both.
 
-import { createStage, GOLD, INK, BLUE, TAU, fix, comma, line } from '../frame/stage.js';
+import { createStage, GOLD, INK, BLUE, TAU, fix, comma, line, readAxes, readDot } from '../frame/stage.js';
 
 const SLOW = 1000, SOUND = 340, CS = SOUND / SLOW;   // shown 1,000 times slower (scenes 1 and 2): the clock counts real ms
 const isTwo = (v) => v.scene === 'two', isAnc = (v) => v.scene === 'anc', isBeat = (v) => v.scene === 'beat';
@@ -363,6 +363,7 @@ export default {
         for (let i = 0; i <= N; i++) { const x = X0 + (X1 - X0) * i / N, a = ampsAt(x, mic.z); pts.forEach((one, k) => one.push([x, a[k]])); }
         const most = Math.max(...pts[2].map((q) => q[1])), Y = Math.max(1, Math.ceil(most * 2) / 2), dy = Y > 3 ? 1 : 0.5;
         const px = (x) => left + (x - X0) / (X1 - X0) * (right - left), py = (y) => bottom - y / Y * (bottom - top);
+        readAxes(gr, { left, right, top, bottom, x0: X0, x1: X1, y0: 0, y1: Y, px, py, xName: '(m)', xTicks: [X0, X1], read: { y: (a) => fix(a, 2) } });   // (read by pressing: the amplitude as the list of values writes it)
         gr.strokeStyle = 'rgba(243, 238, 223, 0.25)'; gr.lineWidth = 1; gr.fillStyle = INK;
         gr.textAlign = 'right';
         for (let y = 0; y <= Y + 1e-9; y += dy) { gr.beginPath(); gr.moveTo(left, py(y)); gr.lineTo(right, py(y)); gr.stroke(); gr.fillText(y ? fix(y, 1) : '0', left - size * 0.3, py(y) + size * 0.3); }
@@ -566,6 +567,7 @@ export default {
       paint(gr, w, h, size) {
         const v = vals(), tau = (ctx.advanced ? v.tau : 0) / 1000, left = size * 3.4, right = w - size * 1.2, top = size * 3.2, bottom = h - size * 3.0, F = 1000;
         const px = (f) => left + f / F * (right - left), py = (y) => bottom - y / 100 * (bottom - top);
+        readAxes(gr, { left, right, top, bottom, x0: 0, x1: F, y0: 0, y1: 100, px, py, xName: '(Hz)', xTicks: [0, F], fx: comma, read: { y: (y) => `${fix(y, 0)} %` } });   // (read by pressing: as the dots' names are written)
         gr.strokeStyle = 'rgba(243, 238, 223, 0.25)'; gr.lineWidth = 1; gr.fillStyle = INK; gr.textAlign = 'right';
         for (const y of [0, 50, 100]) { gr.beginPath(); gr.moveTo(left, py(y)); gr.lineTo(right, py(y)); gr.stroke(); gr.fillText(`${y} %`, left - size * 0.3, py(y) + size * 0.3); }
         gr.textAlign = 'center';
@@ -576,7 +578,7 @@ export default {
         line(gr, pts, px, py, GOLD, 2);
         for (const part of noiseOf(v)) {
           const y = leftOf(v, part) * 100;
-          gr.fillStyle = RED; gr.beginPath(); gr.arc(px(part.f), py(y), size * 0.32, 0, TAU); gr.fill();
+          gr.fillStyle = RED; gr.beginPath(); gr.arc(px(part.f), py(y), size * 0.32, 0, TAU); gr.fill(); readDot(gr, px(part.f), py(y), undefined, RED);
           const text = `${comma(part.f)} Hz · ${fix(y, 0)} %`, half = gr.measureText(text).width / 2;   // (kept inside; under the dot near the top)
           gr.textAlign = 'center'; gr.fillText(text, Math.max(left + half, Math.min(w - half - 2, px(part.f))), y > 80 ? py(y) + size * 1.3 : py(y) - size * 0.6);
         }
@@ -718,6 +720,8 @@ export default {
         const t = run.t, SPAN = 2, left = size * 1.2, right = w - size * 0.6;
         const topH = (h - size * 2) * 0.55, mid1 = size * 1.4 + topH / 2, amp1 = topH * 0.19;
         const px = (tau) => left + (tau - (t - SPAN)) / SPAN * (right - left);
+        // (read by pressing: the time only, from the start on — the height has no scale)
+        if (t > 0) { const from = Math.max(0, t - SPAN); readAxes(gr, { left: px(from), right, top: mid1 - amp1 * 2.1, bottom: mid1 + amp1 * 2.1, x0: from, x1: t, y0: -2.1, y1: 2.1, px, xName: '(s)', read: { x: (s) => `${fix(s, 2)} s` } }); }
         gr.strokeStyle = 'rgba(243, 238, 223, 0.25)'; gr.lineWidth = 1; gr.beginPath(); gr.moveTo(left, mid1); gr.lineTo(right, mid1); gr.stroke();
         gr.fillStyle = INK; gr.textAlign = 'center';
         for (let s = Math.ceil(t - SPAN); s <= t; s++) {   // (a mark at each whole second, moving with the wave: to count by)

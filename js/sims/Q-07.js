@@ -649,7 +649,7 @@ export default {
       key: () => { const v = vals(); return [clockT, v.circuit, v.v1, v.flip, v.cap, v.c1, v.r1, v.f1].join('|'); },
       paint(gr, w, h, size) {
         const t = clockT * 1e3 / SLOW1, { x0, x1, xTicks } = windowOf(t, 40), top = vals().v1, down = size * 1.3; legend(gr, size, [['전원의 전압', PALE], ['저항의 전압', SKY]]); gr.save(); gr.translate(0, down); legend(gr, size, [['전압 (V)', PALE], ...(vals().cap ? [['점선: 축전기가 없을 때', WARM]] : [])]);
-        const on = axes(gr, w, h - down, size, { x0, x1, y0: -top, y1: top, xTicks, yTicks: [-top, 0, top], fy: (y) => minus(tidy(y)), xName: '시간 (ms)', yName: '', pad: 1.2 }), pts = sample(x0, t, 500, volts); line(gr, pts.map(([x, y]) => [x, y[0]]), on.px, on.py, PALE, 1.5); if (vals().cap) line(gr, pts.map(([x, y]) => [x, isFull(vals()) ? Math.max(0, Math.abs(y[0]) - dropOf(vals())) : vals().flip ? Math.min(0, y[0] + DROP.silicon) : Math.max(0, y[0] - DROP.silicon)]), on.px, on.py, WARM, 1.6, [4, 3]); line(gr, pts.map(([x, y]) => [x, y[1]]), on.px, on.py, SKY, 2.4); dot(gr, on.px(t), on.py(volts(t)[1]), size * 0.3, GOLD); gr.restore();
+        const on = axes(gr, w, h - down, size, { x0, x1, y0: -top, y1: top, xTicks, yTicks: [-top, 0, top], fy: (y) => minus(tidy(y)), xName: '시간 (ms)', yName: '', pad: 1.2, read: { y: ['(V)', 2] } }), pts = sample(x0, t, 500, volts); line(gr, pts.map(([x, y]) => [x, y[0]]), on.px, on.py, PALE, 1.5); if (vals().cap) line(gr, pts.map(([x, y]) => [x, isFull(vals()) ? Math.max(0, Math.abs(y[0]) - dropOf(vals())) : vals().flip ? Math.min(0, y[0] + DROP.silicon) : Math.max(0, y[0] - DROP.silicon)]), on.px, on.py, WARM, 1.6, [4, 3]); line(gr, pts.map(([x, y]) => [x, y[1]]), on.px, on.py, SKY, 2.4); dot(gr, on.px(t), on.py(volts(t)[1]), size * 0.3, GOLD); gr.restore();
       },
     };
     // a line in pieces: each run of points of one colour (which(k): its colour, or nothing to leave it out)
@@ -660,7 +660,7 @@ export default {
       paint(gr, w, h, size) {
         const v = vals(), way = v.flip ? -1 : 1, t = clockT * 1e3 / SLOW1, { x0, x1, xTicks } = windowOf(t, 40), all = sample(x0, t, 600, (x) => wave.at(x / 1e3)), half = h / 2, now = wave.at(t / 1e3);
         [['iD', topOf(most * 0.999)], ['iR', topOf((v.v1 - dropOf(v)) / v.r1 * 0.999)]].forEach(([id, top], k) => {
-          gr.save(); gr.translate(0, k * half); const ends = v.flip ? [-top, 0] : [0, top], on = axes(gr, w, half, size, { x0, x1, y0: ends[0], y1: ends[1], xTicks: k ? xTicks : [], yTicks: [ends[0], (ends[0] + ends[1]) / 2, ends[1]], fy: (y) => minus(tidy(y)), xName: k ? '시간 (ms)' : '', yName: '', pad: 1.2 });
+          gr.save(); gr.translate(0, k * half); const ends = v.flip ? [-top, 0] : [0, top], on = axes(gr, w, half, size, { x0, x1, y0: ends[0], y1: ends[1], xTicks: k ? xTicks : [], yTicks: [ends[0], (ends[0] + ends[1]) / 2, ends[1]], fy: (y) => minus(tidy(y)), xName: k ? '시간 (ms)' : '', yName: '', pad: 1.2, read: { y: ['(mA)', 1] } });
           legend(gr, size, k ? [['저항 (mA)', PALE], ...(v.cap ? [['전원에서', SKY], ['축전기에서', WARM]] : [])] : [['다이오드 (mA)', PALE], ...(isFull(v) ? [['D1, D4', SKY], ['D2, D3', LEAF]] : [])]);
           pieces(gr, all.map(([x, s]) => [x, way * s[id]]), on, (n) => (!k && isFull(v) && all[n][1].v < 0 ? LEAF : k && v.cap && !all[n][1].on ? (all[n][1].iR ? WARM : SKY) : SKY)); dot(gr, on.px(t), on.py(way * now[id]), size * 0.28, GOLD); gr.restore();
         });
@@ -670,12 +670,12 @@ export default {
       key: () => `${clockT}|${pulls.length}|${[...six.out].join()}`,
       paint(gr, w, h, size) {
         const { x0, x1, xTicks } = windowOf(clockT, 2), all = sample(x0, clockT, 600, (t) => bridgeAt(t, outAt(t))), down = size * 1.3; legend(gr, size, [['D2 → D5 → D4', SKY], ['D3 → D5 → D1', WARM]]); gr.save(); gr.translate(0, down);
-        const on = axes(gr, w, h - down, size, { x0, x1, y0: 0, y1: 40, xTicks, yTicks: [0, 20, 40], xName: '시간 (s)', yName: '저항의 전류 (mA)', pad: 1.2 }), pts = all.map(([x, s]) => [x, s.i]); line(gr, pts, on.px, on.py, PALE, 1.2); pieces(gr, pts, on, (k) => (all[k][1].i ? (all[k][1].v > 0 ? SKY : WARM) : null)); dot(gr, on.px(clockT), on.py(bridgeAt(clockT, six.out).i), size * 0.3, GOLD); gr.restore();
+        const on = axes(gr, w, h - down, size, { x0, x1, y0: 0, y1: 40, xTicks, yTicks: [0, 20, 40], xName: '시간 (s)', yName: '저항의 전류 (mA)', pad: 1.2, read: { y: 0 } }), pts = all.map(([x, s]) => [x, s.i]); line(gr, pts, on.px, on.py, PALE, 1.2); pieces(gr, pts, on, (k) => (all[k][1].i ? (all[k][1].v > 0 ? SKY : WARM) : null)); dot(gr, on.px(clockT), on.py(bridgeAt(clockT, six.out).i), size * 0.3, GOLD); gr.restore();
       },
     };
     ctx.pictures.icG = {
       key: () => `${tried.size}|${nowTr().ib}|${vals().gain}`,
-      paint(gr, w, h, size) { const now = nowTr(), { gain } = vals(), on = axes(gr, w, h, size, { x0: 0, x1: 0.4, y0: 0, y1: 40, xTicks: [0, 0.1, 0.2, 0.3, 0.4], yTicks: [0, 20, 40], xName: '베이스 전류 (mA)', yName: '컬렉터 전류 (mA)', pad: 1.2 }); for (const one of tried.values()) dot(gr, on.px(one.ib), on.py(one.ic), size * 0.22, one.gain === gain ? SKY : FAINT); dot(gr, on.px(now.ib), on.py(now.ic), size * 0.36, GOLD); },
+      paint(gr, w, h, size) { const now = nowTr(), { gain } = vals(), on = axes(gr, w, h, size, { x0: 0, x1: 0.4, y0: 0, y1: 40, xTicks: [0, 0.1, 0.2, 0.3, 0.4], yTicks: [0, 20, 40], xName: '베이스 전류 (mA)', yName: '컬렉터 전류 (mA)', pad: 1.2, read: { x: isDC(vals()) ? 2 : 3, y: 1 } }); for (const one of tried.values()) dot(gr, on.px(one.ib), on.py(one.ic), size * 0.22, one.gain === gain ? SKY : FAINT); dot(gr, on.px(now.ib), on.py(now.ic), size * 0.36, GOLD); },
     };
     // (advanced) the voltage left between the collector and the emitter against that of the base's side: the points tried; the paler ones are of other gains
     ctx.pictures.vceG = {
@@ -692,10 +692,10 @@ export default {
       },
     };
     // the base's current over the collector's, against the time (t0, span: in the unit of the axis; of(x): the state then)
-    const FLOWS = [['ib', [0, 0.2, 0.4], '베이스 전류 (mA)', WARM], ['ic', [0, 20, 40], '컬렉터 전류 (mA)', SKY]], SWINGS = [['vin', [0, 2.5, 5], '베이스 쪽 전압 (V)', WARM, -1], ['out', [0, 3, 6], '출력 전압 (V)', SKY]];
-    function twoFlows(gr, w, h, size, t, span, unit, of, rows = FLOWS) {   // (rows: which of the state, its ticks, name and colour, and where its axis begins)
+    const FLOWS = [['ib', [0, 0.2, 0.4], '베이스 전류 (mA)', WARM, 0, () => (isDC(vals()) ? 2 : 3)], ['ic', [0, 20, 40], '컬렉터 전류 (mA)', SKY, 0, 1]], SWINGS = [['vin', [0, 2.5, 5], '베이스 쪽 전압 (V)', WARM, -1], ['out', [0, 3, 6], '출력 전압 (V)', SKY]];
+    function twoFlows(gr, w, h, size, t, span, unit, of, rows = FLOWS) {   // (rows: which of the state, its ticks, name and colour, where its axis begins, and the decimal places the list of values writes it with)
       const { x0, x1, xTicks } = windowOf(t, span), half = h / 2, all = sample(x0, t, 500, of), now = of(t);
-      rows.forEach(([id, yTicks, yName, color, y0 = 0], k) => { gr.save(); gr.translate(0, k * half); const on = axes(gr, w, half, size, { x0, x1, y0, y1: yTicks.at(-1), xTicks: k ? xTicks : [], yTicks, xName: k ? `시간 (${unit})` : '', yName, pad: 1.2 }); line(gr, all.map(([x, s]) => [x, s[id]]), on.px, on.py, color, 2.2); dot(gr, on.px(t), on.py(now[id]), size * 0.28, GOLD); gr.restore(); });
+      rows.forEach(([id, yTicks, yName, color, y0 = 0, places], k) => { gr.save(); gr.translate(0, k * half); const on = axes(gr, w, half, size, { x0, x1, y0, y1: yTicks.at(-1), xTicks: k ? xTicks : [], yTicks, xName: k ? `시간 (${unit})` : '', yName, pad: 1.2, read: places === undefined ? undefined : { y: typeof places === 'function' ? places() : places } }); line(gr, all.map(([x, s]) => [x, s[id]]), on.px, on.py, color, 2.2); dot(gr, on.px(t), on.py(now[id]), size * 0.28, GOLD); gr.restore(); });
     }
     const swing = (x) => { const vin = soundAt(x * SLOW2 / 1e3), s = transistorAt(vin, vals().gain); return { ...s, vin, out: outputAt(s.ic) }; }, swingKey = () => [clockT, vals().bias, vals().gain, vals().amp].join('|');
     ctx.pictures.outG = { key: swingKey, paint(gr, w, h, size) { twoFlows(gr, w, h, size, clockT * 1e3 / SLOW2, 10, 'ms', swing, SWINGS); } };

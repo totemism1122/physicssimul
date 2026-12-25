@@ -27,6 +27,8 @@
 //   impulse of one ÷ the area), beside the sensor's. (Every ball given the same speed, to watch it spread: made, timed and
 //   left out — the user's choice, 2026-12-07.)
 
+import { axes, line, dot, readDot } from '../frame/stage.js';
+
 const TAU = Math.PI * 2, ROOM = 20;
 const GOLD = '#e3c26b', BLUE = '#6fa8e8';
 const minus = (s) => s.replace('-', '−');
@@ -326,29 +328,11 @@ export default {
       add(parent, cyl(inner + 0.03, inner + 0.03, 0.02, 40), mat(0xe8e2d4), 0, 0.13, 0, false);
     }
     // ---------- shared: picture graphs ----------
-    const AX = 'rgba(243, 238, 223, 0.5)', INK = '#f3eedf';
+    // (axes, line and dot are the frame's own: what they draw can be read by pressing the graph)
+    const INK = '#f3eedf';
     const ticks = (lo, hi, n = 4) => Array.from({ length: n + 1 }, (_, k) => lo + (hi - lo) * k / n);
     const fifths = (hi) => { const m = hi / 10 ** Math.floor(Math.log10(hi)); return Math.abs(m - 2.5) < 1e-9 || Math.abs(m - 5) < 1e-9 ? 5 : 4; };   // (0, 0.5, … 2.5 rather than 0.625)
     const tidy = (x) => String(Number(x.toPrecision(6)));
-    function axes(gr, w, h, size, o) {
-      const fy = o.fy || tidy, fx = o.fx || tidy;
-      const left = Math.max(size * 3.2, ...o.yTicks.map((y) => gr.measureText(fy(y)).width + size * 0.6)), right = w - size * (o.pad ?? 1.0), top = size * 1.8, bottom = h - size * 2.6;
-      const px = (x) => left + (x - o.x0) / (o.x1 - o.x0) * (right - left), py = (y) => bottom - (y - o.y0) / (o.y1 - o.y0) * (bottom - top);
-      gr.strokeStyle = AX; gr.lineWidth = 1.2;
-      gr.beginPath(); gr.moveTo(left, top - size * 0.4); gr.lineTo(left, bottom); gr.lineTo(right, bottom); gr.stroke();
-      if (o.y0 < 0) { gr.setLineDash([size * 0.2, size * 0.3]); gr.beginPath(); gr.moveTo(left, py(0)); gr.lineTo(right, py(0)); gr.stroke(); gr.setLineDash([]); }
-      gr.fillStyle = INK; gr.textAlign = 'left'; gr.fillText(o.yName, 0, size * 0.75);
-      gr.textAlign = 'right'; gr.fillText(o.xName, w - size * 0.2, h - size * 0.45);
-      gr.textAlign = 'center'; for (const x of o.xTicks) gr.fillText(fx(x), px(x), bottom + size * 0.95);
-      gr.textAlign = 'right'; for (const y of o.yTicks) gr.fillText(fy(y), left - size * 0.2, py(y) + size * 0.3);
-      return { px, py, left, right, top, bottom };
-    }
-    function line(gr, pts, px, py, color, width = 2, dash = null) {
-      if (pts.length < 2) return;
-      gr.strokeStyle = color; gr.lineWidth = width; if (dash) gr.setLineDash(dash);
-      gr.beginPath(); pts.forEach(([x, y], k) => (k ? gr.lineTo(px(x), py(y)) : gr.moveTo(px(x), py(y)))); gr.stroke(); gr.setLineDash([]);
-    }
-    const dot = (gr, x, y, r, color) => { gr.fillStyle = color; gr.beginPath(); gr.arc(x, y, r, 0, TAU); gr.fill(); };
 
     // ================= scene 1: specific heat and heat capacity =================
     const spec = (() => {
@@ -428,7 +412,7 @@ export default {
         paint(gr, w, h, size) {
           // (heat in kJ along the bottom: the numbers stay short on a small graph)
           const qMax = niceUp(Math.max(1, ...stations.map((st) => st.Q * 1.05 / 1000))), tMax = niceUp(Math.max(40, ...stations.map((st) => st.T * 1.05)));
-          const a = axes(gr, w, h, size, { x0: 0, x1: qMax, y0: 0, y1: tMax, xTicks: ticks(0, qMax, fifths(qMax)), yTicks: ticks(0, tMax, 2), xName: '가한 열 Q (kJ)', yName: '온도 (℃)' });
+          const a = axes(gr, w, h, size, { x0: 0, x1: qMax, y0: 0, y1: tMax, xTicks: ticks(0, qMax, fifths(qMax)), yTicks: ticks(0, tMax, 2), xName: '가한 열 Q (kJ)', yName: '온도 (℃)', read: { y: 2 } });
           const px = (q) => a.px(q / 1000);
           stations.forEach((st, k) => {
             line(gr, st.trace, px, a.py, COLORS[st.id], 2.2);
@@ -591,7 +575,7 @@ export default {
           // the heat axis grows with the heat taken in (so each part can be seen while it happens); below 0 once heat is taken out
           const xMax = niceUp(Math.max(5, highest / 1000 * 1.08)), xMin = lowest < -1 ? -niceUp(-lowest / 1000 * 1.08) : 0;
           const step = niceUp((xMax - xMin) / 4), xTicks = []; for (let x = Math.ceil(xMin / step) * step; x <= xMax + 1e-9; x += step) xTicks.push(Math.round(x * 1e6) / 1e6);
-          const a = axes(gr, w, h, size, { x0: xMin, x1: xMax, y0: -20, y1: 120, xTicks, yTicks: [-20, 0, 50, 100], xName: lowest < -1 || ctx.values.dev === 'cool' ? '받은 열 (kJ, 잃으면 −)' : '받은 열 (kJ)', yName: '온도 (℃)', fx: (x) => minus(tidy(x)) });
+          const a = axes(gr, w, h, size, { x0: xMin, x1: xMax, y0: -20, y1: 120, xTicks, yTicks: [-20, 0, 50, 100], xName: lowest < -1 || ctx.values.dev === 'cool' ? '받은 열 (kJ, 잃으면 −)' : '받은 열 (kJ)', yName: '온도 (℃)', fx: (x) => minus(tidy(x)), read: { y: 1 } });
           // heating in gold, cooling in blue (the cooling goes back along the same line)
           // (gold drawn wide first, blue narrow over it: where the cooling goes back along the heating, both are seen)
           for (const dir of [1, -1]) for (let k = 1; k < trace.length; k++) if (trace[k][2] === dir) line(gr, [[trace[k - 1][0] / 1000, trace[k - 1][1]], [trace[k][0] / 1000, trace[k][1]]], a.px, a.py, dir > 0 ? GOLD : BLUE, dir > 0 ? 4 : 1.8);
@@ -838,7 +822,7 @@ export default {
         key: () => stations.map((st) => `${st.trace.length}:${st.Tb.toFixed(2)}:${ctx.values[`obj${st.id}`]}`).join('/') + `:${ctx.values.from}:${ctx.values.objM}:${ctx.values.mixW}`,
         paint(gr, w, h, size) {
           const tMax = niceUp(Math.max(60, tReal * 1.05));
-          const a = axes(gr, w, h, size, { x0: 0, x1: tMax, y0: 0, y1: 100, xTicks: ticks(0, tMax, fifths(tMax)), yTicks: [0, 50, 100], xName: '실제 시간 (s)', yName: '온도 (℃)' });
+          const a = axes(gr, w, h, size, { x0: 0, x1: tMax, y0: 0, y1: 100, xTicks: ticks(0, tMax, fifths(tMax)), yTicks: [0, 50, 100], xName: '실제 시간 (s)', yName: '온도 (℃)', read: { y: 2 } });
           stations.forEach((st, k) => {
             line(gr, st.trace.map(([t, b]) => [t, b]), a.px, a.py, COLORS[st.id], 2, [size * 0.35, size * 0.25]);
             line(gr, st.trace.map(([t, , wt]) => [t, wt]), a.px, a.py, COLORS[st.id], 2.2);
@@ -1131,13 +1115,13 @@ export default {
       const keyOf = (h) => `${h}:${plotted(h).map((s) => `${s.pts.length}.${s.path.length}`).join(',')}:${V.toFixed(3)}:${tw.toFixed(2)}:${ctx.values.n}`;
       function marks(gr, a, h, size) {
         for (const s of plotted(h)) { line(gr, s.path, a.px, a.py, s.color, 1.6); for (const [x, y] of s.pts) dot(gr, a.px(x), a.py(y), size * 0.28, s.color); }
-        const [x, y] = xyOf(h); gr.strokeStyle = GOLD; gr.lineWidth = 2; gr.beginPath(); gr.arc(a.px(x), a.py(y), size * 0.4, 0, TAU); gr.stroke();
+        const [x, y] = xyOf(h); gr.strokeStyle = GOLD; gr.lineWidth = 2; gr.beginPath(); gr.arc(a.px(x), a.py(y), size * 0.4, 0, TAU); gr.stroke(); readDot(gr, a.px(x), a.py(y));
       }
       ctx.pictures.pv = {
         key: () => keyOf('T'),
         paint(gr, w, h, size) {
           const pMax = niceUp(Math.max(200, P() * 1.1, ...plotted('T').flatMap((s) => [...s.pts, ...s.path].map((p) => p[1] * 1.05))));
-          const a = axes(gr, w, h, size, { x0: 0, x1: 4, y0: 0, y1: pMax, xTicks: [0, 1, 2, 3, 4], yTicks: ticks(0, pMax, 2), xName: '부피 V (L)', yName: '압력 P (kPa)' });
+          const a = axes(gr, w, h, size, { x0: 0, x1: 4, y0: 0, y1: pMax, xTicks: [0, 1, 2, 3, 4], yTicks: ticks(0, pMax, 2), xName: '부피 V (L)', yName: '압력 P (kPa)', read: { x: 2, y: 1 } });
           const curve = []; for (let x = 0.3; x <= 4.001; x += 0.05) { const y = pressureOf(N(), x, tw); if (y <= pMax) curve.push([x, y]); }
           line(gr, curve, a.px, a.py, 'rgba(243, 238, 223, 0.45)', 1.2, [size * 0.3, size * 0.3]);
           marks(gr, a, 'T', size);
@@ -1147,7 +1131,7 @@ export default {
         key: () => keyOf('V'),
         paint(gr, w, h, size) {
           const pMax = niceUp(Math.max(150, P() * 1.1, ...plotted('V').flatMap((s) => [...s.pts, ...s.path].map((p) => p[1] * 1.05))));
-          const a = axes(gr, w, h, size, { x0: 0, x1: 400, y0: 0, y1: pMax, xTicks: [0, 100, 200, 300, 400], yTicks: ticks(0, pMax, 2), xName: '절대 온도 T (K)', yName: '압력 P (kPa)' });
+          const a = axes(gr, w, h, size, { x0: 0, x1: 400, y0: 0, y1: pMax, xTicks: [0, 100, 200, 300, 400], yTicks: ticks(0, pMax, 2), xName: '절대 온도 T (K)', yName: '압력 P (kPa)', read: { y: 1 } });
           line(gr, [[0, 0], [400, pressureOf(N(), V, 400 - ZERO)]], a.px, a.py, 'rgba(243, 238, 223, 0.45)', 1.2, [size * 0.3, size * 0.3]);
           marks(gr, a, 'V', size);
         },
@@ -1156,7 +1140,7 @@ export default {
         key: () => keyOf('P'),
         paint(gr, w, h, size) {
           const vMax = niceUp(Math.max(4, V * 1.1));
-          const a = axes(gr, w, h, size, { x0: -300, x1: 100, y0: 0, y1: vMax, xTicks: [-300, -200, -100, 0, 100], yTicks: ticks(0, vMax, 2), xName: '온도 (℃)', yName: '부피 V (L)', fx: (x) => minus(String(x)) });
+          const a = axes(gr, w, h, size, { x0: -300, x1: 100, y0: 0, y1: vMax, xTicks: [-300, -200, -100, 0, 100], yTicks: ticks(0, vMax, 2), xName: '온도 (℃)', yName: '부피 V (L)', fx: (x) => minus(String(x)), read: { x: 1, y: 2 } });
           line(gr, [[-ZERO, 0], [100, volumeOf(N(), pOut(), 100)]], a.px, a.py, 'rgba(243, 238, 223, 0.45)', 1.2, [size * 0.3, size * 0.3]);
           gr.fillStyle = 'rgba(243, 238, 223, 0.8)'; gr.textAlign = 'center'; gr.fillText('−273 ℃ (0 K)', a.px(-ZERO), a.bottom - size * 0.6);
           gr.textAlign = 'left'; gr.fillText('실제 기체는 매우 낮은 온도에서 액체가 됩니다', a.left + size * 0.4, a.top + size * 1.5);   // (under the top number)

@@ -16,7 +16,7 @@
 // The third scene (심화): a slab in a capacitor, joined to 100 V or cut off from it (capacity, between).
 //
 // The second scene: a metal model of a car, joined to the ground, sprayed with charged paint (createSpray, below the rings).
-import { createStage, GOLD, INK as PALE, TAU, fix, comma, niceUp, axes, dot } from '../frame/stage.js';
+import { createStage, GOLD, INK as PALE, TAU, fix, comma, niceUp, axes, dot, readDot } from '../frame/stage.js';
 import { createFlow } from '../frame/flow.js';
 
 export const KV = 900, KE = 90000;
@@ -883,9 +883,9 @@ export default {
       capMade.field = { edges: flatIn(RIM, 24, 8), tipEdges: flatIn(RIM, 24, 8, headGeo), shafts: flatIn(ELINE, 24, 9), heads: flatIn(ELINE, 24, 9, headGeo), blanks: flatIn(0xffffff, 60, 8, undefined, blank) };
     }
     const slabNow = () => ({ kind: vals().fill, t: Math.min(vals().thick, SLABS[vals().fill].most || GAP_D) });
-    // where things stand now: what is between the plates counts once the slab is all the way in
+    // where things stand now: what is between the plates counts once the slab is all the way in; nothing between them has no thickness, also in the moment before the slab that was there has begun to leave
     function settleCell() {
-      const { kind, t } = cell.slide < 0.02 ? slabNow() : { kind: 'none', t: 0 }, C = capacity(kind, t);
+      const inGap = cell.slide < 0.02 ? slabNow() : { kind: 'none' }, kind = inGap.kind, t = kind === 'none' ? 0 : inGap.t, C = capacity(kind, t);
       cell.kind = kind; cell.t = t; cell.C = C;
       if (vals().supply) { cell.volts = SUPPLY; cell.q = C * SUPPLY / 1000; } else cell.volts = cell.q / C * 1000;
       const list = (cell.tried[kind] ||= []); if (!list.some((p) => p[0] === t)) { list.push([t, C]); cell.stamp++; }
@@ -965,10 +965,10 @@ export default {
       key: () => `${cell.stamp}:${cell.kind}:${cell.t}`,
       paint(gr, w, h, size) {
         const ids = Object.keys(SLABS), top = niceUp(Math.max(20, ...ids.flatMap((id) => (cell.tried[id] || []).map((p) => p[1]))) * 1.02);
-        const { px, py, left, top: y0 } = axes(gr, w, h, size, { x0: 0, x1: GAP_D, y0: 0, y1: top, xTicks: [0, 1, 2, 3, 4], yTicks: [0, top / 2, top], xName: '두께 (cm)', yName: '전기 용량 (pF)' });
+        const { px, py, left, top: y0 } = axes(gr, w, h, size, { x0: 0, x1: GAP_D, y0: 0, y1: top, xTicks: [0, 1, 2, 3, 4], yTicks: [0, top / 2, top], xName: '두께 (cm)', yName: '전기 용량 (pF)', read: { y: 2 } });
         for (const id of ids) for (const p of cell.tried[id] || []) dot(gr, px(p[0]), py(p[1]), size * 0.2, CURVE_C[id]);
-        gr.textAlign = 'left'; ids.forEach((id, i) => { const y = y0 + size * (0.9 + i * 1.35); dot(gr, left + size * 0.9, y - size * 0.3, size * 0.2, CURVE_C[id]); gr.fillStyle = CURVE_C[id]; gr.fillText(id === 'none' ? '없음 (공기)' : SLABS[id].name, left + size * 1.4, y); });
-        gr.strokeStyle = GOLD; gr.lineWidth = 2; gr.beginPath(); gr.arc(px(cell.t), py(Math.min(top, cell.C)), size * 0.42, 0, TAU); gr.stroke();
+        gr.textAlign = 'left'; ids.forEach((id, i) => { const y = y0 + size * (0.9 + i * 1.35); dot(gr, left + size * 0.9, y - size * 0.3, size * 0.2, CURVE_C[id], false); gr.fillStyle = CURVE_C[id]; gr.fillText(id === 'none' ? '없음 (공기)' : SLABS[id].name, left + size * 1.4, y); });
+        gr.strokeStyle = GOLD; gr.lineWidth = 2; gr.beginPath(); gr.arc(px(cell.t), py(Math.min(top, cell.C)), size * 0.42, 0, TAU); gr.stroke(); readDot(gr, px(cell.t), py(Math.min(top, cell.C)), cell.C);
       },
     };
 
@@ -1312,10 +1312,10 @@ export default {
       },   // (the rod off the axis, the hand and the can are of 심화 only)
       reset() { if (capacitor()) flow.set('supply', true); toStart(true); },
     } });
-    function change(id) {
+    function change(id, before) {
       if (id === 'fill') {
-        const thin = SLABS[vals().fill].most; if (thin && vals().thick > thin && ctx.locked.has('thick')) { flow.set('fill', cell.kind); flow.say('"끼운 것의 두께"의 잠금을 풀어 주세요', new T.Vector3(0, CAP_Y + 1, 0), 2.5); return; }
-        if (vals().fill === 'none') cell.tLast = cell.t || 2; else cell.last = vals().fill;
+        const thin = SLABS[vals().fill].most; if (thin && vals().thick > thin && ctx.locked.has('thick')) { flow.set('fill', before); flow.say('"끼운 것의 두께"의 잠금을 풀어 주세요', new T.Vector3(0, CAP_Y + 1, 0), 2.5); return; }
+        if (vals().fill === 'none') cell.tLast = slabNow().t; else cell.last = vals().fill;   // (the slab that leaves keeps its thickness, also one taken out again on its way in: the slider's value stays while nothing is between the plates)
         const most = SLABS[vals().fill].most; if (most && vals().thick > most) { flow.set('thick', most); flow.say(`${SLABS[vals().fill].name}은 ${fix(most, 1)} cm까지 끼웁니다`, new T.Vector3(0, CAP_Y + 1, 0), 2.5); }
         settleCell();
       }
@@ -1376,23 +1376,23 @@ export default {
       key: () => `${tried.stamp}:${vals().obj}:${whole()}:${fix(gap(), 1)}:${vals().rodQ}:${stuff()}`,
       paint(gr, w, h, size) {
         const all = [...tried.foil, ...tried.paper], top = niceUp(Math.max(0.05, ...all.map((p) => p[1])) * 1.02);
-        const { px, py, right, top: y0 } = axes(gr, w, h, size, { x0: 0, x1: GAP0, y0: 0, y1: top, xTicks: [0, 5, 10, 15], yTicks: [0, top / 2, top], xName: '거리 (cm)', yName: '끌어당기는 전기력 (mN)' });
+        const { px, py, right, top: y0 } = axes(gr, w, h, size, { x0: 0, x1: GAP0, y0: 0, y1: top, xTicks: [0, 5, 10, 15], yTicks: [0, top / 2, top], xName: '거리 (cm)', yName: '끌어당기는 전기력 (mN)', read: { x: 1, y: (f) => forceWord(f).replace(/ \(.*$/, '') } });
         for (const id of ['foil', 'paper']) { const pts = [...tried[id]].sort((a, b) => a[0] - b[0]); for (const p of pts) dot(gr, px(p[0]), py(p[1]), size * 0.2, CURVE[id]); }
-        gr.textAlign = 'right'; ['foil', 'paper'].forEach((id, i) => { const y = y0 + size * (0.9 + i * 1.35); gr.fillStyle = CURVE[id]; const name = `${id === 'foil' ? '은박' : stuff()} 원통`; gr.fillText(name, right, y); dot(gr, right - gr.measureText(name).width - size * 0.6, y, size * 0.22, CURVE[id]); });
+        gr.textAlign = 'right'; ['foil', 'paper'].forEach((id, i) => { const y = y0 + size * (0.9 + i * 1.35); gr.fillStyle = CURVE[id]; const name = `${id === 'foil' ? '은박' : stuff()} 원통`; gr.fillText(name, right, y); dot(gr, right - gr.measureText(name).width - size * 0.6, y, size * 0.22, CURVE[id], false); });
         gr.fillStyle = PALE; gr.fillText(`대전체 ${vals().rodQ} nC`, right, y0 + size * 3.6);
         const g = gap(), f = Math.abs(now.f.all);   // where it is now
-        if (whole() && g <= GAP0 + 1e-6 && f <= top) { gr.strokeStyle = GOLD; gr.lineWidth = 2; gr.beginPath(); gr.arc(px(Math.max(0, g)), py(f), size * 0.42, 0, TAU); gr.stroke(); }
+        if (whole() && g <= GAP0 + 1e-6 && f <= top) { gr.strokeStyle = GOLD; gr.lineWidth = 2; gr.beginPath(); gr.arc(px(Math.max(0, g)), py(f), size * 0.42, 0, TAU); gr.stroke(); readDot(gr, px(Math.max(0, g)), py(f)); }
       },
     };
     ctx.pictures.curveQ = {
       key: () => `${tried.stamp}:${vals().obj}:${handOn()}:${fix(gap(), 1)}:${vals().rodQ}:${vals().kappa}:${whole()}`,
       paint(gr, w, h, size) {
         const ids = ['foil', 'paper', 'ground'], names = { foil: '은박 원통', paper: `${stuff()} 원통`, ground: '은박 원통 (접지)' }, top = niceUp(Math.max(5, ...ids.flatMap((id) => triedQ[id].map((p) => p[1]))) * 1.02);
-        const { px, py, right, top: y0 } = axes(gr, w, h, size, { x0: 0, x1: GAP0, y0: 0, y1: top, xTicks: [0, 5, 10, 15], yTicks: [0, top / 2, top], xName: '거리 (cm)', yName: '가까운 쪽에 유도된 전하량 (nC)' });
+        const { px, py, right, top: y0 } = axes(gr, w, h, size, { x0: 0, x1: GAP0, y0: 0, y1: top, xTicks: [0, 5, 10, 15], yTicks: [0, top / 2, top], xName: '거리 (cm)', yName: '가까운 쪽에 유도된 전하량 (nC)', read: { x: 1, y: 2 } });
         for (const id of ids) for (const p of triedQ[id]) dot(gr, px(p[0]), py(p[1]), size * 0.2, CURVE[id]);
-        gr.textAlign = 'right'; ids.forEach((id, i) => { const y = y0 + size * (0.9 + i * 1.35); gr.fillStyle = CURVE[id]; gr.fillText(names[id], right, y); dot(gr, right - gr.measureText(names[id]).width - size * 0.6, y, size * 0.22, CURVE[id]); });
+        gr.textAlign = 'right'; ids.forEach((id, i) => { const y = y0 + size * (0.9 + i * 1.35); gr.fillStyle = CURVE[id]; gr.fillText(names[id], right, y); dot(gr, right - gr.measureText(names[id]).width - size * 0.6, y, size * 0.22, CURVE[id], false); });
         gr.fillStyle = PALE; gr.fillText(`대전체 ${vals().rodQ} nC`, right, y0 + size * 4.95);
-        const g = gap(), q = nearQ(); if ((whole() || grounded()) && g <= GAP0 + 1e-6 && q <= top) { gr.strokeStyle = GOLD; gr.lineWidth = 2; gr.beginPath(); gr.arc(px(Math.max(0, g)), py(q), size * 0.42, 0, TAU); gr.stroke(); }
+        const g = gap(), q = nearQ(); if ((whole() || grounded()) && g <= GAP0 + 1e-6 && q <= top) { gr.strokeStyle = GOLD; gr.lineWidth = 2; gr.beginPath(); gr.arc(px(Math.max(0, g)), py(q), size * 0.42, 0, TAU); gr.stroke(); readDot(gr, px(Math.max(0, g)), py(q)); }
       },
     };
     ctx.on('action', (id) => { if (id === 'molTurn') { const m = molNow(); big.way = (m.e ? m.toward : 0) + Math.PI / 2; big.spin = 0; stir(); } if (id === 'rub') { rub(); stir(); } if (id === 'rec1') record(); if (id === 'rec2') recordPaint(); if (id === 'rec3') recordCap(); moved = true; });

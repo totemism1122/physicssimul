@@ -28,6 +28,8 @@
 // away along the exact Schwarzschild light path (u'' + u = (3/2) r_s u²), not drawn larger; a gold ray's height is
 // dragged. A clock on the surface beside a clock far away, going √(1 − r_s/R) as fast.
 
+import { readAxes, readLine, readDot } from '../frame/stage.js';   // (what a picture graph draws, noted for a press to read)
+
 const G = 9.8, TAU = Math.PI * 2, RAD = Math.PI / 180;
 const BLUE = 0x2f6fd6, GREEN = 0x2e9d5b, BROWN = 0x8a6d3b, ORANGE = 0xe0912f, RED = 0xd9584a, PURPLE = 0x8a4fc4, GOLD = '#e3c26b';
 const css = (hex) => `#${hex.toString(16).padStart(6, '0')}`;
@@ -136,7 +138,9 @@ const REAL4 = V4 * R_SUN / C;
 const massOf = (v) => Math.max(1, M_MAX * (Number(v.mass) || 0) ** 2);
 const comma = (x) => Math.round(x).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-const powText = (M) => { if (M < 1e4) return comma(M); const e = Math.floor(Math.log10(M)), m = M / 10 ** e; return `${m.toFixed(2)} × 10${[...String(e)].map((d) => SUP[d]).join('')}`; };
+// a clock's rate as the list of values writes it, for a graph (no <sup> there): 0.866, and close to 1 as 1 − 2.12 × 10⁻⁶
+const rateText = (q) => { const slow = 1 - q; return slow > 1e-9 && slow < 1e-3 ? `1 − ${sci(slow).replace(/<sup>(.*)<\/sup>/, (_, e) => [...e].map((c) => (c === '−' ? '⁻' : SUP[c])).join(''))}` : fix(q, 3); };
+const powText = (M) => { if (M < 1e4) return comma(M); let e = Math.floor(Math.log10(M)), m = M / 10 ** e; if (Number(m.toFixed(2)) >= 10) { m /= 10; e += 1; } return `${m.toFixed(2)} × 10${[...String(e)].map((d) => SUP[d]).join('')}`; };
 
 // scene 4, the black hole seen close by: each pixel's light followed back from the camera (r_s = 1). The ray's plane holds
 // the middle, the camera (e1) and the pixel's way (e2 across): u = 1/r against the angle φ from e1, u'' + u = (3/2) r_s u²
@@ -1214,6 +1218,10 @@ export default {
           const at = (b) => real(2 * B.k / (b * per)), yMax = at(xMin) * (obs ? 1.3 : 1.1);   // (with the stars: room for two more lines of the rule)
           const left = size * 2.6, right = w - size * 0.6, top = size * 1.6, bottom = h - size * 2.6;
           const px = (b) => left + b / xMax * (right - left), py = (a) => bottom - a / yMax * (bottom - top);
+          // (read by pressing: written as the list of values writes them)
+          readAxes(g, { left, right, top, bottom, x0: 0, x1: xMax, y0: 0, y1: yMax, px, py, xName: B.sun ? '태양 반지름' : '만 광년',
+            read: { x: B.sun ? (b) => `${fix(b, 2)} × 태양 반지름` : (b) => `${fix(b, 1)}만 광년`, y: (a) => `${fix(a, B.sun ? 2 : 1)}″` } });
+          const curveOf = (part) => Array.from({ length: 121 }, (_, k) => { const b = xMin + (xMax - xMin) * k / 120; return [b, at(b) * part]; });
           g.strokeStyle = 'rgba(243, 238, 223, 0.5)'; g.lineWidth = 1.2;
           g.beginPath(); g.moveTo(left, top - size * 0.4); g.lineTo(left, bottom); g.lineTo(right, bottom); g.stroke();
           g.fillStyle = '#f3eedf'; g.textAlign = 'left'; g.fillText('휘어진 각 (″)', 0, size * 0.75);
@@ -1223,19 +1231,19 @@ export default {
           g.textAlign = 'right'; g.fillText(fix(at(xMin), B.sun ? 2 : 1), left - size * 0.2, py(at(xMin)) + size * 0.3);
           g.strokeStyle = GOLD; g.lineWidth = 2; g.beginPath();
           for (let k = 0; k <= 120; k++) { const b = xMin + (xMax - xMin) * k / 120; if (k) g.lineTo(px(b), py(at(b))); else g.moveTo(px(b), py(at(b))); }
-          g.stroke();
+          g.stroke(); if (g.reading) readLine(g, curveOf(1), px, py, undefined, GOLD);
           const on = (im) => !im.hidden && im.b / per <= xMax && im.b / per >= xMin * 0.98;
           if (nOn) {   // (Newtonian mechanics: half as much at the same b — dashed, and the same b's point on it, hollow)
             g.strokeStyle = NEWT_CSS; g.lineWidth = 2; g.setLineDash([6, 4]); g.beginPath();
             for (let k = 0; k <= 120; k++) { const b = xMin + (xMax - xMin) * k / 120; if (k) g.lineTo(px(b), py(at(b) / 2)); else g.moveTo(px(b), py(at(b) / 2)); }
-            g.stroke(); g.setLineDash([]);
-            g.lineWidth = 1.6; for (const im of images) if (on(im)) { g.beginPath(); g.arc(px(im.b / per), py(real(im.alpha) / 2), 4, 0, TAU); g.stroke(); }
+            g.stroke(); g.setLineDash([]); if (g.reading) readLine(g, curveOf(0.5), px, py, undefined, NEWT_CSS, [6, 4]);
+            g.lineWidth = 1.6; for (const im of images) if (on(im)) { g.beginPath(); g.arc(px(im.b / per), py(real(im.alpha) / 2), 4, 0, TAU); g.stroke(); readDot(g, px(im.b / per), py(real(im.alpha) / 2), undefined, NEWT_CSS); }
           }
           g.fillStyle = '#fff2c8';
-          for (const im of images) if (on(im)) { g.beginPath(); g.arc(px(im.b / per), py(real(im.alpha)), 4.5, 0, TAU); g.fill(); }
+          for (const im of images) if (on(im)) { g.beginPath(); g.arc(px(im.b / per), py(real(im.alpha)), 4.5, 0, TAU); g.fill(); readDot(g, px(im.b / per), py(real(im.alpha)), undefined, '#fff2c8'); }
           if (obs) {
             g.strokeStyle = OBS_CSS; g.lineWidth = 2; const d = 3.5;
-            for (const [calc, seen] of SOBRAL) { const x = px(1.75 / calc), y = py(seen); g.beginPath(); g.moveTo(x - d, y - d); g.lineTo(x + d, y + d); g.moveTo(x - d, y + d); g.lineTo(x + d, y - d); g.stroke(); }
+            for (const [calc, seen] of SOBRAL) { const x = px(1.75 / calc), y = py(seen); g.beginPath(); g.moveTo(x - d, y - d); g.lineTo(x + d, y + d); g.moveTo(x - d, y + d); g.lineTo(x + d, y - d); g.stroke(); readDot(g, x, y, (a, say) => say(a), OBS_CSS); }   // (read: a measurement, written beside the curve's value even where it lies on the curve)
           }
           if (keyed) {   // (the rules, top right — where the curves are low — in their lines' colours, a little smaller; M: the body's mass)
             const rows = [[GOLD, '일반 상대론 4GM/(c²b)'], nOn && [NEWT_CSS, '뉴턴 역학 2GM/(c²b)'], ['#f3eedf', B.sun ? 'M: 태양의 질량' : 'M: 렌즈 은하의 질량'], obs && [OBS_CSS, '× 1919년 관측 (소브랄):'], obs && [OBS_CSS, '별이 옮겨 보인 각']].filter(Boolean);
@@ -1779,6 +1787,7 @@ export default {
         paint(gc, w, h, size) {
           const { M } = starOf(), left = size * 2.6, right = w - size * 0.8, top = size * 1.6, bottom = h - size * 2.6;
           const px = (m) => left + m / M_MAX * (right - left), py = (q) => bottom - q * (bottom - top);
+          readAxes(gc, { left, right, top, bottom, x0: 0, x1: M_MAX, y0: 0, y1: 1, px, py, xName: '별의 질량', read: { x: (m) => `태양 질량의 ${powText(m)}배`, y: rateText } });   // (read by pressing: both as the list of values writes them)
           gc.strokeStyle = 'rgba(243, 238, 223, 0.5)'; gc.lineWidth = 1.2;
           gc.beginPath(); gc.moveTo(left, top - size * 0.4); gc.lineTo(left, bottom); gc.lineTo(right, bottom); gc.stroke();
           gc.fillStyle = '#f3eedf'; gc.textAlign = 'left'; gc.fillText('표면 시계의 빠르기 (멀리 있는 시계 = 1)', 0, size * 0.75);
@@ -1787,8 +1796,8 @@ export default {
           gc.textAlign = 'right'; for (const q of [0, 0.5, 1]) gc.fillText(fix(q, 1), left - size * 0.2, py(q) + size * 0.3);
           gc.strokeStyle = GOLD; gc.lineWidth = 2; gc.beginPath();
           for (let k = 0; k <= 200; k++) { const m = M_MAX * k / 200, q = Math.sqrt(Math.max(0, 1 - m / M_MAX)); if (k) gc.lineTo(px(m), py(q)); else gc.moveTo(px(m), py(q)); }
-          gc.stroke();
-          gc.fillStyle = '#fff2c8'; gc.beginPath(); gc.arc(px(M), py(Math.sqrt(Math.max(0, 1 - M / M_MAX))), 4.5, 0, TAU); gc.fill();
+          gc.stroke(); if (gc.reading) readLine(gc, Array.from({ length: 201 }, (_, k) => [M_MAX * k / 200, Math.sqrt(Math.max(0, 1 - k / 200))]), px, py, undefined, GOLD);
+          gc.fillStyle = '#fff2c8'; gc.beginPath(); gc.arc(px(M), py(Math.sqrt(Math.max(0, 1 - M / M_MAX))), 4.5, 0, TAU); gc.fill(); readDot(gc, px(M), py(Math.sqrt(Math.max(0, 1 - M / M_MAX))), Math.sqrt(Math.max(0, 1 - M / M_MAX)), '#fff2c8');   // (the star's own value, not one read off the px: 1 − 2.12 × 10⁻⁶)
         },
       };
       let bendCache = null;
@@ -1806,6 +1815,9 @@ export default {
           const yMax = inDeg && peak > 180 ? 400 : [1, 2, 5, 10, 20].map((k) => k * 10 ** Math.floor(Math.log10(peak))).find((v) => v >= peak * 1.05);
           const left = size * 2.6, right = w - size * 0.8, top = size * 1.6, bottom = h - size * 2.6;
           const px = (b) => left + b / 4.5 * (right - left), py = (a) => bottom - Math.min(a * unit, yMax) / yMax * (bottom - top);
+          // (read by pressing: the angle in the axis's unit, written as the list of values writes it; the curve where it is drawn at the top edge stands for more and is not read)
+          const sayA = (a) => (inDeg ? `${fix(a, 1)}°` : `${fix(a, a >= 100 ? 0 : 2)}″`);
+          readAxes(gc, { left, right, top, bottom, x0: 0, x1: 4.5, y0: 0, y1: yMax, px, py, xName: '겨냥 높이의 크기', read: { x: (b) => `${fix(b, 2)} × 별 반지름`, y: sayA } });
           gc.strokeStyle = 'rgba(243, 238, 223, 0.5)'; gc.lineWidth = 1.2;
           gc.beginPath(); gc.moveTo(left, top - size * 0.4); gc.lineTo(left, bottom); gc.lineTo(right, bottom); gc.stroke();
           gc.fillStyle = '#f3eedf'; gc.textAlign = 'left'; gc.fillText(inDeg ? '휘어진 각 (°)' : '휘어진 각 (″)', 0, size * 0.75);
@@ -1814,8 +1826,8 @@ export default {
           gc.textAlign = 'right'; gc.fillText(String(Number(yMax.toPrecision(2))), left - size * 0.2, top + size * 0.3); gc.fillText('0', left - size * 0.2, bottom + size * 0.3);
           gc.strokeStyle = GOLD; gc.lineWidth = 2; gc.beginPath(); let on = false;
           for (const [b, a] of bendCache.pts) { if (a === null) { on = false; continue; } if (on) gc.lineTo(px(b), py(a)); else gc.moveTo(px(b), py(a)); on = true; }
-          gc.stroke();
-          if (aimRay && !aimRay.hit) { gc.fillStyle = '#fff2c8'; gc.beginPath(); gc.arc(px(Math.abs(Number(ctx.values.aim4) || 0)), py(Math.abs(aimRay.bend)), 4.5, 0, TAU); gc.fill(); }
+          gc.stroke(); if (gc.reading) readLine(gc, bendCache.pts.map(([b, a]) => [b, a === null || a * unit >= yMax ? NaN : a]), px, py, undefined, GOLD);   // (read as the dot on it is: one value there)
+          if (aimRay && !aimRay.hit) { gc.fillStyle = '#fff2c8'; gc.beginPath(); gc.arc(px(Math.abs(Number(ctx.values.aim4) || 0)), py(Math.abs(aimRay.bend)), 4.5, 0, TAU); gc.fill(); readDot(gc, px(Math.abs(Number(ctx.values.aim4) || 0)), py(Math.abs(aimRay.bend)), Math.abs(aimRay.bend) * unit, '#fff2c8'); }
         },
       };
 
@@ -1838,6 +1850,7 @@ export default {
           const sec = R_SUN / C, pts = reachCurve(), xMax = nice(aimRay.end * sec * 1.1), yMax = nice(aimRay.len * 1.05);
           const left = size * 2.6, right = w - size * 0.8, top = size * 1.6, bottom = h - size * 2.6;
           const px = (t) => left + Math.min(t * sec, xMax) / xMax * (right - left), py = (l) => bottom - Math.min(l, yMax) / yMax * (bottom - top);
+          readAxes(gc, { left, right, top, bottom, x0: 0, x1: xMax, y0: 0, y1: yMax, px, py, xName: '멀리 있는 시계의 시각', read: { x: (t) => `${fix(t, 1)} s`, y: (l) => `${fix(l, 2)} × 별 반지름` } });   // (read by pressing)
           gc.strokeStyle = 'rgba(243, 238, 223, 0.5)'; gc.lineWidth = 1.2;
           gc.beginPath(); gc.moveTo(left, top - size * 0.4); gc.lineTo(left, bottom); gc.lineTo(right, bottom); gc.stroke();
           gc.fillStyle = '#f3eedf'; gc.textAlign = 'left'; gc.fillText('금색 빛이 지나온 길이 (× 별 반지름)', 0, size * 0.75);
@@ -1847,7 +1860,9 @@ export default {
           // light going at c all the way: length = time (in units)
           gc.save(); gc.setLineDash([5, 4]); gc.strokeStyle = 'rgba(243, 238, 223, 0.55)'; gc.lineWidth = 1.2;
           const tc = Math.min(yMax, xMax / sec); gc.beginPath(); gc.moveTo(px(0), py(0)); gc.lineTo(px(tc), py(tc)); gc.stroke(); gc.restore();
+          readLine(gc, [[0, 0], [tc, tc]], px, py, undefined, 'rgba(243, 238, 223, 0.8)', [5, 4]);
           gc.strokeStyle = GOLD; gc.lineWidth = 2; gc.beginPath(); pts.forEach(([t, l], k) => (k ? gc.lineTo(px(t), py(l)) : gc.moveTo(px(t), py(l)))); gc.stroke();
+          if (gc.reading) readLine(gc, pts.map(([t, l]) => [t, t * sec > xMax ? NaN : l]), px, py, undefined, GOLD);   // (past the end of the time axis it is drawn at the edge: not read)
           gc.textAlign = 'right'; gc.fillStyle = GOLD; gc.fillText('금색 빛', right, bottom - size * 1.5);   // (the lower right: under both lines)
           gc.fillStyle = 'rgba(243, 238, 223, 0.8)'; gc.fillText('- - 30만 km/s로 갈 때', right, bottom - size * 0.4);
           const now = t4 * V4;
@@ -1855,7 +1870,7 @@ export default {
           if (now > 0 && (tail || now <= pts[pts.length - 1][0])) {   // (where the gold ray's head is now; none once it has ended)
             let k = 1; while (k < pts.length && pts[k][0] < now) k++;
             const [ta, la] = pts[Math.min(k, pts.length) - 1], [tb, lb] = pts[Math.min(k, pts.length - 1)], q = tb > ta ? Math.min(1, (now - ta) / (tb - ta)) : 1;
-            gc.fillStyle = '#fff2c8'; gc.beginPath(); gc.arc(px(Math.min(now, xMax / sec)), py(la + (lb - la) * q), 4.5, 0, TAU); gc.fill();
+            gc.fillStyle = '#fff2c8'; gc.beginPath(); gc.arc(px(Math.min(now, xMax / sec)), py(la + (lb - la) * q), 4.5, 0, TAU); gc.fill(); if (now * sec <= xMax) readDot(gc, px(now), py(la + (lb - la) * q), undefined, '#fff2c8');
           }
         },
       };

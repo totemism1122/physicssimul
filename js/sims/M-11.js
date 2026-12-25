@@ -742,7 +742,7 @@ export default {
           const p = Array.from({ length: N + 1 }, (_, n) => Math.exp(lnC(N, n) - N * Math.LN2)), seen = Array.from(visits.subarray(0, N + 1), (c) => (throws ? c / throws : 0));
           const top = Math.ceil(Math.max(...p, ...seen) * 1.3 / 0.05) * 0.05, now = sides[1].length;   // (in steps of 0.05: niceUp would leave half of it empty)
           const a = axes(gr, w, h, size, { x0: -0.5, x1: N + 0.5, y0: 0, y1: top, xTicks: N <= 10 ? Array.from({ length: N + 1 }, (_, k) => k) : [0, N / 2, N], yTicks: [0, top],
-            fy: (y) => fix(y, 2), xName: '오른쪽 바구니의 공 수 n', yName: '비율' });
+            fy: (y) => fix(y, 2), xName: '오른쪽 바구니의 공 수 n', yName: '비율', read: { x: '(개)' } });
           const bw = Math.max(1, (a.px(1) - a.px(0)) * 0.8);
           for (let n = 0; n <= N; n++) { gr.fillStyle = n === now ? GOLD : 'rgba(111, 168, 232, 0.85)'; const y = a.py(p[n]); gr.fillRect(a.px(n) - bw / 2, y, n === now ? Math.max(bw, 2) : bw, a.py(0) - y); }
           for (let n = 0; n <= N; n++) if (seen[n]) dot(gr, a.px(n), a.py(seen[n]), Math.max(1.5, Math.min(size * 0.25, bw * 0.45)), '#f3eedf');
@@ -894,7 +894,7 @@ export default {
         key: () => `${rolls}:${N}:${vNow().theory ? 1 : 0}`,
         paint(gr, w, h, size) {
           const lo = N, hi = 6 * N, xt = N === 2 ? [2, 4, 6, 8, 10, 12] : N <= 100 ? [N, 2 * N, 3 * N, 4 * N, 5 * N, 6 * N] : [2 * N, 3.5 * N, 5 * N];   // (long numbers: three ticks, kept off the ends)
-          const a = axes(gr, w, h, size, { x0: N === 2 ? 1.5 : lo, x1: N === 2 ? 12.5 : hi, y0: 0, y1: 1.1, xTicks: xt, yTicks: [], fx: (x) => comma(x), xName: '숫자 합', yName: '상대적 비율' });
+          const a = axes(gr, w, h, size, { x0: N === 2 ? 1.5 : lo, x1: N === 2 ? 12.5 : hi, y0: 0, y1: 1.1, xTicks: xt, yTicks: [], fx: (x) => comma(x), xName: '숫자 합', yName: '상대적 비율', read: { x: false } });   // (a press reads nothing: the heights have no numbers)
           if (!rolls) return;
           if (N === 2) {
             const most = Math.max(...counts);

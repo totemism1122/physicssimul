@@ -686,7 +686,7 @@ export default {
         const v = V(), r = v.stiff / massOf(v), A = v.amp, all = [...axPast, [r, A]];
         const xr = niceEnd(Math.max(...all.map((one) => one[1])) * 1.02), ar = niceEnd(Math.max(...all.map(([q, a]) => q * a)) * 1.02);
         const X = ticksOf(xr), Y = ticksOf(ar);
-        const a = axes(gr, w, h, size, { x0: -xr, x1: xr, y0: -ar, y1: ar, xTicks: X.list, yTicks: Y.list, fx: X.f, fy: Y.f, xName: '변위 x (m)', yName: '가속도 a (m/s²)' });
+        const a = axes(gr, w, h, size, { x0: -xr, x1: xr, y0: -ar, y1: ar, xTicks: X.list, yTicks: Y.list, fx: X.f, fy: Y.f, xName: '변위 x (m)', yName: '가속도 a (m/s²)', read: { x: 3, y: 2 } });
         gr.strokeStyle = 'rgba(243, 238, 223, 0.3)'; gr.setLineDash([size * 0.2, size * 0.3]); gr.beginPath(); gr.moveTo(a.px(0), a.top); gr.lineTo(a.px(0), a.bottom); gr.stroke(); gr.setLineDash([]);
         for (const [q, s] of axPast) line(gr, [[-s, q * s], [s, -q * s]], a.px, a.py, 'rgba(243, 238, 223, 0.35)', 1.6);
         if (ranWith) line(gr, [[-A, r * A], [A, -r * A]], a.px, a.py, GOLD, 2.2);
@@ -703,7 +703,7 @@ export default {
       key: () => `${V().stiff}:${V().amp}:${osc.x.toFixed(4)}`,
       paint(gr, w, h, size) {
         const v = V(), mj = inMilli(), k = v.stiff * (mj ? 1000 : 1), A = v.amp, E = k * A * A / 2, xr = niceEnd(A * 0.999), er = niceEnd(E * 1.7), X = ticksOf(xr), Y = ticksOf(er, 1);
-        const a = axes(gr, w, h, size, { x0: -xr, x1: xr, y0: 0, y1: er, xTicks: X.list, yTicks: Y.list, fx: X.f, fy: Y.f, xName: '변위 x (m)', yName: `에너지 (${mj ? 'mJ' : 'J'})` });
+        const a = axes(gr, w, h, size, { x0: -xr, x1: xr, y0: 0, y1: er, xTicks: X.list, yTicks: Y.list, fx: X.f, fy: Y.f, xName: '변위 x (m)', yName: `에너지 (${mj ? 'mJ' : 'J'})`, read: { x: 3, y: mj ? 2 : 3 } });
         const curve = []; for (let i = 0; i <= 80; i++) { const x = -A + 2 * A * i / 80; curve.push([x, k * x * x / 2]); }
         line(gr, curve, a.px, a.py, EK[0], 2);
         line(gr, [[-A, E], [A, E]], a.px, a.py, EK[2], 2.2);
@@ -724,13 +724,13 @@ export default {
         const curve = []; for (let f = 0.1; f <= 3.5 + 1e-9; f += 0.01) curve.push([f, 100 * steadyAmp(f)]);   // (cm)
         const pts = res.pts.map(([f, A]) => [f, 100 * A]), peak = Math.max(...curve.map((one) => one[1]), ...pts.map((one) => one[1]));
         const yr = Math.min(20, niceEnd(peak * 1.6)), Y = ticksOf(yr, 1);   // (the peak at most 2/3 up: clear of the writing)
-        const a = axes(gr, w, h, size, { x0: 0, x1: 3.5, y0: 0, y1: yr, xTicks: [1, 2, 3], yTicks: Y.list, fx: (x) => fix(x, 0), fy: Y.f, xName: '모터의 진동수 (Hz)', yName: '진폭 (cm)' });
+        const a = axes(gr, w, h, size, { x0: 0, x1: 3.5, y0: 0, y1: yr, xTicks: [1, 2, 3], yTicks: Y.list, fx: (x) => fix(x, 0), fy: Y.f, xName: '모터의 진동수 (Hz)', yName: '진폭 (cm)', read: { x: 2, y: 2 } });
         gr.save(); gr.beginPath(); gr.rect(a.left, a.top, a.right - a.left, a.bottom - a.top); gr.clip();
         line(gr, curve, a.px, a.py, FAINT, 1.6);
         gr.restore();
         gr.strokeStyle = 'rgba(243, 238, 223, 0.55)'; gr.setLineDash([size * 0.2, size * 0.3]); gr.beginPath(); gr.moveTo(a.px(f0), a.top); gr.lineTo(a.px(f0), a.bottom); gr.stroke(); gr.setLineDash([]);
         if (v.motor) { gr.strokeStyle = 'rgba(232, 200, 120, 0.5)'; gr.lineWidth = 1; gr.beginPath(); gr.moveTo(a.px(v.drive), a.top); gr.lineTo(a.px(v.drive), a.bottom); gr.stroke(); }
-        for (const [f, A] of pts) dot(gr, a.px(f), a.py(Math.min(A, yr)), size * 0.3, GOLD);
+        for (const [f, A] of pts) dot(gr, a.px(f), a.py(Math.min(A, yr)), size * 0.3, GOLD, A);   // (A: what a press reads, also where the dot is held at the top)
         gr.textAlign = 'right'; gr.fillStyle = INK; gr.fillText(`고유 진동수 f₀ = ${f0.toFixed(3)} Hz`, a.right, size * 0.8);
         gr.fillStyle = FAINT; gr.fillText('흐린 선: 식으로 계산한 진폭', a.right, size * 1.9);
         if (!res.pts.length) { gr.textAlign = 'center'; gr.fillStyle = 'rgba(243, 238, 223, 0.6)'; gr.fillText('모터를 켜고 진폭이 자리 잡으면 점이 찍힙니다', (a.left + a.right) / 2, a.py(yr * 0.8)); }

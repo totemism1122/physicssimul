@@ -771,7 +771,8 @@ export default {
       key: () => `${med.t.toFixed(4)}:${med.acc.toFixed(4)}:${V().scene}:${V().way}:${V().end}:${V().pamp}:${ribbonAt}:${V().split}:${med.parts.map((p) => p.v).join(':')}`,
       paint(gr, w, h, size) {
         const push = isWave(V()) && !sideways(V()), yr = push ? 5 : 15;
-        const a = axes(gr, w, h, size, { x0: 0, x1: LONG, y0: -yr, y1: yr, xTicks: [0, 0.4, 0.8, 1.2, 1.6], yTicks: push ? [-5, 0, 5] : [-10, 0, 10], fx: (x) => fix(x, 1), fy: (y) => fix(y, 0), xName: '위치 (m)', yName: push ? '변위 (cm, 오른쪽 +)' : '변위 (cm, 뒤쪽 +)' });
+        const a = axes(gr, w, h, size, { x0: 0, x1: LONG, y0: -yr, y1: yr, xTicks: [0, 0.4, 0.8, 1.2, 1.6], yTicks: push ? [-5, 0, 5] : [-10, 0, 10], fx: (x) => fix(x, 1), fy: (y) => fix(y, 0), xName: '위치 (m)', yName: push ? '변위 (cm, 오른쪽 +)' : '변위 (cm, 뒤쪽 +)', read: { x: 2, y: 1 } });
+        const kept = (y, say) => (Math.abs(y) < yr * (1 - 1e-9) ? say(y) : '');   // (a press reads no value where the line is held at the edge)
         if (med.J > 0) {
           const xj = med.parts[0].b;
           gr.strokeStyle = 'rgba(243, 238, 223, 0.45)'; gr.setLineDash([size * 0.2, size * 0.3]); gr.beginPath(); gr.moveTo(a.px(xj), a.top); gr.lineTo(a.px(xj), a.bottom); gr.stroke(); gr.setLineDash([]);
@@ -780,7 +781,7 @@ export default {
         }
         const pts = []; for (let k = 0; k <= 320; k++) { const x = k / 320 * LONG; pts.push([x, Math.max(-yr, Math.min(yr, sample(x).d * 100))]); }
         const split = isBound(V()) && V().split;
-        line(gr, pts, a.px, a.py, split ? 'rgba(227, 194, 107, 0.4)' : GOLD, split ? 5 : 2);   // (split: the spring's shape underneath, the parts over it)
+        line(gr, pts, a.px, a.py, split ? 'rgba(227, 194, 107, 0.4)' : GOLD, split ? 5 : 2, null, kept);   // (split: the spring's shape underneath, the parts over it)
         if (split) {   // (심화) the wave from the grip alone, what came back, what went on
           const p0 = med.parts[0], f = Math.max(0, Math.min(1, 1 + med.acc / DT)), clip = (u) => Math.max(-yr, Math.min(yr, u * 100));
           const incAt = (x) => { const k = Math.min(p0.n - 1e-9, x / p0.dx), i = Math.floor(k), w = k - i, a0 = med.incp[i] + (med.inc[i] - med.incp[i]) * f, a1 = med.incp[i + 1] + (med.inc[i + 1] - med.incp[i + 1]) * f; return a0 + (a1 - a0) * w; };
@@ -789,14 +790,14 @@ export default {
             const x = k / 320 * LONG;
             if (x <= p0.b) { const u = incAt(x); inc.push([x, clip(u)]); ref.push([x, clip(sample(x).d - u)]); } else if (med.J > 0) tra.push([x, clip(sample(x).d)]);
           }
-          line(gr, inc, a.px, a.py, '#7fb0ff', 2, [size * 0.25, size * 0.2]);
-          line(gr, ref, a.px, a.py, '#ff8a7a', 2); if (tra.length) line(gr, tra, a.px, a.py, '#8fe39a', 2);
+          line(gr, inc, a.px, a.py, '#7fb0ff', 2, [size * 0.25, size * 0.2], kept);
+          line(gr, ref, a.px, a.py, '#ff8a7a', 2, null, kept); if (tra.length) line(gr, tra, a.px, a.py, '#8fe39a', 2, null, kept);
           gr.textAlign = 'left'; gr.font = `${size * 0.8}px "Noto Serif KR", serif`; let lx = size * 0.2;
           for (const [c, t] of [[GOLD, '실제 모양'], ['#7fb0ff', '입사파'], ['#ff8a7a', '반사파'], ...(med.J > 0 ? [['#8fe39a', '투과파']] : [])]) {
             gr.fillStyle = c; gr.fillText(t, lx, h - size * 0.45); lx += gr.measureText(t).width + size * 0.8;   // (in the row of the axis' name)
           }
         }
-        if (isWave(V())) dot(gr, a.px(ribbonAt), a.py(Math.max(-yr, Math.min(yr, sample(ribbonAt).d * 100))), size * 0.3, '#d23b3b');   // (the ribbon)
+        if (isWave(V())) dot(gr, a.px(ribbonAt), a.py(Math.max(-yr, Math.min(yr, sample(ribbonAt).d * 100))), size * 0.3, '#d23b3b', kept);   // (the ribbon)
       },
     };
     // (심화) the energy reflected and passed on against the springs' speeds' ratio, on a log scale: towards 0 the far spring
@@ -805,7 +806,7 @@ export default {
       key: () => `${med.parts.map((p) => p.v).join(':')}`,
       paint(gr, w, h, size) {
         const lg = (x) => Math.log10(x), ticks = [0.1, 0.3, 1, 3, 10];
-        const a = axes(gr, w, h, size, { x0: -1, x1: 1, y0: 0, y1: 1, xTicks: ticks.map(lg), yTicks: [0, 0.5, 1], fx: (x) => String(Math.round(10 ** x * 10) / 10), fy: (y) => fix(y, 1), xName: '속력의 비 v₂/v₁ (로그 눈금)', yName: '비율' });
+        const a = axes(gr, w, h, size, { x0: -1, x1: 1, y0: 0, y1: 1, xTicks: ticks.map(lg), yTicks: [0, 0.5, 1], fx: (x) => String(Math.round(10 ** x * 10) / 10), fy: (y) => fix(y, 1), xName: '속력의 비 v₂/v₁ (로그 눈금)', yName: '비율', read: { x: (x) => fix(10 ** x, 2) } });
         const Rof = (q) => ((q - 1) / (q + 1)) ** 2, R = [], Tt = [];
         for (let k = 0; k <= 200; k++) { const x = -1 + 2 * k / 200, q = 10 ** x; R.push([x, Rof(q)]); Tt.push([x, 1 - Rof(q)]); }
         line(gr, R, a.px, a.py, '#ff8a7a', 2); line(gr, Tt, a.px, a.py, '#8fe39a', 2);

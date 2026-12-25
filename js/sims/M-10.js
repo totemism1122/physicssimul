@@ -21,7 +21,7 @@
 // The balls, the cylinder and the pressure–volume drawing are copied from M-09 (the user's choice,
 // 2026-12-10: copied, M-09 left as it is). Here the heat goes in and out through the floor only.
 
-import { createStage, TAU, GOLD, INK, fix, comma, niceUp, heatRGB, axes, line, dot, ticks } from '../frame/stage.js';
+import { createStage, TAU, GOLD, INK, fix, comma, niceUp, heatRGB, axes, line, dot, readDot, ticks } from '../frame/stage.js';
 
 const RED = '#e0705a', COOL = '#6fa8e8', GREY = 'rgba(243, 238, 223, 0.55)', LOOP = 'rgba(127, 208, 138, 0.38)', LOOP_PAST = 'rgba(127, 208, 138, 0.18)';
 const grouped = (x, d = 0) => fix(Math.abs(x) < 0.5 * 10 ** -d ? 0 : x, d).replace(/^([−-]?)(\d+)/, (m, s, n) => s + n.replace(/\B(?=(\d{3})+(?!\d))/g, ','));
@@ -693,7 +693,7 @@ export default {
           const fixedTop = kind() === 'carnot' ? 1200 : 700,   // (Carnot at 800/250 K starts at 1,108 kPa)
             most = Math.max(...now.map((p) => p[1]), ...past.flat().map((p) => p[1])) * 1.05;
           const pMax = most > fixedTop ? niceUp(most) : fixedTop;
-          const a = axes(gr, w, h, size, { x0: 0, x1: V_MAX, y0: 0, y1: pMax, xTicks: [0, 10, 20, 30, 40, 50], yTicks: ticks(0, pMax, 4), xName: '부피 V (L)', yName: '압력 P (kPa)', fy: comma });
+          const a = axes(gr, w, h, size, { x0: 0, x1: V_MAX, y0: 0, y1: pMax, xTicks: [0, 10, 20, 30, 40, 50], yTicks: ticks(0, pMax, 4), xName: '부피 V (L)', yName: '압력 P (kPa)', fy: comma, read: { x: 1, y: (p) => `${grouped(p, 1)} kPa` } });
           // (the names at 42 L: T₁'s above its curve, T₂'s below its own, so they keep apart)
           const iso = (t, color, text, above) => {
             const pts = []; for (let x = 4; x <= V_MAX + 1e-9; x += 0.25) { const y = NK * t / x; if (y <= pMax) pts.push([x, y]); }
@@ -716,7 +716,7 @@ export default {
           for (let x = a.left - h; x < a.right; x += size * 0.55) { gr.moveTo(x, a.bottom); gr.lineTo(x + (a.bottom - a.top), a.top); } gr.stroke(); gr.restore();
           const colorOf = (t) => (t === 'h' ? RED : t === 'c' ? COOL : GREY);
           const drawn = shut ? closed.path : now;   // (just closed: the closed path in its colours)
-          for (let k = 1; k < drawn.length; k++) line(gr, [drawn[k - 1], drawn[k]], a.px, a.py, colorOf(drawn[k][2]), 2.4);
+          for (let k = 1; k < drawn.length; k++) line(gr, [drawn[k - 1], drawn[k]], a.px, a.py, colorOf(drawn[k][2]), 2.4, null, true);   // (true: a press reads the upright stretches too)
           // a head halfway along each stretch (one reservoir, one way), pointing the way the state went
           const heads = (all) => {
             // (a point repeated where the cylinder left one place and reached another is dropped: no way to point)
@@ -749,7 +749,7 @@ export default {
             gr.fillStyle = c; gr.fillText(text, x + size * 1.4, y);
           });
           dot(gr, a.px(start.V), a.py(NK * start.T / start.V), size * 0.28, INK);
-          gr.strokeStyle = GOLD; gr.lineWidth = 2; gr.beginPath(); gr.arc(a.px(V), a.py(P()), size * 0.4, 0, TAU); gr.stroke();
+          gr.strokeStyle = GOLD; gr.lineWidth = 2; gr.beginPath(); gr.arc(a.px(V), a.py(P()), size * 0.4, 0, TAU); gr.stroke(); readDot(gr, a.px(V), a.py(P()));
           // the closed loop's W, under the colours' names (no cycle comes up there: high pressure at a large volume)
           if (closed) { gr.fillStyle = shut ? INK : 'rgba(243, 238, 223, 0.7)'; gr.textAlign = 'right'; gr.fillText(`W ≈ ${signed(closed.W)} J`, a.right, a.top + size * 4.6); }
         },
@@ -770,14 +770,14 @@ export default {
           for (const p of pts) {
             const x = a.px(p.T1), y = a.py(p.e * 100), c = EFF_COLOR[p.k] || INK;
             if (p.T2 === T2) dot(gr, x, y, size * 0.3, c);
-            else { gr.strokeStyle = c; gr.lineWidth = 1.4; gr.beginPath(); gr.arc(x, y, size * 0.28, 0, TAU); gr.stroke(); }
+            else { gr.strokeStyle = c; gr.lineWidth = 1.4; gr.beginPath(); gr.arc(x, y, size * 0.28, 0, TAU); gr.stroke(); readDot(gr, x, y, undefined, c); }
           }
           // the names, top left (the curves rise to the right)
           const rows = [[`1 − T₂/T₁ (T₂ = ${T2} K)`, 'rgba(243, 238, 223, 0.85)', 'line']].concat(['carnot', 'stirling', 'hand'].filter((k) => pts.some((p) => p.k === k)).map((k) => [CYCLES[k], EFF_COLOR[k], 'dot']));
           gr.textAlign = 'left';
           rows.forEach(([text, color, mark], k) => {
             const y = a.top + size * (1.5 + 1.25 * k), x = a.left + size * 0.9;   // (below the top tick)
-            if (mark === 'line') line(gr, [[x - size * 0.4, y - size * 0.3], [x + size * 0.4, y - size * 0.3]], (v) => v, (v) => v, color, 1.6); else dot(gr, x, y - size * 0.3, size * 0.28, color);
+            if (mark === 'line') line(gr, [[x - size * 0.4, y - size * 0.3], [x + size * 0.4, y - size * 0.3]], (v) => v, (v) => v, color, 1.6); else dot(gr, x, y - size * 0.3, size * 0.28, color, false);
             gr.fillStyle = color; gr.fillText(text, x + size * 0.8, y);
           });
           if (!pts.length) { gr.fillStyle = 'rgba(243, 238, 223, 0.6)'; gr.textAlign = 'center'; gr.fillText('순환이 닫히면 점이 찍힙니다', (a.left + a.right) / 2, a.py(10)); }

@@ -31,7 +31,7 @@
 // its own resonance. A grain is thrown up only where the plate's acceleration is more than g, and comes down somewhere near:
 // so the sand ends up on the lines that do not shake. The sand moves at the real speed (its hops drawn larger).
 
-import { createStage, GOLD, INK, BLUE, TAU, fix, comma, line, dot } from '../frame/stage.js';
+import { createStage, GOLD, INK, BLUE, TAU, fix, comma, line, dot, readAxes, readLine, readDot } from '../frame/stage.js';
 import { SIZE, SHAPES } from '../data/chladni.js';
 
 const isCord = (v) => v.scene === 'cord', isString = (v) => v.scene === 'string', isPipe = (v) => v.scene === 'pipe', isPlate = (v) => v.scene === 'plate';
@@ -373,6 +373,8 @@ export default {
         const v = vals(), left = size * 3.0, right = w - size * 1.0, top = size * 3.0, bottom = h - size * 3.3, F = 6;
         const Y = 10;   // cm
         const px = (f) => left + f / F * (right - left), py = (y) => bottom - Math.min(y, Y * 1.05) / Y * (bottom - top);
+        // (read by pressing. What is drawn at the top edge stands for more: a dot is read by its own amplitude, the curve is not read there)
+        readAxes(gr, { left, right, top, bottom, x0: 0, x1: F, y0: 0, y1: Y, px, py, xName: '(Hz)', yName: '(cm)', xTicks: [0, F], yTicks: [0, Y] });
         gr.strokeStyle = 'rgba(243, 238, 223, 0.25)'; gr.lineWidth = 1; gr.fillStyle = INK; gr.textAlign = 'right';
         for (let y = 0; y <= Y; y += 2) { gr.beginPath(); gr.moveTo(left, py(y)); gr.lineTo(right, py(y)); gr.stroke(); gr.fillText(String(y), left - size * 0.3, py(y) + size * 0.3); }
         gr.textAlign = 'center'; for (let f = 0; f <= F; f++) gr.fillText(String(f), px(f), bottom + size * 1.3);
@@ -381,10 +383,10 @@ export default {
         gr.fillText(`한 진동수를 ${fix(SETTLE, 1)}초 동안 두면 점이 찍힙니다`, 0, size * 1.7);
         if (ctx.advanced) {
           const pts = []; for (let i = 0; i <= 600; i++) { const f = 0.3 + (F - 0.3) * i / 600; pts.push([f, theory1(f, v.len) * 100]); }
-          line(gr, pts, px, py, 'rgba(227, 194, 107, 0.5)', 1.4);
+          line(gr, pts, px, py, 'rgba(227, 194, 107, 0.5)', 1.4, null, (y, say) => (y < Y * 1.05 * (1 - 1e-9) ? say(y) : ''));
         }
-        for (const [f, a] of tried.pts.values()) dot(gr, px(f), py(a * 100), size * 0.3, GOLD);
-        gr.strokeStyle = INK; gr.lineWidth = 1.5; gr.beginPath(); gr.arc(px(v.freq), py(ampNow() * 100), size * 0.42, 0, TAU); gr.stroke();
+        for (const [f, a] of tried.pts.values()) dot(gr, px(f), py(a * 100), size * 0.3, GOLD, a * 100);
+        gr.strokeStyle = INK; gr.lineWidth = 1.5; gr.beginPath(); gr.arc(px(v.freq), py(ampNow() * 100), size * 0.42, 0, TAU); gr.stroke(); readDot(gr, px(v.freq), py(ampNow() * 100), ampNow() * 100, INK);
       },
     };
     function draw1(v) {
@@ -589,6 +591,7 @@ export default {
         const l = lOf(), left = size * 3.0, right = w - size * 1.0, top = size * 4.0, bottom = h - size * 3.3, tau = tauNow();
         const Y = PULL * 1000 * 1.1;   // mm
         const px = (s) => left + s / l * (right - left), py = (y) => (top + bottom) / 2 - y / Y * (bottom - top) / 2;
+        readAxes(gr, { left, right, top, bottom, x0: 0, x1: l, y0: -Y, y1: Y, px, py, xName: '(cm)', yName: '(mm)', yTicks: [-8, 8], read: { x: (s) => `${fix(s * 100, 1)} cm` } });   // (read by pressing: the distance in cm, as on the axis)
         gr.strokeStyle = 'rgba(243, 238, 223, 0.25)'; gr.lineWidth = 1; gr.fillStyle = INK; gr.textAlign = 'right';
         for (const y of [-8, -4, 0, 4, 8]) { gr.beginPath(); gr.moveTo(left, py(y)); gr.lineTo(right, py(y)); gr.stroke(); gr.fillText(String(y), left - size * 0.3, py(y) + size * 0.3); }
         gr.textAlign = 'center'; for (let c = 0; c <= l * 100 + 1e-6; c += 10) gr.fillText(String(c), px(c / 100), bottom + size * 1.3);
@@ -597,7 +600,7 @@ export default {
         if (!pluck.on && !pluck.held) { gr.fillText('줄을 끌어 당겼다 놓으면 그려집니다', 0, size * 1.7); return; }
         const keyRow = (row, y) => { let at = 0; for (const [text, color] of row) { gr.fillStyle = color; gr.fillText(text, at, y); at += gr.measureText(text).width + size * 0.7; } };   // (the key)
         if (fastOn()) {
-          const draw = (back, color, width) => line(gr, Array.from(shapeAt(phaseOf(back)), (y, i) => [l * i / (N2 - 1), y * 1000]), px, py, color, width);
+          const draw = (back, color, width) => line(gr, Array.from(shapeAt(phaseOf(back)), (y, i) => [l * i / (N2 - 1), y * 1000]), px, py, color, width, null, !back);   // (the string now is read; what it was a moment ago is not)
           for (let k = ghostsNow(); k >= 1; k--) draw(k, `rgba(227, 194, 107, ${0.3 * (1 - (k - 1) / AFTER)})`, 1);
           draw(0, GOLD, 2.2);
           keyRow([['줄의 모양', GOLD], ...(vals().after ? [['옅은 선: 잔상', INK]] : [])], size * 1.7); keyRow([['정상파 성분은 순간 모양 보기에서', INK]], size * 2.75);
@@ -608,8 +611,11 @@ export default {
           const s = l * i / N; all.push([s, y2(s, tau) * 1000]);
           if (pluck.on) { let sum = 0; for (let n = 1; n <= 3; n++) { const y = pluck.b[n] * fadeOf(n, tau) * Math.sin(n * Math.PI * s / l) * Math.cos(TAU * n * f1Of() * tau) * 1000; parts[n - 1].push([s, y]); sum += y; } three.push([s, sum]); }
         }
-        if (pluck.on) { [BLUE, GREEN, PURPLE].forEach((c, k) => line(gr, parts[k], px, py, c, 1.2)); line(gr, three, px, py, INK, 1.2, [4, 4]); }
-        line(gr, all, px, py, GOLD, 2.2);
+        // (read by pressing: of the five lines four are written at once — the one pressed, then the string, then the standing waves from the first)
+        if (pluck.on) { [BLUE, GREEN, PURPLE].forEach((c, k) => line(gr, parts[k], px, py, c, 1.2, null, false)); line(gr, three, px, py, INK, 1.2, [4, 4], false); }
+        line(gr, all, px, py, GOLD, 2.2, null, false);
+        if (pluck.on) { readLine(gr, three, px, py, undefined, INK, [4, 4]); [PURPLE, GREEN, BLUE].forEach((c, k) => readLine(gr, parts[2 - k], px, py, undefined, c)); }
+        readLine(gr, all, px, py, undefined, GOLD);
         if (!pluck.on) { keyRow([['당긴 모양', GOLD]], size * 1.7); return; }
         keyRow([['줄의 모양', GOLD], ['세 정상파의 합 (점선)', INK]], size * 1.7);
         keyRow([['정상파:', INK], ['기본 진동', BLUE], ['2배 진동', GREEN], ['3배 진동', PURPLE]], size * 2.75);
@@ -792,6 +798,7 @@ export default {
     function paintRecord(gr, w, h, size, data, x0, x1, xTicks, xName, at, title) {
       const left = size * 3.0, right = w - size * 1.0, top = size * 2.6, bottom = h - size * 3.3;
       const px = (x) => left + (x - x0) / (x1 - x0) * (right - left), py = (y) => bottom - y * (bottom - top);
+      readAxes(gr, { left, right, top, bottom, x0, x1, y0: 0, y1: 1, px, py, xName, xTicks: [...xTicks, x1], fx: comma });   // (read by pressing: across only — the loudness has no scale)
       gr.strokeStyle = 'rgba(243, 238, 223, 0.25)'; gr.lineWidth = 1; gr.fillStyle = INK;
       for (const y of [0, 0.5, 1]) { gr.beginPath(); gr.moveTo(left, py(y)); gr.lineTo(right, py(y)); gr.stroke(); }
       gr.textAlign = 'right'; gr.fillText('큼', left - size * 0.3, py(1) + size * 0.3); gr.fillText('작음', left - size * 0.3, py(0) + size * 0.3);

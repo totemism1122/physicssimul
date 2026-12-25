@@ -8,7 +8,7 @@
 // the supply's resistance (its exact exponential). An inductor: the same exponential, L/R.
 // A magnetic brake: a plate swung between two disc magnets. The eddy currents are solved for on the plate's own shape
 // (∇·(ρ/d ∇ψ) = v ∂B/∂x, ψ = 0 on the rim), at 31 places; the force on the plate is −K(place) v.
-import { createStage, GOLD, TAU, axes, comma, dot, fix, line, minus, niceUp, tidy } from '../frame/stage.js';
+import { createStage, GOLD, TAU, axes, comma, dot, fix, line, minus, niceUp, readLine, tidy } from '../frame/stage.js';
 import { createFlow, it } from '../frame/flow.js';
 
 const isSpin = (v) => v.scene === 'spin', isTrans = (v) => v.scene === 'trans' && v.device !== 'apart', isApart = (v) => v.scene === 'trans' && v.device === 'apart', isCoilL = (v) => v.scene === 'induct', isBrake = (v) => v.scene === 'brake';
@@ -445,22 +445,22 @@ export default {
     // yet), up: { name, y0, y1, pts, y, k }, low: { name, y1, curves: [{ pts, y, color, width, name }] } } — y: the value now, k: the slope now
     function twoGraphs(gr, w, h, size, o) {
       const half = h / 2, span = o.x1 - o.x0;
-      const plot = (dy, y0, y1, yName) => {
+      const plot = (dy, y0, y1, yName, places) => {   // (places: the decimal places the list of values writes the quantity with)
         gr.save(); gr.translate(0, dy);
-        const on = axes(gr, w, half, size, { x0: o.x0, x1: o.x1, y0, y1, xTicks: o.xs, yTicks: y0 < 0 ? [y0, 0, y1] : [0, y1 / 2, y1], fy: (y) => minus(tidy(y)), xName: dy ? o.xName : '', yName, pad: 1.2 });
+        const on = axes(gr, w, half, size, { x0: o.x0, x1: o.x1, y0, y1, xTicks: o.xs, yTicks: y0 < 0 ? [y0, 0, y1] : [0, y1 / 2, y1], fy: (y) => minus(tidy(y)), xName: dy ? o.xName : '', yName, pad: 1.2, read: places === undefined ? undefined : { y: places } });
         if (o.now !== null) line(gr, [[o.now, y0], [o.now, y1]], on.px, on.py, 'rgba(243,238,223,0.35)', 1, [3, 4]); return on;
       };
-      const { up, low } = o, a = plot(0, up.y0, up.y1, up.name); for (const c of up.beside || []) line(gr, c.pts, a.px, a.py, c.color, 1.8, [5, 4]); line(gr, up.pts, a.px, a.py, '#8fb8f5', 2.2);
+      const { up, low } = o, a = plot(0, up.y0, up.y1, up.name, up.places); for (const c of up.beside || []) line(gr, c.pts, a.px, a.py, c.color, 1.8, [5, 4], c.read); line(gr, up.pts, a.px, a.py, '#8fb8f5', 2.2);
       if (o.now !== null) {
         if (vals().tangent) {   // cut where it leaves the plot
           const reach = Math.min(span * 0.11, Math.abs(up.k) > 1e-9 ? 0.9 * up.y1 / Math.abs(up.k) : span);
           gr.save(); gr.beginPath(); gr.rect(a.left, a.top - size * 0.3, a.right - a.left, a.bottom - a.top + size * 0.6); gr.clip();
-          line(gr, [[o.now - reach, up.y - up.k * reach], [o.now + reach, up.y + up.k * reach]], a.px, a.py, GOLD, 2.6); gr.restore();
+          line(gr, [[o.now - reach, up.y - up.k * reach], [o.now + reach, up.y + up.k * reach]], a.px, a.py, GOLD, 2.6, null, false); gr.restore();
         }
         dot(gr, a.px(o.now), a.py(up.y), size * 0.3, GOLD);
       }
       gr.restore();
-      const b = plot(half, -low.y1, low.y1, low.name); for (const c of low.curves) line(gr, c.pts, b.px, b.py, c.color, c.width || 2.2);
+      const b = plot(half, -low.y1, low.y1, low.name, low.places); for (const c of low.curves) line(gr, c.pts, b.px, b.py, c.color, c.width || 2.2);
       if (o.now !== null) for (const c of low.curves) dot(gr, b.px(o.now), b.py(c.y), size * 0.3, low.curves.length > 1 ? c.color : GOLD);
       let x = w - size * 0.2; gr.textAlign = 'right'; for (const c of [...low.curves].reverse()) if (c.name) { gr.fillStyle = c.color; gr.fillText(c.name, x, size * 0.75); x -= gr.measureText(c.name).width + size * 0.6; }
       gr.restore();
@@ -472,8 +472,8 @@ export default {
         // (the EMF's axis is for the greatest it has at this rate, or on show: the axis does not creep)
         const top = niceUp(now.most * fu * 1.02), peak = Math.max(now.N * now.most * v.speed * TAU * vu, ...spin.log.map((p) => Math.abs(p[2] * vu))), log = spin.log.filter((p) => p[0] >= x0);
         twoGraphs(gr, w, h, size, { x0, x1, xs, xName: '시간 (s)', now: spin.t ? spin.t : null,
-          up: { name: `자기선속 (${mag ? 'μWb' : 'mWb'})`, y0: -top, y1: top, pts: log.map((p) => [p[0], p[1] * fu]), y: now.flux * fu, k: now.rate * fu },
-          low: { name: `유도 기전력 (${mag ? 'mV' : 'V'})`, y1: niceUp(peak * 1.04), curves: [{ pts: log.map((p) => [p[0], p[2] * vu]), y: now.emf * vu, color: '#c9a4f2' }] } });
+          up: { name: `자기선속 (${mag ? 'μWb' : 'mWb'})`, y0: -top, y1: top, pts: log.map((p) => [p[0], p[1] * fu]), y: now.flux * fu, k: now.rate * fu, places: mag ? 2 : 3 },
+          low: { name: `유도 기전력 (${mag ? 'mV' : 'V'})`, y1: niceUp(peak * 1.04), curves: [{ pts: log.map((p) => [p[0], p[2] * vu]), y: now.emf * vu, color: '#c9a4f2' }], places: mag ? 2 : 3 } });
       },
     };
 
@@ -484,9 +484,9 @@ export default {
         const v = vals(), x0 = Math.max(0, spin.t - KEEP * 0.75), log = spin.log.filter((q) => q[0] >= x0), xs = []; for (let x = Math.ceil(x0); x <= x0 + KEEP; x++) xs.push(x);
         let x = 0; gr.textAlign = 'left'; for (const [text, color] of [['손의 일률 =', '#f3eedf'], ['저항 +', '#8fb8f5'], ['코일의 열', '#ff9a6b']]) { gr.fillStyle = color; gr.fillText(text, x, size * 0.75); x += gr.measureText(text).width + size * 0.4; }
         const down = size * 1.15; gr.save(); gr.translate(0, down);
-        const top = niceUp(Math.max(peakEmf() ** 2 / (v.loadG + v.turnsG * GEN_R), ...log.map((q) => q[4])) * 1e3 * 1.04), on = axes(gr, w, h - down, size, { x0, x1: x0 + KEEP, y0: 0, y1: top, xTicks: xs, yTicks: [0, top / 2, top], fy: (y) => tidy(y), xName: '시간 (s)', yName: '일률 (mW)', pad: 1.2 });
+        const top = niceUp(Math.max(peakEmf() ** 2 / (v.loadG + v.turnsG * GEN_R), ...log.map((q) => q[4])) * 1e3 * 1.04), on = axes(gr, w, h - down, size, { x0, x1: x0 + KEEP, y0: 0, y1: top, xTicks: xs, yTicks: [0, top / 2, top], fy: (y) => tidy(y), xName: '시간 (s)', yName: '일률 (mW)', pad: 1.2, read: { y: 2 } });
         const band = (from, to, color) => { if (log.length < 2) return; gr.fillStyle = color; gr.beginPath(); log.forEach((q, k) => gr[k ? 'lineTo' : 'moveTo'](on.px(q[0]), on.py(to(q) * 1e3))); for (const q of [...log].reverse()) gr.lineTo(on.px(q[0]), on.py(from(q) * 1e3)); gr.fill(); };
-        band(() => 0, (q) => q[5], '#8fb8f5'); band((q) => q[5], (q) => q[4], '#ff9a6b'); line(gr, log.map((q) => [q[0], q[4] * 1e3]), on.px, on.py, '#f3eedf', 1); gr.restore();
+        band(() => 0, (q) => q[5], '#8fb8f5'); band((q) => q[5], (q) => q[4], '#ff9a6b'); line(gr, log.map((q) => [q[0], q[4] * 1e3]), on.px, on.py, '#f3eedf', 1); readLine(gr, log.map((q) => [q[0], q[5] * 1e3]), on.px, on.py, undefined, '#8fb8f5'); gr.restore();   // (a press reads the resistor's share too: the top of the blue band)
       },
     };
 
@@ -565,8 +565,8 @@ export default {
         const most = alt ? AC.V / (v.n1 * AC.w) : dcAt(DC.E / DC.r, true, v.n1, v.n2, v.load).flux, top = niceUp(most * 1e3 * 1.02), peak = alt ? AC.V * Math.max(1, v.n2 / v.n1) : -dcAt(0, true, v.n1, v.n2, v.load).V2;
         const curve = (id, color, width, name) => ({ pts: pts.map(([x, o]) => [x, o[id]]), y: now[id], color, width, name });
         twoGraphs(gr, w, h, size, { x0, x1: x0 + wide, xs, xName: '시간 (ms)', now: clockT ? t * 1e3 : null,
-          up: { name: '자기선속 (mWb)', y0: alt ? -top : 0, y1: top, pts: pts.map(([x, o]) => [x, o.flux * 1e3]), y: now.flux * 1e3, k: -now.V2 / v.n2 },   // (V = −N ΔΦ/Δt; mWb in a ms)
-          low: { name: '전압 (V)', y1: niceUp(peak * 1.04), curves: alt ? [curve('V1', '#f0a58f', 4.4, '1차'), curve('V2', '#c9a4f2', 2.2, '2차')] : [curve('V2', '#c9a4f2', 2.2, '2차')] } });
+          up: { name: '자기선속 (mWb)', y0: alt ? -top : 0, y1: top, pts: pts.map(([x, o]) => [x, o.flux * 1e3]), y: now.flux * 1e3, k: -now.V2 / v.n2, places: 3 },   // (V = −N ΔΦ/Δt; mWb in a ms)
+          low: { name: '전압 (V)', y1: niceUp(peak * 1.04), curves: alt ? [curve('V1', '#f0a58f', 4.4, '1차'), curve('V2', '#c9a4f2', 2.2, '2차')] : [curve('V2', '#c9a4f2', 2.2, '2차')], places: alt ? undefined : 2 } });
       },
     };
     // the power now on both sides, with the greatest it reaches
@@ -620,13 +620,13 @@ export default {
         const at = [a, t]; for (let k = Math.ceil((a * f - 0.25) * 2); (k / 2 + 0.25) / f < t; k++) if ((k / 2 + 0.25) / f > a) at.push((k / 2 + 0.25) / f); at.sort((p, q) => p - q);   // (where the current turns)
         const amp = [], volts = []; if (clockT) at.forEach((x, k) => { amp.push([x * 1e3, pairAt(x, f, M12).I]); if (k) { const V = pairAt((at[k - 1] + x) / 2, f, M12).V; volts.push([at[k - 1] * 1e3, V], [x * 1e3, V]); } });
         twoGraphs(gr, w, h, size, { x0: x0 * 1e3, x1: x0 * 1e3 + 3, xs, xName: '시간 (ms)', now: clockT ? t * 1e3 : null,
-          up: { name: '1차 전류 (A)', y0: -1, y1: 1, pts: amp, y: s.I, k: s.rate / 1e3 }, low: { name: '2차 전압 (V)', y1: niceUp(4 * f * M12 * 1.04), curves: [{ pts: volts, y: s.V, color: '#c9a4f2' }] } });
+          up: { name: '1차 전류 (A)', y0: -1, y1: 1, pts: amp, y: s.I, k: s.rate / 1e3 }, low: { name: '2차 전압 (V)', y1: niceUp(4 * f * M12 * 1.04), curves: [{ pts: volts, y: s.V, color: '#c9a4f2' }], places: 3 } });
       },
     };
     ctx.pictures.mutG = {
       key: () => `${vals().gapM}`,
       paint(gr, w, h, size) {
-        const v = vals(), on = axes(gr, w, h, size, { x0: 3, x1: 15, y0: 0, y1: 500, xTicks: [3, 6, 9, 12, 15], yTicks: [0, 250, 500], xName: '거리 (cm)', yName: '상호 인덕턴스 (μH)', pad: 1.2 });
+        const v = vals(), on = axes(gr, w, h, size, { x0: 3, x1: 15, y0: 0, y1: 500, xTicks: [3, 6, 9, 12, 15], yTicks: [0, 250, 500], xName: '거리 (cm)', yName: '상호 인덕턴스 (μH)', pad: 1.2, read: { y: 1 } });
         line(gr, Array.from({ length: 23 }, (_, k) => [4 + k / 2, mutualOf(4 + k / 2) * 1e6]), on.px, on.py, '#c9a4f2', 2.2); dot(gr, on.px(v.gapM), on.py(mutualOf(v.gapM) * 1e6), size * 0.3, GOLD);
       },
     };
@@ -676,10 +676,10 @@ export default {
           bare.push([q.at * 1e3, goalL(!q.on) * 1e3], [q.at * 1e3, to * 1e3], [(q.at + q.len) * 1e3, to * 1e3]);
         }
         const now = emfAt(ind.i, ind.on), beside = v.noL ? [{ pts: bare, color: '#e9dcc0' }] : [];
-        if (ctx.advanced && v.tauOn && ind.ran) { const to = goalL(ind.on), i = (to + (ind.from - to) / Math.E) * 1e3, x = (begin + tauL()) * 1e3; beside.push({ pts: [[begin * 1e3, i], [x, i], [x, 0]], color: '#9fd6a8' }); }   // (where it is one time constant after the switch)
+        if (ctx.advanced && v.tauOn && ind.ran) { const to = goalL(ind.on), i = (to + (ind.from - to) / Math.E) * 1e3, x = (begin + tauL()) * 1e3; beside.push({ pts: [[begin * 1e3, i], [x, i], [x, 0]], color: '#9fd6a8', read: false }); }   // (where it is one time constant after the switch)
         twoGraphs(gr, w, h, size, { x0: 0, x1: 10, xs: [0, 2, 4, 6, 8, 10], xName: '시간 (ms)', now: ind.ran ? t * 1e3 : null,
-          up: { name: v.noL ? '전류 (mA) · 점선은 인덕터가 없을 때' : '전류 (mA)', y0: 0, y1: 400, pts: cur, beside, y: ind.i * 1e3, k: -now / selfL(v.turnsL) },   // (A/s: mA in a ms)
-          low: { name: '유도 기전력 (V)', y1: v.gapR ? niceUp(goalL(true) * ohms(false) * 1.04) : 8, curves: [{ pts: emf, y: now, color: '#c9a4f2' }] } });
+          up: { name: v.noL ? '전류 (mA) · 점선은 인덕터가 없을 때' : '전류 (mA)', y0: 0, y1: 400, pts: cur, beside, y: ind.i * 1e3, k: -now / selfL(v.turnsL), places: 0 },   // (A/s: mA in a ms)
+          low: { name: '유도 기전력 (V)', y1: v.gapR ? niceUp(goalL(true) * ohms(false) * 1.04) : 8, curves: [{ pts: emf, y: now, color: '#c9a4f2' }], places: 2 } });
       },
     };
 
@@ -769,7 +769,7 @@ export default {
       paint(gr, w, h, size) {
         const list = tries.slice(-3), most = Math.max(0.05, ...list.flatMap((q) => q.pts.map((x) => x[1]))), down = size * 1.15 * Math.max(1, list.length);
         gr.textAlign = 'left'; if (!list.length) { gr.fillStyle = '#f3eedf'; gr.fillText('판을 놓으면 지날 때마다 점을 찍습니다', 0, size * 0.75); } list.forEach((q, k) => { gr.fillStyle = q.color; gr.fillText(q.name, 0, size * (0.75 + 1.15 * k)); });
-        gr.save(); gr.translate(0, down); const top = niceUp(most * 1.04), on = axes(gr, w, h - down, size, { x0: 0, x1: 1.2, y0: 0, y1: top, xTicks: [0, 0.4, 0.8, 1.2], yTicks: [0, top / 2, top], xName: '빠르기 (m/s)', yName: '자기력 (N)', pad: 1.2 });
+        gr.save(); gr.translate(0, down); const top = niceUp(most * 1.04), on = axes(gr, w, h - down, size, { x0: 0, x1: 1.2, y0: 0, y1: top, xTicks: [0, 0.4, 0.8, 1.2], yTicks: [0, top / 2, top], xName: '빠르기 (m/s)', yName: '자기력 (N)', pad: 1.2, read: { x: 2, y: 3 } });
         for (const q of list) { const far = Math.max(...q.pts.map((x) => x[0])); line(gr, [[0, 0], [far, q.k * far]], on.px, on.py, q.color, 1.2, [4, 4]); for (const [u, f] of q.pts) dot(gr, on.px(u), on.py(f), size * 0.22, q.color); }
         gr.restore();
       },

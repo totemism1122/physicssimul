@@ -17,6 +17,8 @@
 // side by side. The receiver takes in what reaches it from the heater (the view factor of two coaxial disks) and from
 // the room-temperature surroundings, and gives out 2σT⁴A; with air, it also loses h·2A(T − T₀) to the air.
 
+import { readAxes, readLine, readDot } from '../frame/stage.js';   // (what a picture graph draws, noted for a press to read)
+
 const TAU = Math.PI * 2, SIGMA = 5.67e-8, ROOM = 20;
 const GOLD = '#e3c26b';
 const minus = (s) => s.replace('-', '−');
@@ -44,6 +46,19 @@ function timeText(s) {
   if (s < 60) return `${s.toFixed(1)} s`;
   if (s < 3600) { const m = Math.floor(s / 60); return `${m}분 ${String(Math.floor(s - 60 * m)).padStart(2, '0')}초`; }
   const h = Math.floor(s / 3600); return `${h}시간 ${String(Math.floor((s - 3600 * h) / 60)).padStart(2, '0')}분`;
+}
+
+// One more point [real seconds, value] of a record for a picture graph: [the record, the gap] as they are now. The last point
+// is always the value now; the one before it stays only once `gap` s have passed since the one kept before that (so the kept
+// ones are `gap` s apart, less at most one step). With more than 600,
+// every other one goes and the gap doubles (from 0: a point at every step) — so the points stay evenly spread over the whole
+// run. (Halving alone, with a point at every step, left the early part of a long run hardly any: drawn as one straight stretch.)
+function noteDown(list, gap, t, y) {
+  const n = list.length;
+  if (gap && n > 1 && t - list[n - 2][0] < gap) list[n - 1] = [t, y]; else list.push([t, y]);
+  if (list.length <= 600) return [list, gap];
+  const half = list.filter((_, k) => k % 2 === 0 || k === list.length - 1);
+  return [half, gap ? gap * 2 : (half[half.length - 1][0] - half[0][0]) / (half.length - 1)];
 }
 
 // ---------- scene 1: conduction ----------
@@ -319,7 +334,7 @@ export default {
     const picker = new T.Raycaster();
     const hitOf = (ray, list) => { picker.ray.copy(ray); world.updateMatrixWorld(true); return picker.intersectObjects(list.filter((o) => o.visible && o.parent?.visible !== false), true)[0] || null; };
     // a small picture graph: lines of [real seconds, value], the time in s, 분 or 시간 as it grows
-    function plotPicture(series, yName, yUnit) {
+    function plotPicture(series, yName, yUnit, say) {   // (say: a value as the list of values writes it, for reading by a press)
       return {
         key: () => series().map((s) => `${s.pts.length}:${s.pts.length ? s.pts[s.pts.length - 1].join(',') : ''}`).join('/'),
         paint(g, w, h, size) {
@@ -336,6 +351,7 @@ export default {
           const tSpan = nice(Math.max(tMax / unit[1], unit[1] === 1 ? 10 : 2)), exact = (x) => String(Number(x.toPrecision(6)));
           const left = Math.max(size * 3.2, ...ticks.map((y) => g.measureText(sig(y, 2)).width + size * 0.5)), right = w - size * 0.8, top = size * 2.2, bottom = h - size * 2.6;
           const px = (t) => left + t / unit[1] / tSpan * (right - left), py = (y) => bottom - (y - lo) / (hi - lo) * (bottom - top);
+          readAxes(g, { left, right, top, bottom, x0: 0, x1: tSpan * unit[1], y0: lo, y1: hi, px, py, xName: '시간', read: { x: timeText, y: say } });   // (the time read as the clock writes it: 3분 45초)
           g.strokeStyle = 'rgba(243, 238, 223, 0.5)'; g.lineWidth = 1.2;
           g.beginPath(); g.moveTo(left, top - size * 0.4); g.lineTo(left, bottom); g.lineTo(right, bottom); g.stroke();
           g.fillStyle = '#f3eedf'; g.textAlign = 'left'; g.fillText(`${yName} (${yUnit})`, 0, size * 0.75);
@@ -345,7 +361,7 @@ export default {
           let nx = left + size * 0.4;
           for (const s of all) {
             g.strokeStyle = s.color; g.lineWidth = 2; g.beginPath();
-            s.pts.forEach(([t, y], k) => (k ? g.lineTo(px(t), py(y)) : g.moveTo(px(t), py(y)))); g.stroke();
+            s.pts.forEach(([t, y], k) => (k ? g.lineTo(px(t), py(y)) : g.moveTo(px(t), py(y)))); g.stroke(); readLine(g, s.pts, px, py, undefined, s.color, null, false, true);   // (smooth: a long record's points stand closer than a px)
             if (all.length > 1) { g.fillStyle = s.color; g.textAlign = 'left'; g.fillText(s.name, nx, size * 1.85); nx += g.measureText(s.name).width + size; }
           }
         },
@@ -405,12 +421,12 @@ export default {
       // the heat equation along the rod (real seconds), the ends kept at a touching source's temperature
       // (Q and tQ: the heat into the cold source and the real time it has touched the rod, the count the record table uses;
       // qOut: what leaves the hot source a second, which outruns qNow until the rod has warmed)
-      let temp = new Float64Array(NODES), next = new Float64Array(NODES), tReal = 0, tQ = 0, Q = 0, qNow = 0, qOut = 0, record = [], stopAt = null;
+      let temp = new Float64Array(NODES), next = new Float64Array(NODES), tReal = 0, tQ = 0, Q = 0, qNow = 0, qOut = 0, record = [], recGap = 0, stopAt = null;
       const pos = { hot: 0, cold: 0 };   // how far each source stands from its end of the rod (0: touching)
       const Lu = () => (Number(ctx.values.len) || 0.5) * 10;
       const touching = (which) => pos[which] < 1e-6;
       function toStart() {
-        temp.fill(ROOM); tReal = 0; tQ = 0; Q = 0; qNow = 0; qOut = 0; record = [[0, 0]]; stopAt = null;
+        temp.fill(ROOM); tReal = 0; tQ = 0; Q = 0; qNow = 0; qOut = 0; record = [[0, 0]]; recGap = 0; stopAt = null;
         pos.hot = 0.8; pos.cold = 0.8;   // (both apart: the student puts them to the rod)
         ctx.seek(0); moved = true;
       }
@@ -433,7 +449,7 @@ export default {
           if (hotOn) out += m.k * A * (temp[0] - temp[1]) / dx * h;                       // (what leaves the hot source)
         }
         Q += into; qNow = into / real; qOut = out / real; tReal += real; if (coldOn) tQ += real;
-        record.push([tReal, Q]); if (record.length > 600) record = record.filter((_, k) => k % 2 === 0 || k === record.length - 1);
+        [record, recGap] = noteDown(record, recGap, tReal, Q);
         if (stopAt !== null && tReal >= stopAt - 1e-9) { stopAt = null; ctx.seek(tReal / paceOf(v)); ctx.setPlaying(false); }
         moved = true;
       }
@@ -443,7 +459,7 @@ export default {
         const v = ctx.values, T1 = Number(v.t1), T2 = Number(v.t2), m = rodOf(v);
         for (let i = 0; i < NODES; i++) temp[i] = T1 + (T2 - T1) * i / (NODES - 1);
         qNow = qOut = m.k * (Number(v.area) || 1) * 1e-4 * (T1 - T2) / (Number(v.len) || 0.5);
-        Q = 0; tReal = 0; tQ = 0; stopAt = null; record = [[0, 0]]; ctx.seek(0); moved = true; return true;
+        Q = 0; tReal = 0; tQ = 0; stopAt = null; record = [[0, 0]]; recGap = 0; ctx.seek(0); moved = true; return true;
       }
       // one minute of real time played, then stopped (the textbook's problem on page 75)
       function minute() { stopAt = tReal + 60; ctx.setPlaying(true); }
@@ -455,7 +471,7 @@ export default {
         const rows = ctx.tables.condLog?.rows, last = rows && rows[rows.length - 1];
         if (!last || last.join() !== row.join()) ctx.tables.condLog.add(row);
       }
-      ctx.pictures.heatQ = plotPicture(() => [{ name: 'Q', color: GOLD, pts: record }], '저열원으로 들어간 열', 'J');
+      ctx.pictures.heatQ = plotPicture(() => [{ name: 'Q', color: GOLD, pts: record }], '저열원으로 들어간 열', 'J', (y) => `${sig(y)} J`);
       // (advanced) the temperature along the rod now, and the straight line it settles to with both sources on
       ctx.pictures.profile = {
         key: () => [Lu(), touching('hot'), touching('cold'), ctx.values.t1, ctx.values.t2, ...[...temp].filter((_, i) => i % 2 === 0).map((x) => x.toFixed(1))].join('/'),
@@ -467,6 +483,7 @@ export default {
           const keyY = own ? size * 1.9 : size * 0.75;
           const Lm = Number(ctx.values.len) || 0.5, left = size * 3.2, right = w - size * 1.4, top = own ? size * 2.9 : size * 1.8, bottom = h - size * 2.6;
           const px = (x) => left + x / Lm * (right - left), py = (y) => bottom - y / 100 * (bottom - top);
+          readAxes(gr, { left, right, top, bottom, x0: 0, x1: Lm, y0: 0, y1: 100, px, py, xName: '(m)', xTicks: [0, Lm], read: { x: 2, y: (y) => `${fix(y, 1)} ℃` } });
           gr.strokeStyle = 'rgba(243, 238, 223, 0.5)'; gr.lineWidth = 1.2;
           gr.beginPath(); gr.moveTo(left, top - size * 0.4); gr.lineTo(left, bottom); gr.lineTo(right, bottom); gr.stroke();
           gr.fillStyle = '#f3eedf'; gr.textAlign = 'left'; gr.fillText(yName, 0, size * 0.75);
@@ -476,9 +493,11 @@ export default {
           if (both) {
             gr.strokeStyle = 'rgba(243, 238, 223, 0.75)'; gr.setLineDash([size * 0.4, size * 0.3]); gr.lineWidth = 1.5;
             gr.beginPath(); gr.moveTo(px(0), py(T1)); gr.lineTo(px(Lm), py(T2)); gr.stroke(); gr.setLineDash([]);
+            readLine(gr, [[0, T1], [Lm, T2]], px, py, true, 'rgba(243, 238, 223, 0.75)');
           }
           gr.strokeStyle = GOLD; gr.lineWidth = 2; gr.beginPath();
           temp.forEach((y, i) => { const x = px(Lm * i / (NODES - 1)); if (i) gr.lineTo(x, py(y)); else gr.moveTo(x, py(y)); }); gr.stroke();
+          if (gr.reading) readLine(gr, Array.from(temp, (y, i) => [Lm * i / (NODES - 1), y]), px, py, undefined, GOLD);
           const kx = w - keyW; gr.textAlign = 'left'; gr.fillStyle = GOLD; gr.fillText(now, kx, keyY);
           if (both) { gr.fillStyle = 'rgba(243, 238, 223, 0.85)'; gr.fillText(after, kx + gr.measureText(now).width + gapW, keyY); }
         },
@@ -636,6 +655,7 @@ export default {
         paint(gr, w, h, size) {
           const left = size * 3.2, right = w - (ctx.advanced ? Math.max(...Object.values(EXPAND).map((m) => gr.measureText(m.name).width), gr.measureText('철·콘크리트').width) + size * 0.6 : size * 1.2), top = size * 1.4, bottom = h - size * 2.6, X = 80, Y = 2.5;
           const px = (x) => left + x / X * (right - left), py = (y) => bottom - y / Y * (bottom - top);
+          readAxes(gr, { left, right, top, bottom, x0: 0, x1: X, y0: 0, y1: Y, px, py, xName: '(℃)', xTicks: [0, X], read: { y: (y) => `${fix(y, 3)} mm` } });
           gr.strokeStyle = 'rgba(243, 238, 223, 0.5)'; gr.lineWidth = 1.2;
           gr.beginPath(); gr.moveTo(left, top - size * 0.4); gr.lineTo(left, bottom); gr.lineTo(right, bottom); gr.stroke();
           gr.fillStyle = '#f3eedf'; gr.textAlign = 'left'; gr.fillText('늘어난 길이 ΔL (mm)', 0, size * 0.75);
@@ -646,6 +666,7 @@ export default {
             // the other materials' lines, faint; the names at the right, one for each α (iron and concrete share one), kept apart
             for (const [id, m] of Object.entries(EXPAND)) if (id !== ctx.values.metal) {
               gr.strokeStyle = 'rgba(243, 238, 223, 0.35)'; gr.lineWidth = 1.2; gr.beginPath(); gr.moveTo(px(0), py(0)); gr.lineTo(px(X), py(grown(m, X))); gr.stroke();
+              readLine(gr, [[0, 0], [X, grown(m, X)]], px, py, undefined, 'rgba(243, 238, 223, 0.7)', null, true);   // (another material's line: written only when it is the one pressed)
             }
             const groups = [...new Set(Object.values(EXPAND).map((m) => m.a))].map((a) => {
               const ids = Object.keys(EXPAND).filter((id) => EXPAND[id].a === a);
@@ -657,8 +678,8 @@ export default {
             for (const o of groups) { gr.fillStyle = o.mine ? GOLD : 'rgba(243, 238, 223, 0.7)'; gr.fillText(o.name, right + size * 0.3, o.y); }
           }
           gr.strokeStyle = GOLD; gr.lineWidth = 2.2; gr.beginPath();
-          trace.forEach(([x, y], k) => (k ? gr.lineTo(px(x), py(y)) : gr.moveTo(px(x), py(y)))); gr.stroke();
-          const [lx, ly] = trace[trace.length - 1]; gr.fillStyle = GOLD; gr.beginPath(); gr.arc(px(lx), py(ly), size * 0.25, 0, TAU); gr.fill();
+          trace.forEach(([x, y], k) => (k ? gr.lineTo(px(x), py(y)) : gr.moveTo(px(x), py(y)))); gr.stroke(); readLine(gr, trace, px, py, undefined, GOLD);
+          const [lx, ly] = trace[trace.length - 1]; gr.fillStyle = GOLD; gr.beginPath(); gr.arc(px(lx), py(ly), size * 0.25, 0, TAU); gr.fill(); readDot(gr, px(lx), py(ly));
         },
       };
       // (the rod has come to the water's temperature) a row of the record table, the gauge read to 0.001 mm
@@ -809,6 +830,7 @@ export default {
         paint(gr, w, h, size) {
           const ts = rowT(), left = size * 3.2, right = w - size * 1.4, top = size * 1.8, bottom = h - size * 2.6;
           const px = (t) => left + (t - ROOM) / 40 * (right - left), py = (j) => bottom - (j + 0.5) / NY * (bottom - top);
+          readAxes(gr, { left, right, top, bottom, x0: ROOM, x1: ROOM + 40, y0: 0, y1: NY, px, py, xName: '(℃)', yName: '(cm)', xTicks: [ROOM], yTicks: [10], upright: true });   // (the height in cm: a row is 1 cm; read at a height — the mark stays there as the water warms)
           gr.strokeStyle = 'rgba(243, 238, 223, 0.5)'; gr.lineWidth = 1.2;
           gr.beginPath(); gr.moveTo(left, top - size * 0.4); gr.lineTo(left, bottom); gr.lineTo(right, bottom); gr.stroke();
           gr.fillStyle = '#f3eedf'; gr.textAlign = 'left'; gr.fillText('바닥에서 잰 높이 (cm)', 0, size * 0.75);
@@ -816,7 +838,7 @@ export default {
           for (let k = 0; k <= 4; k++) { gr.textAlign = 'center'; gr.fillText(String(ROOM + 10 * k), px(ROOM + 10 * k), bottom + size * 0.95); }
           gr.textAlign = 'right'; for (const y of [10, 20, 30]) gr.fillText(String(y), left - size * 0.2, bottom - y / NY * (bottom - top) + size * 0.3);
           gr.strokeStyle = GOLD; gr.lineWidth = 2; gr.beginPath();
-          ts.forEach((t, j) => { if (j) gr.lineTo(px(t), py(j)); else gr.moveTo(px(t), py(j)); }); gr.stroke();
+          ts.forEach((t, j) => { if (j) gr.lineTo(px(t), py(j)); else gr.moveTo(px(t), py(j)); }); gr.stroke(); readLine(gr, ts.map((t, j) => [t, j]), px, py, undefined, GOLD);
         },
       };
       const world2 = (x, y, z = 0) => new T.Vector3(x0 + x * CELL, y0 + y * CELL, z);
@@ -922,7 +944,7 @@ export default {
       const waveMats = { h: new T.MeshBasicMaterial({ color: 0xc0504a }), r: new T.MeshBasicMaterial({ color: 0xc0504a }) };
       const waves = Array.from({ length: WAVE_N }, () => { const w = new T.Mesh(waveGeo, waveMats.h); w.visible = false; g.add(w); return { w, live: false }; });
       const L = { list: labelOf(true, 0), heater: labelOf(false, -1e-6), receiver: labelOf(false, -1e-6) }; L.list.keep = true;
-      let Tr = ROOM + 273.15, tReal = 0, record = [], due = { h: 0, r: 0 };
+      let Tr = ROOM + 273.15, tReal = 0, record = [], recGap = 0, due = { h: 0, r: 0 };
       const gapM = () => (Number(ctx.values.gap) || 5) / 100;
       const Th = () => (Number(ctx.values.th) || ROOM) + 273.15;
       const T0 = ROOM + 273.15;
@@ -936,10 +958,10 @@ export default {
       }
       // (advanced) the run before stays on the graph, grey, to set the next against (a black face and a mirror)
       let prev = null;
-      ctx.pictures.heatR = plotPicture(() => [...(ctx.advanced && prev ? [{ name: '앞의 실행', color: '#9a968c', pts: prev }] : []), { name: '받는 판', color: GOLD, pts: record }], '받는 판의 온도', '℃');
+      ctx.pictures.heatR = plotPicture(() => [...(ctx.advanced && prev ? [{ name: '앞의 실행', color: '#9a968c', pts: prev }] : []), { name: '받는 판', color: GOLD, pts: record }], '받는 판의 온도', '℃', (y) => `${fix(y, 1)} ℃`);
       function toStart() {
         if (ctx.advanced && record.length > 2) prev = record;
-        Tr = T0; tReal = 0; record = [[0, ROOM]]; waves.forEach((o) => { o.live = false; o.w.visible = false; }); ctx.seek(0); moved = true;
+        Tr = T0; tReal = 0; record = [[0, ROOM]]; recGap = 0; waves.forEach((o) => { o.live = false; o.w.visible = false; }); ctx.seek(0); moved = true;
       }
       // (advanced) the two disks' spectra: what each gives out for each μm of wavelength, 0 to 30 μm, on one scale
       const HEATER_CSS = '#e0702f', RECEIVER_CSS = '#b98be0';
@@ -974,6 +996,7 @@ export default {
           const yTop = nice(Math.max(...lines.map(([TK, f]) => f * planck(WIEN / TK, TK))) * 1.05);
           const px = (l) => left + l / L_MAX * (right - left), py = (y) => bottom - y / yTop * (bottom - top);
           axes(gr, left, right, top, bottom, size, '판 1 m²가 1초에 내는 복사 에너지 (W/m²·μm)', '파장 (μm)', w, h);
+          readAxes(gr, { left, right, top, bottom, x0: 0, x1: L_MAX, y0: 0, y1: yTop, px, py, xName: '파장', read: { x: (l) => `${fix(l, 2)} μm`, y: (y) => `${sig(y)} W/m²·μm` } });
           for (let k = 0; k <= 6; k++) { gr.textAlign = 'center'; gr.fillText(String(5 * k), px(5 * k), bottom + size * 0.95); }
           gr.textAlign = 'right'; for (let k = 0; k <= 2; k++) gr.fillText(sig(yTop * k / 2, 2), left - size * 0.2, py(yTop * k / 2) + size * 0.3);
           rainbow(gr, px(0.38), px(0.78), bottom, size);
@@ -988,8 +1011,10 @@ export default {
             const mag = most < 0.1 * tallest ? [1000, 500, 200, 100, 50, 20, 10, 5, 2].find((m) => most * m <= 0.5 * tallest) || 1 : 1;
             if (mag > 1) {
               gr.save(); gr.setLineDash([5, 4]); curve(gr, pts.map(([l, y]) => [l, y * mag]), px, py, color, null, bottom); gr.restore();
+              if (gr.reading) readLine(gr, pts.map(([l, y]) => [l, y * mag]), px, py, (y, say) => say(y / mag), color, [5, 4]);   // (read on the taller copy, by its real value)
               gr.fillStyle = color; gr.textAlign = 'right'; gr.fillText(`점선: ${mag}배로 키움`, right, top + size * 0.2);
             }
+            else readLine(gr, pts, px, py, undefined, color);
             if (lm <= L_MAX) peakMark(gr, px(lm), py(most * mag), top, bottom, color, `${fix(lm, 2)} μm`, size);
             gr.fillStyle = color; gr.textAlign = 'left'; gr.fillText(label, nx, size * 2.0); nx += gr.measureText(label).width + size;
           }
@@ -1004,6 +1029,8 @@ export default {
           gr.fillStyle = '#f3eedf'; gr.textAlign = 'left';
           gr.fillText(`같은 넓이가 1초에 내는 에너지는 태양 표면이 약 ${Math.round((SUN_K / EARTH_K) ** 4 / 1e4)}만 배`, 0, size * 3.2);
           axes(gr, left, right, top, bottom, size, '봉우리를 같은 높이로 맞춘 세기', '파장 (μm)', w, h);
+          // (read by pressing: the wavelength only, each tenfold the same width — the height has no scale)
+          readAxes(gr, { left, right, top, bottom, x0: -1, x1: 2, y0: 0, y1: 1, px, py, xName: '파장', read: { x: (u) => { const l = 10 ** u; return `${fix(l, l < 1 ? 2 : 1)} μm`; } } });   // (as the peaks are written)
           for (const l of [0.1, 1, 10, 100]) { gr.textAlign = 'center'; gr.fillText(String(l), px(l), bottom + size * 0.95); }
           rainbow(gr, px(0.38), px(0.78), bottom, size);
           gr.fillStyle = '#f3eedf'; gr.textAlign = 'left'; gr.fillText('↑ 가시광선', px(0.38), h - size * 0.45);
@@ -1011,7 +1038,7 @@ export default {
           for (const [TK, color, label] of [[SUN_K, '#f0b43c', `태양 표면 (${comma(SUN_K)} K)`], [EARTH_K, '#6fa8e8', `지구 표면 (${EARTH_K} K)`]]) {
             const lm = WIEN / TK, most = planck(lm, TK), pts = [];
             for (let k = 0; k <= 300; k++) { const l = 10 ** (-1 + 3 * k / 300); pts.push([l, planck(l, TK) / most]); }
-            curve(gr, pts, px, py, color, null, bottom);
+            curve(gr, pts, px, py, color, null, bottom); readLine(gr, pts, px, py, undefined, color);
             peakMark(gr, px(lm), py(1), top, bottom, color, `${fix(lm, lm < 1 ? 2 : 1)} μm`, size);
             gr.fillStyle = color; gr.textAlign = 'left'; gr.fillText(label, nx, size * 2.0); nx += gr.measureText(label).width + size;
           }
@@ -1020,7 +1047,7 @@ export default {
       function advance(dt) {
         const real = dt * RAD_PACE, n = 8, h = real / n;
         for (let s = 0; s < n; s++) Tr += flows().net * h / HEAT_CAP;
-        tReal += real; record.push([tReal, Tr - 273.15]); if (record.length > 600) record = record.filter((_, k) => k % 2 === 0 || k === record.length - 1);
+        tReal += real; [record, recGap] = noteDown(record, recGap, tReal, Tr - 273.15);
         moved = true;
       }
       let scaleW = 1;   // W for 10 cm of arrow (a step of 1, 2, 5)

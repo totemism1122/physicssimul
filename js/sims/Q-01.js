@@ -838,8 +838,8 @@ export default {
     }
     const sectionKey = () => `${charges().map((c) => `${c.q},${c.x},${c.z}`).join('|')}:${probe.map((x) => x.toFixed(1))}:${limit()}:${vals().second}`;
     // of(x, z): what is drawn upward; returns where things are on the paper, and how far along the line the probe is (null: not on it)
-    function paintSection(gr, w, h, size, { low, up, yName, color, of, marksLow }) {
-      const c = sectionOf(), on = axes(gr, w, h, size, { x0: c.s0, x1: c.s1, y0: low, y1: up, xTicks: [-80, -60, -40, -20, 0, 20, 40, 60, 80].filter((x) => x >= c.s0 - 1e-6 && x <= c.s1 + 1e-6), yTicks: [-1, -0.5, 0, 0.5, 1].map((k) => k * Math.max(up, -low)).filter((y) => y >= low && y <= up), fy: comma, fx: (x) => minus(String(x)), xName: `A에서 ${vals().second ? 'B 쪽으로' : '오른쪽으로'} (cm)`, yName });
+    function paintSection(gr, w, h, size, { low, up, yName, color, of, marksLow, read }) {
+      const c = sectionOf(), on = axes(gr, w, h, size, { x0: c.s0, x1: c.s1, y0: low, y1: up, xTicks: [-80, -60, -40, -20, 0, 20, 40, 60, 80].filter((x) => x >= c.s0 - 1e-6 && x <= c.s1 + 1e-6), yTicks: [-1, -0.5, 0, 0.5, 1].map((k) => k * Math.max(up, -low)).filter((y) => y >= low && y <= up), fy: comma, fx: (x) => minus(String(x)), xName: `A에서 ${vals().second ? 'B 쪽으로' : '오른쪽으로'} (cm)`, yName, read });
       gr.textAlign = 'center';
       for (const [s, n] of [[0, 'A'], ...(vals().second ? [[c.far, 'B']] : [])]) { line(gr, [[s, low], [s, up]], on.px, on.py, 'rgba(243,238,223,0.35)', 1, [3, 4]); gr.fillStyle = PALE; gr.fillText(n, on.px(s) + (marksLow ? Math.sign(charge(n === 'A' ? 0 : 1)) * size * 0.6 : 0), marksLow ? on.bottom - size * 0.7 : on.top - size * 0.75); }   // (marksLow: at the foot, on the side the curve does not run down)
       let run = []; const runs = [run];   // (broken where it passes the end of the axis, near a charge)
@@ -852,9 +852,9 @@ export default {
       key: sectionKey,
       paint(gr, w, h, size) {
         const ch = charges(), top = limit(), low = ch.some((o) => o.q < 0) ? -top : 0, up = ch.some((o) => o.q > 0) ? top : 0;
-        const { px, py, right, top: y0, c, s } = paintSection(gr, w, h, size, { low, up, yName: '전위 (V)', color: GREEN, of: (x, z) => voltAt(ch, x, z) });
+        const { px, py, right, top: y0, c, s } = paintSection(gr, w, h, size, { low, up, yName: '전위 (V)', color: GREEN, of: (x, z) => voltAt(ch, x, z), read: { y: volts } });
         const gold = voltAt(ch, ...probe); if (gold > up || gold < low) return;
-        line(gr, [[c.s0, gold], [c.s1, gold]], px, py, GOLD, 1.6); if (s !== null) dot(gr, px(s), py(gold), size * 0.32, GOLD);
+        line(gr, [[c.s0, gold], [c.s1, gold]], px, py, GOLD, 1.6, null, false); if (s !== null) dot(gr, px(s), py(gold), size * 0.32, GOLD);
         gr.fillStyle = GOLD; gr.textAlign = 'right'; gr.fillText(`탐침 ${volts(gold)}`, right, py(gold) + (py(gold) - y0 > size * 1.4 ? -size * 0.7 : size * 0.8));
       },
     };

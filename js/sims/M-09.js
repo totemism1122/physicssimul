@@ -15,7 +15,7 @@
 //   plate slid under the cylinder; isochoric — the piston pinned, the plates as for isobaric.
 // Inside, balls fly; they come off a piston moving in faster, off one moving out slower, off a hot plate faster.
 
-import { createStage, TAU, GOLD, INK, fix, comma, niceUp, heatRGB, axes, line, dot, ticks, fifths } from '../frame/stage.js';
+import { createStage, TAU, GOLD, INK, fix, comma, niceUp, heatRGB, axes, line, dot, readDot, ticks, fifths } from '../frame/stage.js';
 
 const K_B = 1.38e-23, ZERO = 273;
 const ORANGE = '#f08a5a', GREEN = '#7fd08a', ADIA = 'rgba(190, 160, 240, 0.95)';
@@ -241,7 +241,7 @@ export default {
         paint(gr, w, h, size) {
           const most = Math.max(50, ...runs.flatMap((r) => r.pts.map((p) => p[0]))), xMax = niceUp(most * 1.05);
           const yMax = niceUp(Math.max(500, ...runs.flatMap((r) => r.pts.map((p) => p[1] * 1.05))));
-          const a = axes(gr, w, h, size, { x0: 0, x1: xMax, y0: 0, y1: yMax, xTicks: ticks(0, xMax, 4), yTicks: ticks(0, yMax, fifths(yMax)), xName: '시간 (ms, 실제)', yName: '공기의 온도 (℃)' });
+          const a = axes(gr, w, h, size, { x0: 0, x1: xMax, y0: 0, y1: yMax, xTicks: ticks(0, xMax, 4), yTicks: ticks(0, yMax, fifths(yMax)), xName: '시간 (ms, 실제)', yName: '공기의 온도 (℃)', read: { y: 0 } });
           const b = tinder().burn;
           line(gr, [[0, b], [xMax, b]], a.px, a.py, 'rgba(240, 138, 90, 0.8)', 1.4, [size * 0.3, size * 0.3]);
           gr.fillStyle = ORANGE; gr.textAlign = 'right'; gr.fillText(`${tinder().name}에 불이 붙는 온도 약 ${b} ℃`, a.right, a.py(b) - size * 0.4);
@@ -263,7 +263,7 @@ export default {
           const plotW = (w - size - left) / 3, plotH = (5 / 3) * (h * 190 / 330 - size * 4.4);   // (an ordinary panel is 190 tall to this one's 330)
           const grow = Math.min((h - size * 4.4) / plotH, (w - left - size * 9) / plotW), right = left + grow * plotW, hh = grow * plotH + size * 4.4;
           gr.save(); gr.translate(0, h - hh);
-          const a = axes(gr, w, hh, size, { x0: 0, x1: 8, y0: 0, y1: 6000, xTicks: [0, 2, 4, 6, 8], yTicks, fy: comma, xName: '', yName: '압력 P (kPa)', pad: (w - right) / size });
+          const a = axes(gr, w, hh, size, { x0: 0, x1: 8, y0: 0, y1: 6000, xTicks: [0, 2, 4, 6, 8], yTicks, fy: comma, xName: '', yName: '압력 P (kPa)', pad: (w - right) / size, read: { x: '부피 V (cm³)' } });   // (read: the axis's name is written by hand, just below)
           gr.fillStyle = INK; gr.textAlign = 'left'; gr.fillText('부피 V (cm³)', left, hh - size * 0.45);
           const names = [];
           const curve = (k, color, text) => {
@@ -276,7 +276,7 @@ export default {
           curve(1, 'rgba(111, 168, 232, 0.95)', '온도가 그대로일 때');
           runs.forEach((r, k) => line(gr, r.pv, a.px, a.py, k === runs.length - 1 ? GOLD : 'rgba(243, 238, 223, 0.35)', k === runs.length - 1 ? 2.2 : 1.4));
           const pv = runs[runs.length - 1].pv, now = pv[pv.length - 1];
-          gr.strokeStyle = GOLD; gr.lineWidth = 2; gr.beginPath(); gr.arc(a.px(now[0]), a.py(now[1]), size * 0.4, 0, TAU); gr.stroke();
+          gr.strokeStyle = GOLD; gr.lineWidth = 2; gr.beginPath(); gr.arc(a.px(now[0]), a.py(now[1]), size * 0.4, 0, TAU); gr.stroke(); readDot(gr, a.px(now[0]), a.py(now[1]));
           // the names, beside the plot (a name too long for the room is broken at its spaces)
           const x0 = right + size * 1.6, room = w - x0 - size * 0.3; let y = a.top + size * 0.4;
           for (const [color, text] of names) {
@@ -546,7 +546,7 @@ export default {
         key: () => `${kind()}:${path.length}:${V.toFixed(2)}:${temp.toFixed(1)}:${ctx.advanced}:${gas().f}`,
         paint(gr, w, h, size) {
           const pMax = niceUp(Math.max(150, P() * 1.1, ...path.map((p) => p[1] * 1.05)));
-          const a = axes(gr, w, h, size, { x0: 0, x1: V_MAX, y0: 0, y1: pMax, xTicks: [0, 10, 20, 30, 40, 50], yTicks: ticks(0, pMax, 4), xName: '부피 V (L)', yName: '압력 P (kPa)' });
+          const a = axes(gr, w, h, size, { x0: 0, x1: V_MAX, y0: 0, y1: pMax, xTicks: [0, 10, 20, 30, 40, 50], yTicks: ticks(0, pMax, 4), xName: '부피 V (L)', yName: '압력 P (kPa)', read: { x: 1, y: 1 } });
           // (the isotherms dashed, named at their right ends: the hotter one above its line, the other below)
           const hotter = temp > T_START;
           const iso = (t, color, above) => {
@@ -580,7 +580,7 @@ export default {
           }
           line(gr, path, a.px, a.py, GOLD, 2.2);
           dot(gr, a.px(path[0][0]), a.py(path[0][1]), size * 0.25, INK);
-          gr.strokeStyle = GOLD; gr.lineWidth = 2; gr.beginPath(); gr.arc(a.px(V), a.py(P()), size * 0.4, 0, TAU); gr.stroke();
+          gr.strokeStyle = GOLD; gr.lineWidth = 2; gr.beginPath(); gr.arc(a.px(V), a.py(P()), size * 0.4, 0, TAU); gr.stroke(); readDot(gr, a.px(V), a.py(P()));
         },
       };
       // heat, work and the change of internal energy since the start, as signed bars, and Q = W + ΔU with the numbers

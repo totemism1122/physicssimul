@@ -7,7 +7,7 @@
 // and T = 2πm/qB, so what is written and what is drawn are the same.
 // A cyclotron: the same magnet with two D-shaped cans; followed step by step (Boris), the electric field only in the gap.
 // A helix, and the Earth: in a long coil (from the formulas), and round a model Earth, a dipole (step by step).
-import { createStage, GOLD, TAU, axes, dot, fix, line, minus, niceUp, sci } from '../frame/stage.js';
+import { createStage, GOLD, TAU, axes, dot, fix, line, minus, niceUp, readDot, sci } from '../frame/stage.js';
 import { createFlow, it } from '../frame/flow.js';
 
 // The force's arrow: 1 cm stands for so many 10⁻¹⁴ N. Its length over the circle's radius is F/r = q²B²/m, the same at every
@@ -996,7 +996,7 @@ export default {
       key: () => `${helices.length}:${vals().ion}:${vals().speedS}:${vals().fieldS}:${vals().theta}`,
       paint(gr, w, h, size) {
         const v = vals(), same = (q) => q.ion === v.ion && q.v === v.speedS && q.B === v.fieldS, list = helices.filter((q) => q.v), top = niceUp(Math.max(least, ...list.map((q) => q[key])) * 1.02);
-        const on = axes(gr, w, h, size, { x0: 0, x1: 90, y0: 0, y1: top, xTicks: [0, 30, 60, 90], yTicks: [0, top / 2, top], xName: '자기장과 속도 사이의 각 (°)', yName });
+        const on = axes(gr, w, h, size, { x0: 0, x1: 90, y0: 0, y1: top, xTicks: [0, 30, 60, 90], yTicks: [0, top / 2, top], xName: '자기장과 속도 사이의 각 (°)', yName, read: { x: 0, y: 2 } });
         for (const q of [...list].sort((a, b) => same(a) - same(b))) dot(gr, on.px(q.th), on.py(q[key]), size * 0.24, same(q) ? color : pale);
         gr.textAlign = 'right'; gr.fillStyle = '#f3eedf'; gr.fillText(list.length ? '진한 점: 지금 입자, 속력, 자기장' : '발사하면 점을 찍습니다', on.right, on.top + size * 0.2);
         const f = list.find((q) => same(q) && q.th === v.theta); if (f) { gr.strokeStyle = GOLD; gr.lineWidth = 2; gr.beginPath(); gr.arc(on.px(f.th), on.py(f[key]), size * 0.42, 0, TAU); gr.stroke(); }
@@ -1011,31 +1011,31 @@ export default {
       key: () => `${vals().dist}`,
       paint(gr, w, h, size) {
         const v = vals(), pts = curve(120, (k) => { const z = -3 + 6 * k; return [z, discField(v.dist, Math.abs(z))[0] * 1000]; }), top = niceUp(pts[60][1] * 1.02), mean = pts.reduce((sum, q) => sum + q[1], 0) / pts.length, low = Math.min(0, ...pts.map((q) => q[1])) < -top * 0.02 ? -top / 4 : 0;
-        const on = axes(gr, w, h, size, { x0: -3, x1: 3, y0: low, y1: top, xTicks: [-3, 0, 3], yTicks: [0, top / 2, top], fx: (x) => minus(String(x)), xName: '도선 가운데에서 잰 거리 (cm)', yName: '위아래 방향의 자기장 (mT)' });
+        const on = axes(gr, w, h, size, { x0: -3, x1: 3, y0: low, y1: top, xTicks: [-3, 0, 3], yTicks: [0, top / 2, top], fx: (x) => minus(String(x)), xName: '도선 가운데에서 잰 거리 (cm)', yName: '위아래 방향의 자기장 (mT)', read: { y: 1 } });
         line(gr, pts, on.px, on.py, '#7fb0ff', 2.2); line(gr, [[-3, mean], [3, mean]], on.px, on.py, GOLD, 1.6, [size * 0.4, size * 0.3]); note(gr, on, size, `점선: 평균 ${fix(mean, 1)} mT`);
       },
     };
     ctx.pictures.spectrum = {
       key: () => `${go.end}:${vals().sample}:${vals().efield}:${vals().field}`,
       paint(gr, w, h, size) {
-        const v = vals(), on = axes(gr, w, h, size, { x0: 0, x1: 45, y0: 0, y1: 100, xTicks: [0, 15, 30, 45], yTicks: [0, 50, 100], xName: '슬릿에서 닿은 자리까지 (cm)', yName: '닿은 이온의 비율 (%)' });
+        const v = vals(), on = axes(gr, w, h, size, { x0: 0, x1: 45, y0: 0, y1: 100, xTicks: [0, 15, 30, 45], yTicks: [0, 50, 100], xName: '슬릿에서 닿은 자리까지 (cm)', yName: '닿은 이온의 비율 (%)', read: { x: 2 } });
         if (!go.end) { note(gr, on, size, '이온이 모두 닿으면 그립니다'); return; }
-        parts().forEach((q) => { const p = specAt(q, picked(), v.field, 1e3); if (p.state === 'plate') line(gr, [[SPEC.x - p.x, 0], [SPEC.x - p.x, q.part]], on.px, on.py, '#ef86b8', Math.max(3, size * 0.22)); });
+        parts().forEach((q) => { const p = specAt(q, picked(), v.field, 1e3); if (p.state === 'plate') { line(gr, [[SPEC.x - p.x, 0], [SPEC.x - p.x, q.part]], on.px, on.py, '#ef86b8', Math.max(3, size * 0.22)); readDot(gr, on.px(SPEC.x - p.x), on.py(q.part), undefined, '#ef86b8'); } });   // (a press reads the top of each bar)
       },
     };
     ctx.pictures.fieldX = {
       key: () => `${go.on}:${go.t.toFixed(2)}:${vals().fieldS}:${vals().theta}`,
       paint(gr, w, h, size) {
-        const v = vals(), pts = curve(100, (k) => { const x = -40 + 80 * k; return [x, bottleField(x, 0, v.fieldS)[0]]; }), top = niceUp(Math.max(...pts.map((q) => q[1]))), on = axes(gr, w, h, size, { x0: -40, x1: 40, y0: 0, y1: top, xTicks: [-40, 0, 40], yTicks: [0, top / 2, top], fx: (x) => minus(String(x)), xName: '가운데에서 잰 자리 (cm)', yName: '축 위의 자기장 (T)' });
+        const v = vals(), pts = curve(100, (k) => { const x = -40 + 80 * k; return [x, bottleField(x, 0, v.fieldS)[0]]; }), top = niceUp(Math.max(...pts.map((q) => q[1]))), on = axes(gr, w, h, size, { x0: -40, x1: 40, y0: 0, y1: top, xTicks: [-40, 0, 40], yTicks: [0, top / 2, top], fx: (x) => minus(String(x)), xName: '가운데에서 잰 자리 (cm)', yName: '축 위의 자기장 (T)', read: { y: 2 } });
         line(gr, pts, on.px, on.py, '#7fb0ff', 2.2); const back = v.theta ? bottleField(0, 0, v.fieldS)[0] / Math.sin(v.theta * RAD) ** 2 : Infinity; if (back <= top) line(gr, [[-40, back], [40, back]], on.px, on.py, GOLD, 1.6, [size * 0.4, size * 0.3]);
         note(gr, on, size, back <= pts[10][1] ? '점선: 되돌아오는 세기 (어림)' : '되돌아오지 못하는 각', 0.2);
-        const x = go.o ? go.o.p[0] : 0; dot(gr, on.px(Math.max(-40, Math.min(40, x))), on.py(bottleField(x, 0, v.fieldS)[0]), size * 0.28, '#ef86b8');
+        const x = go.o ? go.o.p[0] : 0; dot(gr, on.px(Math.max(-40, Math.min(40, x))), on.py(bottleField(x, 0, v.fieldS)[0]), size * 0.28, '#ef86b8', Math.abs(x) <= 40);   // (held at the end of the axis: not read)
       },
     };
     ctx.pictures.latT = {   // (the last 20 s or so)
       key: () => `${go.on}:${go.t.toFixed(2)}`,
       paint(gr, w, h, size) {
-        const x1 = Math.max(20, Math.ceil(go.t / 10) * 10), x0 = x1 - 20, on = axes(gr, w, h, size, { x0, x1, y0: -90, y1: 90, xTicks: [x0, x0 + 10, x1], yTicks: [-90, 0, 90], fy: (y) => (y ? `${y > 0 ? '북' : '남'} 90` : '0'), xName: '시간 (s)', yName: '입자가 있는 곳의 위도 (°)' });
+        const x1 = Math.max(20, Math.ceil(go.t / 10) * 10), x0 = x1 - 20, on = axes(gr, w, h, size, { x0, x1, y0: -90, y1: 90, xTicks: [x0, x0 + 10, x1], yTicks: [-90, 0, 90], fy: (y) => (y ? `${y > 0 ? '북' : '남'} 90` : '0'), xName: '시간 (s)', yName: '입자가 있는 곳의 위도 (°)', read: { y: (y) => (Math.round(y) ? `${y > 0 ? '북' : '남'} ${fix(Math.abs(y), 0)}°` : '0°') } });
         const pts = go.lats.filter((q) => q[0] >= x0); if (pts.length < 2) { gr.textAlign = 'right'; gr.fillStyle = '#f3eedf'; gr.fillText('입자를 쏘면 선을 그립니다', on.right, on.top + size * 0.9); return; }
         line(gr, pts, on.px, on.py, '#ef86b8', 2.2); dot(gr, on.px(pts.at(-1)[0]), on.py(pts.at(-1)[1]), size * 0.28, GOLD);
       },
@@ -1079,7 +1079,7 @@ export default {
       key: () => `${tried.length}:${vals().dist}:${vals().amps}:${sw.closed}`,
       paint(gr, w, h, size) {
         const v = vals(), now = [v.dist, v.amps], same = (q) => Math.abs(q[other] - now[other]) < 1e-9, top = niceUp(Math.max(1, ...tried.map((q) => q[2])) * 1.02);
-        const on = axes(gr, w, h, size, { x0: 0, x1, y0: 0, y1: top, xTicks, yTicks: [0, top / 2, top], fy: (y) => minus(String(y)), xName, yName: '도선이 받는 힘 (mN)' });
+        const on = axes(gr, w, h, size, { x0: 0, x1, y0: 0, y1: top, xTicks, yTicks: [0, top / 2, top], fy: (y) => minus(String(y)), xName, yName: '도선이 받는 힘 (mN)', read: { x: 1, y: 2 } });
         for (const q of [...tried].sort((a, b) => same(a) - same(b))) dot(gr, on.px(q[over]), on.py(q[2]), size * 0.24, same(q) ? '#b18ae8' : 'rgba(177,138,232,0.3)');
         gr.textAlign = 'right'; gr.fillStyle = '#f3eedf'; gr.fillText(tried.length ? note(v) : '스위치를 닫으면 점을 찍습니다', on.right, on.top + size * 0.9);
         const f = tried.find((q) => q[0] === v.dist && q[1] === v.amps); if (sw.closed && f) { gr.strokeStyle = GOLD; gr.lineWidth = 2; gr.beginPath(); gr.arc(on.px(f[over]), on.py(f[2]), size * 0.42, 0, TAU); gr.stroke(); }

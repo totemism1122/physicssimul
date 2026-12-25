@@ -6,7 +6,7 @@
 // An amplifier's two dials: two paths side by side to one speaker, by complex impedances. A small security gate: two coils, the
 // receiving one tuned with a capacitor, and a disc of metal as 12 rings of one axis whose currents are solved for together with
 // the coil's; the mutual inductances off the axis by Neumann's formula, kept in a table of places.
-import { createStage, GOLD, TAU, axes, dot, fix, line, minus, niceUp, tidy } from '../frame/stage.js';
+import { createStage, GOLD, TAU, axes, dot, fix, line, minus, niceUp, readDot, tidy, writer } from '../frame/stage.js';
 import { createFlow } from '../frame/flow.js';
 
 // ====================================================================================================================
@@ -713,9 +713,9 @@ export default {
       paint(gr, w, h, size) {
         const v = vals(), keyOf = { R: `R${v.r1}`, C: `C${farads(v)}`, L: `L${v.l1}` }, down = size * 1.15, s = setOne(), nowY = V0 / acAt(0, s.f, s.R, s.L, s.C || Infinity).I, top = niceUp(Math.max(100, nowY, ...tried.one.map((p) => p.y)) * 0.999); let x = 0; gr.textAlign = 'left';
         for (const kind of ['R', 'C', 'L']) { markAt(gr, kind, x + size * 0.4, size * 0.42, size * 0.26, DOTS[kind]); gr.fillStyle = DOTS[kind]; gr.fillText(NAMES[kind], x + size, size * 0.75); x += gr.measureText(NAMES[kind]).width + size * 1.7; }
-        gr.save(); gr.translate(0, down); const on = axes(gr, w, h - down, size, { x0: 0, x1: 210, y0: 0, y1: top, xTicks: [0, 50, 100, 150, 200], yTicks: [0, top / 2, top], xName: '진동수 (Hz)', yName: '저항 역할 (Ω)', pad: 1.2 });
-        for (const p of tried.one) { gr.globalAlpha = p.key === keyOf[p.kind] ? 1 : 0.35; markAt(gr, p.kind, on.px(p.x), on.py(p.y), size * 0.27, DOTS[p.kind]); } gr.globalAlpha = 1;
-        gr.strokeStyle = GOLD; gr.lineWidth = 1.8; gr.beginPath(); gr.arc(on.px(v.f1), on.py(nowY), size * 0.55, 0, TAU); gr.stroke(); gr.restore();
+        gr.save(); gr.translate(0, down); const on = axes(gr, w, h - down, size, { x0: 0, x1: 210, y0: 0, y1: top, xTicks: [0, 50, 100, 150, 200], yTicks: [0, top / 2, top], xName: '진동수 (Hz)', yName: '저항 역할 (Ω)', pad: 1.2, read: { y: 1 } });
+        for (const p of tried.one) { gr.globalAlpha = p.key === keyOf[p.kind] ? 1 : 0.35; markAt(gr, p.kind, on.px(p.x), on.py(p.y), size * 0.27, DOTS[p.kind]); readDot(gr, on.px(p.x), on.py(p.y), undefined, DOTS[p.kind]); } gr.globalAlpha = 1;
+        gr.strokeStyle = GOLD; gr.lineWidth = 1.8; gr.beginPath(); gr.arc(on.px(v.f1), on.py(nowY), size * 0.55, 0, TAU); gr.stroke(); readDot(gr, on.px(v.f1), on.py(nowY)); gr.restore();
       },
     };
     // at this frequency: the role against the capacitance or the inductance; what was seen at other frequencies is paler
@@ -724,26 +724,27 @@ export default {
       paint(gr, w, h, size) {
         const v = vals(), kind = v.part, s = setOne(), now = kind === 'C' ? farads(v) : v.l1, nowY = V0 / acAt(0, s.f, s.R, s.L, s.C || Infinity).I, mine = tried.one.filter((p) => p.kind === kind), top = niceUp(Math.max(kind === 'C' ? 50 : 100, nowY, ...mine.map((p) => p.y)) * 0.999);
         gr.textAlign = 'left'; gr.fillStyle = DOTS[kind]; gr.fillText(`${NAMES[kind]} · 진한 점은 ${v.f1} Hz`, 0, size * 0.75); gr.save(); gr.translate(0, size * 1.15);
-        const on = axes(gr, w, h - size * 1.15, size, { x0: 0, x1: 110, y0: 0, y1: top, xTicks: [0, 25, 50, 75, 100], yTicks: [0, top / 2, top], xName: kind === 'C' ? '전기 용량 (μF)' : '인덕턴스 (mH)', yName: '저항 역할 (Ω)', pad: 1.2 });
-        for (const p of mine) { gr.globalAlpha = p.x === v.f1 ? 1 : 0.35; markAt(gr, kind, on.px(p.size), on.py(p.y), size * 0.27, DOTS[kind]); } gr.globalAlpha = 1;
-        gr.strokeStyle = GOLD; gr.lineWidth = 1.8; gr.beginPath(); gr.arc(on.px(now), on.py(nowY), size * 0.55, 0, TAU); gr.stroke(); gr.restore();
+        const on = axes(gr, w, h - size * 1.15, size, { x0: 0, x1: 110, y0: 0, y1: top, xTicks: [0, 25, 50, 75, 100], yTicks: [0, top / 2, top], xName: kind === 'C' ? '전기 용량 (μF)' : '인덕턴스 (mH)', yName: '저항 역할 (Ω)', pad: 1.2, read: { y: 1 } });
+        for (const p of mine) { gr.globalAlpha = p.x === v.f1 ? 1 : 0.35; markAt(gr, kind, on.px(p.size), on.py(p.y), size * 0.27, DOTS[kind]); readDot(gr, on.px(p.size), on.py(p.y), undefined, DOTS[kind]); } gr.globalAlpha = 1;
+        gr.strokeStyle = GOLD; gr.lineWidth = 1.8; gr.beginPath(); gr.arc(on.px(now), on.py(nowY), size * 0.55, 0, TAU); gr.stroke(); readDot(gr, on.px(now), on.py(nowY)); gr.restore();
       },
     };
     // a quantity of the first scene against time: col, its place in the log
-    // (legend: a text, or several with their colours; pad: the room at the right; under: drawn before the curve)
-    function overTime(gr, w, h, size, { col, now, top, low, yName, legend, color, pad = 1.2, under }) {
+    // (legend: a text, or several with their colours; pad: the room at the right; under: drawn before the curve; read: as axes()'s)
+    const hertz = (f) => `${fix(f, 1).replace(/\.0$/, '')} Hz`;   // (a frequency read from a graph, as the list of values writes it: 150 Hz, 100.7 Hz)
+    function overTime(gr, w, h, size, { col, now, top, low, yName, legend, color, pad = 1.2, under, read }) {
       const t = clockT * 1e3 / SLOW, x0 = Math.max(0, t - SPAN * 0.75), x1 = x0 + SPAN, down = size * 1.15; gr.textAlign = 'left'; let at = 0; for (const [text, paint] of Array.isArray(legend) ? legend : [[legend, color]]) { gr.fillStyle = paint; gr.fillText(text, at, size * 0.75); at += gr.measureText(text).width + size * 0.8; } gr.save(); gr.translate(0, down);
-      const on = axes(gr, w, h - down, size, { x0, x1, y0: low, y1: top, xTicks: Array.from({ length: 5 }, (_, k) => Math.ceil(x0 / 10) * 10 + k * 10).filter((x) => x <= x1), yTicks: low < 0 ? [low, 0, top] : [0, top / 2, top], fy: (y) => minus(tidy(y)), xName: '시간 (ms)', yName, pad }); if (under) under(on, logs.map((run) => run.filter((p) => p[0] >= x0)), t);
+      const on = axes(gr, w, h - down, size, { x0, x1, y0: low, y1: top, xTicks: Array.from({ length: 5 }, (_, k) => Math.ceil(x0 / 10) * 10 + k * 10).filter((x) => x <= x1), yTicks: low < 0 ? [low, 0, top] : [0, top / 2, top], fy: (y) => minus(tidy(y)), xName: '시간 (ms)', yName, pad, read }); if (under) under(on, logs.map((run) => run.filter((p) => p[0] >= x0)), t);
       for (const run of logs) line(gr, run.filter((p) => p[0] >= x0).map((p) => [p[0], p[col]]), on.px, on.py, color, 2.2); dot(gr, on.px(t), on.py(now), size * 0.3, GOLD); gr.restore();
     }
     const highest = (col) => Math.max(0, ...logs.flat().filter((p) => p[0] >= clockT * 1e3 / SLOW - SPAN * 0.75).map((p) => Math.abs(p[col]))), timeKey = () => { const v = vals(); return `${clockT}|${logs.length}|${v.r3}/${v.l3}/${v.c3}/${v.f3}|${v.part}${v.f1}${v.r1}${v.l1}${farads(v)}`; };
-    ctx.pictures.flowG = { key: timeKey, paint(gr, w, h, size) { const s = stateOf(runs.one), top = niceUp(Math.max(s.I * 1e3, highest(1)) * 0.999), kind = vals().part; overTime(gr, w, h, size, { col: 1, now: s.i * 1e3, top, low: -top, yName: '전류 (mA)', legend: NAMES[kind], color: DOTS[kind] }); } };
+    ctx.pictures.flowG = { key: timeKey, paint(gr, w, h, size) { const s = stateOf(runs.one), top = niceUp(Math.max(s.I * 1e3, highest(1)) * 0.999), kind = vals().part; overTime(gr, w, h, size, { col: 1, now: s.i * 1e3, top, low: -top, yName: '전류 (mA)', legend: NAMES[kind], color: DOTS[kind], read: { y: 1 } }); } };
     // (advanced) the voltage (left) and the current (right) together
     ctx.pictures.phaseG = { key: timeKey, paint(gr, w, h, size) {
-      const s = stateOf(runs.one), kind = vals().part, color = kind === 'R' ? HOT : DOTS[kind], top = niceUp(Math.max(s.I * 1e3, highest(1)) * 0.999), k = V0 / top;
-      overTime(gr, w, h, size, { col: 3, now: s.v, top: V0, low: -V0, yName: '', legend: [['전압 (V, 왼쪽)', GREEN], ['전류 (mA, 오른쪽)', color]], color: GREEN, pad: 3.4, under(on, seen, t) {
+      const s = stateOf(runs.one), kind = vals().part, color = kind === 'R' ? HOT : DOTS[kind], top = niceUp(Math.max(s.I * 1e3, highest(1)) * 0.999), k = V0 / top, milli = writer('(mA)', -top, top, 1), amps = (y) => milli(y / k);   // (amps: a press reads the current's line in mA)
+      overTime(gr, w, h, size, { col: 3, now: s.v, top: V0, low: -V0, yName: '', read: { y: '(V)' }, legend: [['전압 (V, 왼쪽)', GREEN], ['전류 (mA, 오른쪽)', color]], color: GREEN, pad: 3.4, under(on, seen, t) {
         gr.fillStyle = color; gr.textAlign = 'left'; for (const y of [-top, 0, top]) gr.fillText(minus(tidy(y)), on.right + size * 0.3, on.py(y * k) + size * 0.3);
-        for (const run of seen) line(gr, run.map((p) => [p[0], p[1] * k]), on.px, on.py, color, 2.2); dot(gr, on.px(t), on.py(s.i * 1e3 * k), size * 0.3, GOLD);
+        for (const run of seen) line(gr, run.map((p) => [p[0], p[1] * k]), on.px, on.py, color, 2.2, null, amps); dot(gr, on.px(t), on.py(s.i * 1e3 * k), size * 0.3, GOLD, amps);
       } });
     } };
     // (advanced) what the part takes from the supply each second: above 0 taken, below 0 given back
@@ -754,10 +755,10 @@ export default {
         if (mean) { gr.strokeStyle = ALL; gr.lineWidth = 1.2; gr.setLineDash([4, 4]); gr.beginPath(); gr.moveTo(on.left, on.py(mean)); gr.lineTo(on.right, on.py(mean)); gr.stroke(); gr.setLineDash([]); }
       } });
     } };
-    ctx.pictures.flow3G = { key: timeKey, paint(gr, w, h, size) { const s = stateOf(runs.rlc), top = topRLC(Math.max(s.I * 1e3, highest(1))); overTime(gr, w, h, size, { col: 1, now: s.i * 1e3, top, low: -top, yName: '전류 (mA)', legend: '세 소자에 똑같이 흐르는 전류', color: ALL }); } };
+    ctx.pictures.flow3G = { key: timeKey, paint(gr, w, h, size) { const s = stateOf(runs.rlc), top = topRLC(Math.max(s.I * 1e3, highest(1))); overTime(gr, w, h, size, { col: 1, now: s.i * 1e3, top, low: -top, yName: '전류 (mA)', legend: '세 소자에 똑같이 흐르는 전류', color: ALL, read: { y: 1 } }); } };
     ctx.pictures.storeG = { key: timeKey, paint(gr, w, h, size) {
       const kind = vals().part, { L: l, C } = runs.one.now, I = stateOf(runs.one).I, most = kind === 'R' ? Math.max(5, heat * 1e3) : (kind === 'C' ? C * V0 * V0 / 2 : l * I * I / 2) * 1e3;
-      overTime(gr, w, h, size, { col: 2, now: energyOf(runs.one) * 1e3, top: niceUp(Math.max(most, highest(2)) * 0.999), low: 0, yName: '에너지 (mJ)', legend: { R: '저항에서 지금까지 생긴 열', C: '축전기에 저장된 전기 에너지', L: '인덕터에 저장된 자기 에너지' }[kind], color: DOTS[kind] });
+      overTime(gr, w, h, size, { col: 2, now: energyOf(runs.one) * 1e3, top: niceUp(Math.max(most, highest(2)) * 0.999), low: 0, yName: '에너지 (mJ)', legend: { R: '저항에서 지금까지 생긴 열', C: '축전기에 저장된 전기 에너지', L: '인덕터에 저장된 자기 에너지' }[kind], color: DOTS[kind], read: { y: 2 } });
     } };
     const topOf = (E0) => [0.5, 1, 2].find((q) => E0 <= q), lcKey = () => { const v = vals(); return `${clockT}|${lc.going}${lc.over}|${v.l2}/${v.c2}/${v.res2}/${v.r2}`; };
     // the time on show in the second scene (ms): 20, or 40 to see it die away slowly
@@ -781,7 +782,7 @@ export default {
       paint(gr, w, h, size) {
         const { t, x0, x1, xTicks } = windowLC(), { L: l, C, R } = lcNow(), n = 400, pts = lc.going ? Array.from({ length: n + 1 }, (_, k) => x0 + (t - x0) * k / n).map((ms) => [ms, lcAt(ms / 1e3, l, C, R)]) : [], now = lcState(), half = h / 2;
         [[(s) => s.q * 1e6, C * V0 * 1e6, '위 극판의 전하량 (μC)', DOTS.C, ''], [(s) => s.i * 1e3, V0 * Math.sqrt(C / l) * 1e3, '전류 (mA)', DOTS.L, '시간 (ms)']].forEach(([f, most, yName, color, xName], k) => {
-          gr.save(); gr.translate(0, k * half); const top = niceUp(most * 0.999), on = axes(gr, w, half, size, { x0, x1, y0: -top, y1: top, xTicks: k ? xTicks : [], yTicks: [-top, 0, top], fy: (y) => minus(tidy(y)), xName, yName, pad: 1.2 });
+          gr.save(); gr.translate(0, k * half); const top = niceUp(most * 0.999), on = axes(gr, w, half, size, { x0, x1, y0: -top, y1: top, xTicks: k ? xTicks : [], yTicks: [-top, 0, top], fy: (y) => minus(tidy(y)), xName, yName, pad: 1.2, read: { y: k ? 1 : 0 } });
           line(gr, [[t, -top], [t, top]], on.px, on.py, 'rgba(227,195,106,0.55)', 1.2, [3, 4]); line(gr, pts.map(([ms, s]) => [ms, f(s)]), on.px, on.py, color, 2.2); dot(gr, on.px(t), on.py(lc.over ? 0 : f(now)), size * 0.28, GOLD); gr.restore();
         });
       },
@@ -792,7 +793,7 @@ export default {
       paint(gr, w, h, size) {
         const wide = wideLC(), t = lc.going ? clockT / SLOW * 1e3 : 0, { L: l, C, R } = lcNow(), Rc = criticalR(l, C), top = Math.round(C * V0 * 1e6), n = 400, down = size * 1.15, curve = (R, to) => Array.from({ length: n + 1 }, (_, k) => to * k / n).map((ms) => [ms, lcAt(ms / 1e3, l, C, R).q * 1e6]);
         gr.textAlign = 'left'; gr.fillStyle = DOTS.C; gr.fillText(`지금 ${R} Ω`, 0, size * 0.75); gr.fillStyle = ALL; gr.fillText(`점선: 임계 감쇠 ${fix(Rc, 1)} Ω`, gr.measureText(`지금 ${R} Ω`).width + size * 0.8, size * 0.75); gr.save(); gr.translate(0, down);
-        const on = axes(gr, w, h - down, size, { x0: 0, x1: wide, y0: -top, y1: top, xTicks: [0, 1, 2, 3, 4].map((k) => k * wide / 4), yTicks: [-top, 0, top], fy: (y) => minus(tidy(y)), xName: '시간 (ms)', yName: '위 극판의 전하량 (μC)', pad: 1.2 });
+        const on = axes(gr, w, h - down, size, { x0: 0, x1: wide, y0: -top, y1: top, xTicks: [0, 1, 2, 3, 4].map((k) => k * wide / 4), yTicks: [-top, 0, top], fy: (y) => minus(tidy(y)), xName: '시간 (ms)', yName: '위 극판의 전하량 (μC)', pad: 1.2, read: { y: 0 } });
         line(gr, curve(Rc, wide), on.px, on.py, ALL, 1.4, [4, 4]); if (lc.going) line(gr, curve(R, Math.min(t, wide)), on.px, on.py, DOTS.C, 2.2); if (t <= wide) dot(gr, on.px(t), on.py(lc.over ? 0 : lcState().q * 1e6), size * 0.3, GOLD); gr.restore();
       },
     };
@@ -801,7 +802,7 @@ export default {
       paint(gr, w, h, size) {
         const { t, x0, x1, xTicks } = windowLC(), { L: l, C, R } = lcNow(), E0 = lcAt(0, l, C, R).E0 * 1e3, top = topOf(E0), n = 600, pts = lc.going ? Array.from({ length: n + 1 }, (_, k) => x0 + (t - x0) * k / n).map((ms) => [ms, lcAt(ms / 1e3, l, C, R)]) : [], down = size * 1.15;
         let x = 0; gr.textAlign = 'left'; for (const [text, color] of [['전기 에너지', DOTS.C], ['자기 에너지', GREEN], [R ? '열' : '전체', R ? HOT : ALL]]) { gr.fillStyle = color; gr.fillText(text, x, size * 0.75); x += gr.measureText(text).width + size * 0.6; }
-        gr.save(); gr.translate(0, down); const on = axes(gr, w, h - down, size, { x0, x1, y0: 0, y1: top, xTicks, yTicks: [0, top / 2, top], xName: '시간 (ms)', yName: '에너지 (mJ)', pad: 1.2 }), now = lcState(), curve = (f, color, wide) => { line(gr, pts.map(([ms, s]) => [ms, f(s) * 1e3]), on.px, on.py, color, wide); dot(gr, on.px(t), on.py(f(now) * 1e3), size * 0.28, color); };
+        gr.save(); gr.translate(0, down); const on = axes(gr, w, h - down, size, { x0, x1, y0: 0, y1: top, xTicks, yTicks: [0, top / 2, top], xName: '시간 (ms)', yName: '에너지 (mJ)', pad: 1.2, read: { y: 2 } }), now = lcState(), curve = (f, color, wide) => { line(gr, pts.map(([ms, s]) => [ms, f(s) * 1e3]), on.px, on.py, color, wide); dot(gr, on.px(t), on.py(f(now) * 1e3), size * 0.28, color); };
         curve((s) => (R ? s.heat : s.E0), R ? HOT : ALL, 1.6); curve((s) => s.UE, DOTS.C, 2.2); curve((s) => s.UB, GREEN, 2.2); gr.restore();
       },
     };
@@ -810,15 +811,15 @@ export default {
       paint(gr, w, h, size) {   // the points of the settings now, and paler those of the three before
         const v = vals(), key = `${v.r3}/${v.l3}/${v.c3}`, before = [...new Set(tried.rlc.map((p) => p.key).reverse())].filter((k) => k !== key).slice(0, 3), list = tried.rlc.filter((p) => p.key === key || before.includes(p.key)).sort((a, b) => (a.key === key) - (b.key === key)), s = setRLC(), nowY = acAt(0, s.f, s.R, s.L, s.C).I * 1e3, top = topRLC(Math.max(nowY, ...list.map((p) => p.y))), down = size * 1.15;
         gr.textAlign = 'left'; gr.fillStyle = ALL; gr.fillText('진한 점: 지금 소자, 흐린 점: 앞의 소자', 0, size * 0.75); gr.save(); gr.translate(0, down);
-        const on = axes(gr, w, h - down, size, { x0: 40, x1: 265, y0: 0, y1: top, xTicks: [50, 100, 150, 200, 250], yTicks: [0, top / 2, top], xName: '진동수 (Hz)', yName: '전류 최댓값 (mA)', pad: 1.2 });
-        for (const p of list) dot(gr, on.px(p.x), on.py(p.y), size * 0.25, p.key === key ? ALL : 'rgba(243,238,223,0.35)'); gr.strokeStyle = GOLD; gr.lineWidth = 1.8; gr.beginPath(); gr.arc(on.px(v.f3), on.py(nowY), size * 0.5, 0, TAU); gr.stroke(); gr.restore();
+        const on = axes(gr, w, h - down, size, { x0: 40, x1: 265, y0: 0, y1: top, xTicks: [50, 100, 150, 200, 250], yTicks: [0, top / 2, top], xName: '진동수 (Hz)', yName: '전류 최댓값 (mA)', pad: 1.2, read: { x: hertz, y: 1 } });
+        for (const p of list) dot(gr, on.px(p.x), on.py(p.y), size * 0.25, p.key === key ? ALL : 'rgba(243,238,223,0.35)'); gr.strokeStyle = GOLD; gr.lineWidth = 1.8; gr.beginPath(); gr.arc(on.px(v.f3), on.py(nowY), size * 0.5, 0, TAU); gr.stroke(); readDot(gr, on.px(v.f3), on.py(nowY)); gr.restore();
       },
     };
     // (advanced) the voltages of the three and of the supply, against time
     const PARTS3 = [['저항', 5, ALL, 'vR'], ['인덕터', 6, DOTS.L, 'vL'], ['축전기', 7, DOTS.C, 'vC']], legend3 = [...PARTS3.map(([text, , color]) => [text, color]), ['전원', GREEN]], peaks = (s) => ({ vR: s.I * runs.rlc.now.R, vL: s.I * s.xl, vC: s.I * s.xc });
     ctx.pictures.voltG = { key: timeKey, paint(gr, w, h, size) {
       const s = stateOf(runs.rlc), top = niceUp(Math.max(V0, ...Object.values(peaks(s)), ...PARTS3.map(([, col]) => highest(col))) * 0.999);
-      overTime(gr, w, h, size, { col: 3, now: s.v, top, low: -top, yName: '전압 (V)', legend: legend3, color: GREEN, under(on, seen, t) { for (const [, col, color, id] of PARTS3) { for (const run of seen) line(gr, run.map((p) => [p[0], p[col]]), on.px, on.py, color, 1.8); dot(gr, on.px(t), on.py(s[id]), size * 0.22, color); } } });
+      overTime(gr, w, h, size, { col: 3, now: s.v, top, low: -top, yName: '전압 (V)', legend: legend3, color: GREEN, read: { y: 2 }, under(on, seen, t) { for (const [, col, color, id] of PARTS3) { for (const run of seen) line(gr, run.map((p) => [p[0], p[col]]), on.px, on.py, color, 1.8); dot(gr, on.px(t), on.py(s[id]), size * 0.22, color); } } });
     } };
     // (advanced) the same as arrows turning together: as long as the greatest values, their heights the values now
     ctx.pictures.turnG = { key: timeKey, paint(gr, w, h, size) {
@@ -840,7 +841,7 @@ export default {
       paint(gr, w, h, size) {
         const v = vals(), to = setRLC(), of = (f) => { const s = acAt(0, f, to.R, to.L, to.C); return { vR: s.I * to.R, vL: s.I * s.xl, vC: s.I * s.xc }; }, pts = Array.from({ length: 441 }, (_, k) => [40 + k / 2, of(40 + k / 2)]), top = niceUp(Math.max(V0 * 1.2, ...pts.flatMap(([, p]) => Object.values(p))) * 0.999), f0 = f0Of(to.L, to.C), down = size * 1.15;
         let x = 0; gr.textAlign = 'left'; for (const [text, color] of [...legend3.slice(0, 3), ['가는 선: 공명', GOLD]]) { gr.fillStyle = color; gr.fillText(text, x, size * 0.75); x += gr.measureText(text).width + size * 0.7; } gr.save(); gr.translate(0, down);
-        const on = axes(gr, w, h - down, size, { x0: 40, x1: 265, y0: 0, y1: top, xTicks: [50, 100, 150, 200, 250], yTicks: [0, top / 2, top], xName: '진동수 (Hz)', yName: `전압 최댓값 (V), 점선: 전원 ${V0} V`, pad: 1.2 });
+        const on = axes(gr, w, h - down, size, { x0: 40, x1: 265, y0: 0, y1: top, xTicks: [50, 100, 150, 200, 250], yTicks: [0, top / 2, top], xName: '진동수 (Hz)', yName: `전압 최댓값 (V), 점선: 전원 ${V0} V`, pad: 1.2, read: { x: hertz, y: 2 } });
         line(gr, [[40, V0], [260, V0]], on.px, on.py, GREEN, 1.2, [4, 4]); if (f0 < 260) line(gr, [[f0, 0], [f0, top]], on.px, on.py, 'rgba(227,195,106,0.6)', 1);
         const here = of(to.f); for (const [, , color, id] of PARTS3) { line(gr, pts.map(([f, p]) => [f, p[id]]), on.px, on.py, color, 2); dot(gr, on.px(v.f3), on.py(here[id]), size * 0.26, color); } gr.restore();
       },
@@ -865,7 +866,7 @@ export default {
       key: () => `${vals().treble}/${vals().bass}`,
       paint(gr, w, h, size) {
         const I = ampNow(), wave = (part) => Array.from({ length: 401 }, (_, k) => { const t = k / 400 * 6e-3; return [t * 1e3, part(t)]; }), sum = (a, b) => (t) => a[0] * Math.sin(TAU * AMP.low * t) + a[1] * Math.cos(TAU * AMP.low * t) + b[0] * Math.sin(TAU * AMP.high * t) + b[1] * Math.cos(TAU * AMP.high * t), half = h / 2;
-        [[wave(sum([1, 0], [1, 0])), 2, '넣은 전압 (V)', '#e9dcc0', ''], [wave((t) => sum(I[0], I[1])(t) * 1e3), 80, '스피커의 전류 (mA)', '#8fb8f5', '시간 (ms)']].forEach(([pts, top, yName, color, xName], k) => { gr.save(); gr.translate(0, k * half); const on = axes(gr, w, half, size, { x0: 0, x1: 6, y0: -top, y1: top, xTicks: k ? [0, 2, 4, 6] : [], yTicks: [-top, 0, top], fy: (y) => minus(tidy(y)), xName, yName, pad: 1.2 }); line(gr, pts, on.px, on.py, color, 1.8); gr.restore(); });
+        [[wave(sum([1, 0], [1, 0])), 2, '넣은 전압 (V)', '#e9dcc0', ''], [wave((t) => sum(I[0], I[1])(t) * 1e3), 80, '스피커의 전류 (mA)', '#8fb8f5', '시간 (ms)']].forEach(([pts, top, yName, color, xName], k) => { gr.save(); gr.translate(0, k * half); const on = axes(gr, w, half, size, { x0: 0, x1: 6, y0: -top, y1: top, xTicks: k ? [0, 2, 4, 6] : [], yTicks: [-top, 0, top], fy: (y) => minus(tidy(y)), xName, yName, pad: 1.2, read: k ? { y: 1 } : undefined }); line(gr, pts, on.px, on.py, color, 1.8); gr.restore(); });
       },
     };
     let curveFor = '', curves = [];
@@ -874,7 +875,7 @@ export default {
       paint(gr, w, h, size) {
         const thing = thingNow(), many = (one, x) => Array.from({ length: 81 }, (_, k) => { const f = 9200 + k * 20; return [f / 1e3, one.currentAt(x, f) * 1e3]; }), key = `${gate.x}|${vals().thing}|${thing.ready}`; if (key !== curveFor) { curveFor = key; curves = [many(bareI, 0), thing.ready ? many(thing, gate.x / 100) : []]; }
         const down = size * 1.15; let x = 0; gr.textAlign = 'left'; for (const [text, color] of [['아무것도 없을 때', '#b9b2a2'], ['지금', '#8fb8f5'], ['전원 10 kHz', GOLD]]) { gr.fillStyle = color; gr.fillText(text, x, size * 0.75); x += gr.measureText(text).width + size * 0.6; }
-        gr.save(); gr.translate(0, down); const on = axes(gr, w, h - down, size, { x0: 9.2, x1: 10.8, y0: 0, y1: 160, xTicks: [9.5, 10, 10.5], yTicks: [0, 80, 160], xName: '진동수 (kHz)', yName: '전류 최댓값 (mA)', pad: 1.2 });
+        gr.save(); gr.translate(0, down); const on = axes(gr, w, h - down, size, { x0: 9.2, x1: 10.8, y0: 0, y1: 160, xTicks: [9.5, 10, 10.5], yTicks: [0, 80, 160], xName: '진동수 (kHz)', yName: '전류 최댓값 (mA)', pad: 1.2, read: { y: 1 } });
         line(gr, [[10, 0], [10, 160]], on.px, on.py, GOLD, 1.2, [4, 4]); line(gr, curves[0], on.px, on.py, '#b9b2a2', 1.6, [5, 4]); line(gr, curves[1], on.px, on.py, '#8fb8f5', 2.2); if (thing.ready) dot(gr, on.px(10), on.py(thing.currentAt(gate.x / 100) * 1e3), size * 0.3, GOLD); gr.restore();
       },
     };

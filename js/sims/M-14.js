@@ -17,7 +17,7 @@
 // Lengths are life-size (one unit of the scene is 10 cm); time runs 1,000 times slower, so the speed of sound, 340 m/s,
 // is 0.34 m/s on the screen, and the clock counts real milliseconds (one second of the screen).
 
-import { createStage, GOLD, INK, TAU, fix, comma, axes, line, dot } from '../frame/stage.js';
+import { createStage, GOLD, INK, TAU, fix, comma, axes, line, dot, readDot } from '../frame/stage.js';
 
 const U = 10;
 const SLOW = 1000;                 // shown 1,000 times slower
@@ -740,7 +740,7 @@ export default {
       paint(gr, w, h, size) {
         const v = vals();
         const a = axes(gr, w, h, size, { x0: -0.6, x1: 0.6, y0: 0, y1: 2.5, xTicks: [-0.5, 0, 0.5], yTicks: [0, 0.5, 1, 1.5, 2, 2.5], fx: (x) => fix(x, 1), fy: (y) => fix(y, 1),
-          xName: '속도 ÷ 소리의 속력 (다가가는 쪽 +)', yName: '진동수 ÷ 음원의 진동수' });
+          xName: '속도 ÷ 소리의 속력 (다가가는 쪽 +)', yName: '진동수 ÷ 음원의 진동수', read: { x: (u) => fix(u, 2) } });
         const src = [], obs = [];
         for (let i = 0; i <= 120; i++) { const u = -0.6 + 1.2 * i / 120; src.push([u, 1 / (1 - u)]); obs.push([u, 1 + u]); }
         gr.save(); gr.beginPath(); gr.rect(a.left, a.top, a.right - a.left, a.bottom - a.top); gr.clip();
@@ -752,7 +752,7 @@ export default {
         }
         if ((v.svs !== 0) !== (v.vo !== 0)) {
           const u = v.svs || v.vo, y = v.svs ? 1 / (1 - u) : 1 + u;
-          gr.strokeStyle = INK; gr.lineWidth = 1.5; gr.beginPath(); gr.arc(a.px(u), a.py(y), size * 0.55, 0, TAU); gr.stroke();
+          gr.strokeStyle = INK; gr.lineWidth = 1.5; gr.beginPath(); gr.arc(a.px(u), a.py(y), size * 0.55, 0, TAU); gr.stroke(); readDot(gr, a.px(u), a.py(y), undefined, INK);
         }
         gr.restore();
         // (the names written with their subscripts: pieces [text, lowered?], the lowered ones smaller)
