@@ -51,6 +51,7 @@ const signed = (cm) => (Math.abs(cm) < 0.05 ? '0.0' : `${cm > 0 ? '+' : '−'}${
 const onWave = (values) => values.scene === 'wave', onSlit = (values) => values.scene === 'slit', onFilm = (values) => values.scene === 'film';   // which arrangement an item of a menu belongs to
 const once = (values) => onWave(values) && values.how === 'once', steady = (values) => onWave(values) && values.how === 'steady';
 const twoHands = (values) => once(values) || (steady(values) && values.both);   // B shakes as well
+let answered = false;   // the prediction has been answered by a run: the right answer is marked from then on
 
 export default {
   // what is taken for granted, written on screen by the frame
@@ -119,6 +120,9 @@ export default {
       { id: 'numbers', label: '값', kind: 'toggle' },
     ],
     inquiry: [
+      { id: 'guess', label: '예측: 두 파동이 만난 뒤에는', kind: 'choice', value: '', when: once,
+        options: [{ id: 'bounce', label: '서로 튕겨 되돌아간다' }, { id: 'gone', label: '서로 지워져 사라진다' },
+          { id: 'pass', get label() { return answered ? '원래 모양대로 지나간다 (결과)' : '원래 모양대로 지나간다'; } }] },
       { id: 'table', label: '기록 표', kind: 'table', wide: true, rows: 8, when: once, text: '두 파동이 지나갈 때마다 한 줄씩 적힙니다. 변위는 관찰하는 점에서 잰 값입니다.',
         columns: [{ label: 'A의<br>진폭', unit: 'cm' }, { label: 'B의<br>진폭', unit: 'cm' }, { label: '흔드는<br>방향' }, { label: '관찰하는<br>점', unit: 'm' }, { label: '합성파의<br>가장 큰 변위', unit: 'cm', result: true }] },
       { id: 'table2', label: '기록 표', kind: 'table', wide: true, rows: 8, when: steady, text: '멈출 때마다 한 줄씩 적힙니다.',
@@ -128,6 +132,18 @@ export default {
         columns: [{ label: '빛의 색' }, { label: '파장', unit: 'nm' }, { label: '막의<br>굴절률' }, { label: '막의<br>두께', unit: 'nm' }, { label: '반사율', unit: '%', result: true }] },
       { id: 'table3', label: '기록 표', kind: 'table', wide: true, rows: 8, when: onSlit, text: '값을 바꿀 때마다 한 줄씩 적힙니다.',
         columns: [{ label: '빛의 색' }, { label: '파장', unit: 'nm' }, { label: '슬릿 사이의<br>간격', unit: 'mm' }, { label: '스크린까지의<br>거리', unit: 'm', advanced: true }, { label: '무늬 간격', unit: 'mm', result: true }] },
+      { id: 'pulseThink', label: '생각해 볼 것', kind: 'note', when: once,
+        text: '① "느리게"를 켜고 두 진폭을 같게 둔 채 "흔드는 방향"을 "반대 방향"으로 해서 재생하면 두 파동이 완전히 겹치는 순간 용수철은 어떤 모양인가요?<br>② "B의 진폭"을 10 cm로 줄이고 "흔드는 방향"을 바꿔 가며 재생하면 기록 표의 합성파의 가장 큰 변위는 두 진폭과 어떤 관계인가요?<br>③ 두 진폭을 다르게 둔 채 재생하면 만난 뒤 B 쪽으로 나아가는 파동의 진폭은 A와 B 가운데 어느 쪽의 진폭과 같은가요?' },
+      { id: 'steadyThink', label: '생각해 볼 것', kind: 'note', when: steady,
+        text: '① "파장과 진폭"을 켜고 "진동수"를 1 Hz와 2 Hz로 바꿔 재생하면 파장은 어떻게 달라지나요?<br>② "진동수"를 바꿔 가며 재생했다 멈추면 기록 표의 파장과 속력 가운데 달라지지 않는 것은 어느 것인가요?' },
+      { id: 'steadyThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: steady,
+        text: '① "B도 계속 흔들기"를 켜고 두 진폭을 20 cm로 같게 해서 재생하면 시간이 지나도 거의 움직이지 않는 점이 용수철에 생기나요?<br>② "진동수"를 1 Hz로 두고 4초쯤 재생했다 멈춘 뒤 "관찰하는 점 (A에서의 거리)"을 옮겨 가면 기록 표에서 진폭이 가장 큰 곳과 0인 곳은 얼마나 떨어져 있나요?' },
+      { id: 'slitThink', label: '생각해 볼 것', kind: 'note', when: onSlit,
+        text: '① "빛의 색"을 녹색에서 적색으로 바꾸면 스크린의 무늬 간격은 어떻게 달라지나요?<br>② "두 빛의 파동(모형)"을 켜고 P를 어두운 무늬의 가운데로 옮기면 P에서 만나는 두 파동의 마루와 골은 어떻게 겹치나요?<br>③ "슬릿 사이의 간격"을 0.10 mm에서 0.30 mm까지 넓히면 "무늬 간격–슬릿 간격" 그래프의 점들은 어떻게 놓이나요?' },
+      { id: 'slitThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: onSlit,
+        text: '① "스크린까지의 거리"를 0.5 m에서 1.5 m로 늘리면 기록 표의 무늬 간격은 몇 배가 되나요?<br>② "빛의 색"을 "파장 정하기"로 하고 "파장"을 400 nm와 600 nm로 바꾸면 기록 표의 무늬 간격을 파장으로 나눈 값은 달라지나요?' },
+      { id: 'filmThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: onFilm,
+        text: '① "막의 두께"를 0 nm에서 300 nm까지 늘리면 "반사율–막의 두께" 그래프에서 반사율이 가장 작아지는 두께는 한 곳뿐인가요?<br>② 녹색에서 반사율이 가장 작은 두께로 맞춘 뒤 "빛의 색"을 적색으로 바꾸면 반사율은 그대로인가요?' },
     ],
   },
 
@@ -189,7 +205,7 @@ export default {
     // ---------- physics ----------
     // run.t: the time since the grips began to shake; run.state: 'ready' (nothing sent yet), 'running', 'done' (the pulses have left the spring).
     // sideA: the way A swings first (+1: towards the back); B swings the same way or the other, as set.
-    const run = { t: 0, state: 'ready', wrote: null };   // (wrote: the line of the table this steady wave has got)
+    const run = { t: 0, state: 'ready', wrote: null, guessed: false };   // (wrote: the line of the table this steady wave has got; guessed: a prediction was chosen before two pulses set out)
     let sideA = 1, marksKept = true, quiet = false;
     const isSteady = () => ctx.values.how === 'steady', shakeTime = () => (ctx.advanced ? ctx.values.shake : 0.6);
     const sideB = () => sideA * (ctx.values.dir === 'same' ? 1 : -1);
@@ -244,10 +260,13 @@ export default {
       for (const id of ['ya', 'yb', 'y']) ctx.traces[id].clear();
       moved = true;
     }
+    function settle() { if (run.guessed && ctx.values.guess && !answered) { answered = true; ctx.set('guess', ctx.values.guess); } }   // the two pulses met and went on
     function advance(t, dt) {
       if (run.state === 'done') { stopSoon = true; ctx.seek(run.t); return; }   // the pulses have left: there is nothing more to come
+      // (a prediction counts for two pulses that can be told apart afterwards: of different sizes, or swung opposite ways)
+      if (run.t === 0) run.guessed = Boolean(ctx.values.guess) && amp(0) > 0 && amp(1) > 0 && (amp(0) !== amp(1) || ctx.values.dir === 'opposite');
       run.state = 'running'; run.t += dt;
-      if (!isSteady() && run.t >= endTime()) { run.t = endTime(); sample(run.t); run.state = 'done'; stopSoon = true; ctx.seek(run.t); noteOnce(); return; }
+      if (!isSteady() && run.t >= endTime()) { run.t = endTime(); sample(run.t); run.state = 'done'; stopSoon = true; ctx.seek(run.t); noteOnce(); settle(); return; }
       sample(run.t);
     }
 
@@ -881,7 +900,7 @@ export default {
     let wasAdvanced = ctx.advanced;
     ctx.on('mode', () => { moved = true; if (ctx.advanced === wasAdvanced) return; wasAdvanced = ctx.advanced; scene().mode(); });
 
-    slitScene.leave(); filmScene.leave();
+    slitScene.leave(); filmScene.leave(); answered = false;
     return {
       film: () => ({ t: run3.t, back: backNow(ctx.values.thick), quarter: quarter(), back0: back(light().nm, 0), at: (nm, thick, n) => back(nm, thick, n) }),
       slit: () => ({ t: run2.t, far: far(), nm: light().nm, shine: shine(pointAt()), point: pointAt(), waves: lag(pointAt()) / lambda(), fringe: fringe(), here: glare(pointAt()), glare, screen: screen.position.x }),

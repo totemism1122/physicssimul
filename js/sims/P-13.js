@@ -3,6 +3,7 @@
 // Item kinds: slider, choice, graph, table, note open a panel; toggle and action act at once.
 // advanced: true shows the item only in the advanced mode.
 const signed = (value) => { const s = value.toFixed(1); return (s === '-0.0' ? '0.0' : s).replace('-', '−'); };
+let answered = false;   // the prediction has been answered by a demonstration: the right answer is marked from then on
 
 export default {
   fixedViews: ['left', 'right', 'front', 'top'],
@@ -34,10 +35,17 @@ export default {
       { id: 'fluxValue', label: '자기선속 값', kind: 'toggle', advanced: true },
     ],
     inquiry: [
+      { id: 'guess', label: '예측: 자석을 뺄 때 바늘은', kind: 'choice', value: '', when: (v) => !v.fall && !v.lying,
+        options: [{ id: 'same', label: '넣을 때와 같은 쪽으로 간다' }, { id: 'opposite', get label() { return answered ? '넣을 때와 반대쪽으로 간다 (결과)' : '넣을 때와 반대쪽으로 간다'; } },
+          { id: 'none', label: '움직이지 않는다' }] },
       { id: 'compare', label: '세기 비교 기록 표', kind: 'table', text: '재생 단추로 자석을 한 번 넣었다 뺄 때마다, 바늘이 가장 많이 움직인 눈금이 한 줄씩 적힙니다.',
         columns: [{ label: '속력', unit: 'm/s' }, { label: '자석의', unit: '세기' }, { label: '감은 수', unit: '회' }, { label: '바늘', unit: '칸', result: true }] },
       { id: 'fall', label: '자유 낙하', kind: 'toggle' },
       { id: 'lying', label: '눕힌 자석', kind: 'toggle', advanced: true },
+      { id: 'think', label: '생각해 볼 것', kind: 'note', when: (v) => !v.fall && !v.lying,
+        text: '① 자석을 손으로 옮겨 코일 속에 넣은 채 멈추면 바늘은 어디를 가리키나요?<br>② "유도 전류의 자기장"을 켜고 재생하면 화살표의 방향은 자석의 N극이 코일에 다가올 때와 멀어질 때 각각 위쪽인가요, 아래쪽인가요?<br>③ "자동 시연 속력"을 0.1, 0.2, 0.3 m/s로 바꿔 가며 재생하면 세기 비교 기록 표의 바늘 눈금은 어떻게 달라지나요?' },
+      { id: 'thinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: (v) => !v.fall,
+        text: '① 재생하고 "자기선속–시간" 그래프를 보면 유도 전류가 가장 클 때는 자기선속이 가장 클 때인가요, 가장 빠르게 변할 때인가요?<br>② "눕힌 자석"을 켜고 재생하면 "자기선속–시간" 그래프는 자석을 세워 넣을 때와 어떻게 다른가요?' },
     ],
   },
 
@@ -236,7 +244,7 @@ export default {
     let lastFlux = null, unitFlux = 0, rate = 0, current = 0, deflection = 0;
     let recorded = 0, quiet = 9, held = true, cycleClean = true, peak = 0;   // held: the graphs are standing still
     const LYING = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), Math.PI / 2), FLIPPED = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), Math.PI);
-    const demo = { y: 0, dir: -1, wait: 0, time: 0 };
+    const demo = { y: 0, dir: -1, wait: 0, time: 0, guessed: false };   // (guessed: a prediction was chosen before this time in and out began)
     const G = 98;   // 9.8 m/s^2, in units of 10 cm
     // where the automatic demonstration takes the middle of the magnet: [top, bottom]
     const path = () => (ctx.values.fall ? [lift + 0.78 + 2.4, 1.2] : ctx.values.lying ? [3.6, COIL.h + 0.67] : [3.6, 1.2]);
@@ -328,10 +336,13 @@ export default {
       const [top] = path(), south = new T.Vector3(0, 1, 0).applyQuaternion(magnet.quaternion);
       jump(COIL_X, top, ctx.values.lying ? LYING : south.y < -0.5 ? FLIPPED : upright);
       demo.y = top; demo.dir = -1; demo.wait = 0; demo.time = 0; onPath = true; cycleClean = true; peak = 0;
+      demo.guessed = Boolean(ctx.values.guess);
     }
     function endCycle() {   // one line in the comparison table for each time in and out
       const v = ctx.values, clean = cycleClean, most = peak;
       cycleClean = true; peak = 0;
+      if (demo.guessed && v.guess && !v.lying && most > 0.02 && !answered) { answered = true; ctx.set('guess', v.guess); }   // the needle went one way, then the other (far enough to be seen: a fifth of a division)
+      demo.guessed = Boolean(v.guess);   // (the next time in and out begins here)
       if (!clean || v.lying) return;   // (a magnet that is let fall does not come here)
       const row = [v.autoSpeed.toFixed(1), String(v.strength), String(v.turns), most > 1 ? '끝까지' : (most * 10).toFixed(1)];
       const rows = ctx.tables.compare.rows, last = rows[rows.length - 1];
@@ -385,6 +396,7 @@ export default {
     // ---------- every frame: needle, marks and readings follow the induced current ----------
     const forceArrow = kit.arrow(INK.force, 0.06); forceArrow.visible = false; world.add(forceArrow);
     const pull = new T.Vector3();
+    answered = false;
     arrange(); drawField(); toStart();
     return {
       magnet, fluxFor, state: () => ({ current, deflection, flux: ctx.values.strength * unitFlux * FLUX, playing, frozen, onPath, y: magnet.position.y }),

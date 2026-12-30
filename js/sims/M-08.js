@@ -98,6 +98,9 @@ const isMix = (v) => v.scene === 'heat' && v.view1 === 'mix';
 const isPhase = (v) => v.scene === 'heat' && v.view1 === 'phase';
 const isGas = (v) => v.scene === 'gas';
 const HOLDS = { T: '온도 일정', V: '부피 일정', P: '압력 일정' };
+// The prediction (the change of state). answered: its answer is marked (결과), once the ice, heated from the start after a
+// guess, has all melted.
+let answered = false;
 
 export default {
   premise: (v) => {
@@ -155,6 +158,8 @@ export default {
       { id: 'numbers', label: '값', kind: 'toggle', value: true },
     ],
     inquiry: [
+      { id: 'guess', label: '예측: 얼음이 녹는 동안 온도는', kind: 'choice', value: '', when: isPhase,
+        options: [{ id: 'up', label: '올라간다' }, { id: 'same', get label() { return answered ? '그대로이다 (결과)' : '그대로이다'; } }, { id: 'down', label: '내려간다' }] },
       { id: 'specLog', label: '기록 표', kind: 'table', rows: 8, wide: true, when: isSpec,
         text: '가열기를 꺼내거나 60초 가열이 끝나면 용기마다 한 줄씩 적힙니다. 가한 열과 온도 변화는 처음(20 ℃)부터 잰 값입니다. 나눗셈은 반올림하기 전의 값으로 합니다.',
         columns: [{ label: '용기' }, { label: '물질' }, { label: '질량 m', unit: 'g' }, { label: '가한 열 Q', unit: 'J' }, { label: '온도 변화 ΔT', unit: '℃', result: true },
@@ -170,6 +175,16 @@ export default {
         text: '피스톤을 놓거나 물의 온도가 정한 온도에 다다라 값이 멈추면 한 줄씩 적힙니다. 압력은 압력 센서로, 온도는 온도계로, 부피는 실린더의 눈금으로 잰 값입니다.',
         columns: [{ label: '일정한 양' }, { label: 'N', unit: '× 10²² 개' }, { label: '부피 V', unit: 'L' }, { label: '압력 P', unit: 'kPa' }, { label: '온도 T', unit: 'K' },
           { label: 'PV ÷ T', unit: 'J/K', result: true }, { label: 'PV ÷ (NT)', unit: '× 10⁻²³ J/K', result: true }] },
+      { id: 'specThink', label: '생각해 볼 것', kind: 'note', when: isSpec,
+        text: '① "A·B를 60초 동안 가열 (실제 시간)"을 누르면 기록 표에서 물 100 g과 물 200 g 가운데 온도 변화 ΔT가 더 큰 것은 어느 것인가요?<br>② 그 두 줄에서 "열용량 Q ÷ ΔT"와 "Q ÷ (mΔT)" 가운데 값이 서로 같은 것은 어느 것인가요?<br>③ "용기 B의 물질"을 철로 바꿔 다시 60초 동안 가열하면 기록 표에서 철 200 g의 온도 변화 ΔT는 물 200 g과 비교해 어떤가요?' },
+      { id: 'phaseThink', label: '생각해 볼 것', kind: 'note', when: isPhase,
+        text: '① 얼음이 모두 수증기가 될 때까지 재생하면 "온도–받은 열" 그래프의 선은 얼음이 녹는 동안과 물이 끓는 동안에 각각 어떤 모양인가요?<br>② 기록 표에서 녹는 구간과 끓는 구간의 "출입한 열 ÷ 질량"은 어느 쪽이 더 큰가요?<br>③ "얼음의 질량"을 200 g으로 바꿔 다시 끝까지 재생하면 기록 표에서 "출입한 열"과 "출입한 열 ÷ 질량" 가운데 달라지지 않는 것은 어느 것인가요?' },
+      { id: 'mixThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: isMix,
+        text: '① "물체 A·B를 함께 넣기"를 누르면 기록 표에서 물체의 열과 물의 열은 크기와 부호가 서로 어떤가요?<br>② 질량이 같은 알루미늄과 구리 가운데 기록 표의 "열평형 온도"가 더 높은 것은 어느 것인가요?' },
+      { id: 'gasThink', label: '생각해 볼 것', kind: 'note', when: isGas,
+        text: '① "일정하게 둘 양"을 "온도 일정"으로 두고 "기체의 부피 V"를 1.5 L, 1.0 L로 줄여 가면 기록 표에서 압력 P는 어떻게 달라지나요?<br>② "부피 일정"으로 바꾸고 "물 재킷의 온도"를 100 ℃까지 올리면 "압력–절대 온도" 그래프에서 압력은 절대 온도에 따라 어떻게 달라지나요?<br>③ 기록 표에서 "PV ÷ T"는 부피, 압력, 온도가 달라져도 서로 어떤가요?' },
+      { id: 'gasThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: isGas,
+        text: '① "기체의 종류"를 "헬륨 (He)"으로 바꾸면 "분자의 속력 분포" 그래프에 적힌 "가장 많은 속력"은 질소일 때보다 큰가요, 작은가요?<br>② "값"을 켜고 보면 그때 압력 P는 질소일 때와 서로 어떤가요?' },
     ],
   },
 
@@ -181,6 +196,7 @@ export default {
 
   create({ T, kit, world, view, ctx }) {
     const { mat, add, box, cyl } = kit;
+    answered = false;
     if (world.userData.things) world.userData.things.visible = false;   // (the whole bench is needed)
     const tall = () => window.matchMedia('(max-aspect-ratio: 4/5)').matches;
     const squat = () => window.matchMedia('(max-height: 500px) and (min-aspect-ratio: 4/5)').matches;
@@ -519,7 +535,7 @@ export default {
       const list = labelOf(true, 0); list.keep = true;
       const heaterName = labelOf(false, 0.2);
 
-      let E = 0, on = false, y = PARK, trace = [[0, -10, 1]], lowest = 0, highest = 0, seg = { from: 0, dir: 1 };
+      let E = 0, on = false, y = PARK, trace = [[0, -10, 1]], lowest = 0, highest = 0, seg = { from: 0, dir: 1 }, guessed = false;   // (guessed: a guess had been made when the heating began)
       const massKg = () => (Number(ctx.values.ice) || 100) / 1000, t0 = () => Number(ctx.values.ice0) || 0, power = () => Number(ctx.values.power) || 500;
       const cooling = () => ctx.values.dev === 'cool';
       // the ends of the four parts: the ice warmed, melted, the water warmed, boiled away
@@ -556,6 +572,7 @@ export default {
       function advance(dt) {
         const dir = cooling() ? -1 : 1;
         if (!on || !canRun()) { ctx.setPlaying(false); moved = true; return; }
+        if (dir > 0 && E === 0) guessed = Boolean(ctx.values.guess);
         if (seg.dir !== dir) seg = { from: atStop(E) ? E : null, dir };   // (turned back inside a part: that part is not a whole one)
         const b = ends(), before = E, lo = coldest();
         E = dir > 0 ? Math.min(b[3], E + power() * dt * PHASE_PACE.now) : Math.max(lo, E - power() * dt * PHASE_PACE.now);
@@ -563,6 +580,7 @@ export default {
         const passed = stops().filter((x) => (dir > 0 ? x > before + 1e-9 && x <= E + 1e-9 : x < before - 1e-9 && x >= E - 1e-9));
         if (dir < 0) passed.reverse();
         for (const x of passed) { if (seg.from !== null) row(seg.from, x); seg.from = x; }
+        if (dir > 0 && guessed && passed.some((x) => Math.abs(x - b[1]) < 1e-6) && ctx.values.guess && !answered) { answered = true; ctx.set('guess', ctx.values.guess); }   // (the answer of the prediction: its option is written anew)
         lowest = Math.min(lowest, E); highest = Math.max(highest, E);
         const st = stateAt(E), last = trace[trace.length - 1];
         if (Math.abs(E - last[0]) > b[3] / 400 || st.part !== stateAt(last[0]).part || last[2] !== dir || E >= b[3] || E <= lo) trace.push([E, st.T, dir]);

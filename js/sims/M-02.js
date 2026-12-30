@@ -30,6 +30,9 @@ const sub = (a, b) => `${it(a)}<sub>${b}</sub>`;
 const byRun = (q, lineName = true) => [2, 1, 0].map((k) => ({ trace: `${q}${k}`, color: [GOLD, GREY, DIM][k], name: lineName ? ['이번', '앞', '그 앞'][k] : undefined }));
 const metres = (v) => `${fix(v, 3)} m`, speeds = (v) => `${fix(v, 2)} m/s`, joules = (v) => `${fix(v, 3)} ${ENERGY.unit}`;
 const onLevel = (v) => v.scene === 'level', onAngled = (v) => v.scene === 'angled';
+// The prediction (thrown level). answered: its answer is marked (결과), once the two balls, let go after a guess, have
+// reached the sand.
+let answered = false;
 // (advanced, thrown at an angle) what is thrown: the basic steel ball with no air resistance, or one of four bodies with it.
 // m (kg); r (units): the radius that meets the wire and the sand; cd: the drag coefficient (air resistance ½ ρ C_d A v², ρ = 1.2 kg/m³)
 const BODIES = {
@@ -107,6 +110,8 @@ export default {
       { id: 'numbers', label: '값', kind: 'toggle' },
     ],
     inquiry: [
+      { id: 'guess', label: '예측: 모래에 먼저 닿는 공은', kind: 'choice', value: '', when: onLevel,
+        options: [{ id: 'red', label: '가만히 놓은 빨간 공' }, { id: 'yellow', label: '수평으로 던진 노란 공' }, { id: 'both', get label() { return answered ? '함께 닿는다 (결과)' : '함께 닿는다'; } }] },
       { id: 'table', label: '기록 표', kind: 'table', rows: 8, wide: true, when: onLevel, text: '공이 모래에 닿을 때마다 한 줄씩 적힙니다.',
         columns: [{ label: '높이', unit: 'm' }, { label: '처음<br>속력', unit: 'm/s' }, { label: '노란 공이<br>닿은 시간', unit: 's', result: true }, { label: '빨간 공이<br>닿은 시간', unit: 's', result: true },
           { label: '수평<br>도달 거리', unit: 'm', result: true }, { label: '닿을 때의<br>속력', unit: 'm/s', result: true }] },
@@ -117,6 +122,12 @@ export default {
         columns: [{ label: '시간', unit: 's', result: true }, { label: '수평<br>위치', unit: 'm', result: true }, { label: '연직<br>위치', unit: 'm', result: true }, { label: '수평<br>속도', unit: 'm/s', result: true }, { label: '연직<br>속도', unit: 'm/s', result: true },
           { label: '운동<br>에너지', unit: 'J', result: true }, { label: '위치<br>에너지', unit: 'J', result: true }, { label: '역학적<br>에너지', unit: 'J', result: true }] },
       { id: 'sweep', label: '15°부터 75°까지 쏘기', kind: 'action', when: onAngled },
+      { id: 'levelThink', label: '생각해 볼 것', kind: 'note', when: onLevel,
+        text: '① "같은 시간 간격의 위치"를 켜고 재생하면 같은 순간에 찍힌 빨간 공과 노란 공의 높이는 서로 어떤가요?<br>② "처음 속력"을 1.0, 2.0, 3.0 m/s로 바꿔 가며 재생하면 기록 표에서 닿은 시간과 수평 도달 거리 가운데 달라지는 것은 어느 것인가요?<br>③ "속도–시간" 그래프에서 노란 공의 수평 속도와 연직 속도는 시간에 따라 각각 어떻게 변하나요?' },
+      { id: 'angledThink', label: '생각해 볼 것', kind: 'note', when: onAngled,
+        text: '① "15°부터 75°까지 쏘기"를 누르면 "도달 거리–각도" 그래프에서 수평 도달 거리가 가장 큰 각도는 몇 도인가요?<br>② 기록 표에서 30°와 60°, 15°와 75°로 쏜 공의 수평 도달 거리는 서로 어떤가요?<br>③ 공을 쏜 뒤 "0.1초 간격 기록 표"에서 운동 에너지와 위치 에너지가 변하는 동안 역학적 에너지는 어떻게 되나요?' },
+      { id: 'angledThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: onAngled,
+        text: '① "던지는 물체"를 "셔틀콕"으로 바꿔 쏘면 "에너지–시간" 그래프에서 합의 선은 공기 저항이 없을 때처럼 수평인가요?<br>② "쇠공 (공기 저항 무시)"와 "탁구공"을 같은 속력과 각도로 쏘면 기록 표의 수평 도달 거리는 어느 쪽이 더 짧은가요?' },
     ],
   },
 
@@ -147,6 +158,7 @@ export default {
     if (world.userData.things) world.userData.things.visible = false;   // (the whole bench is needed)
     const tipSpot = new T.Vector3(), tip = view.label(tipSpot);
     let moved = true, grab = null, stopSoon = false, framed = false;
+    answered = false;
     function say(text, at) { tip.write(text); tipSpot.copy(at); tip.show(true); moved = true; }
     const S1 = new T.Group(); world.add(S1);   // (everything of the level throw)
     const speed = () => Math.round(ctx.values.speed * 10) / 10, height = () => Math.round(ctx.values.height * 100) / 100;
@@ -275,7 +287,7 @@ export default {
     }
     function fire(play = true) {
       if (run.state !== 'ready') toReady();
-      Object.assign(run, { state: 'run', t: 0, v0: speed(), h: height(), land: landTime(height()), marks: 0, next: 0, ended: false });
+      Object.assign(run, { state: 'run', t: 0, v0: speed(), h: height(), land: landTime(height()), marks: 0, next: 0, ended: false, guessed: Boolean(ctx.values.guess) });   // (guessed: a guess had been made when the balls were let go)
       ctx.seek(0);
       runs.unshift({ t: [], x: [], y: [], vx: [], vy: [] }); runs = runs.slice(0, 3);
       paths.unshift([]); paths = paths.slice(0, TRAILS);
@@ -317,7 +329,10 @@ export default {
       if (run.state !== 'run') { ctx.seek(run.t); return; }
       run.t = Math.min(run.t + dt, run.land);
       sample(); mark();
-      if (run.t >= run.land - 1e-12) { run.state = 'done'; record(); stopSoon = true; }
+      if (run.t >= run.land - 1e-12) {
+        run.state = 'done'; record(); stopSoon = true;
+        if (run.guessed && ctx.values.guess && !answered) { answered = true; ctx.set('guess', ctx.values.guess); }   // (the answer of the prediction: its option is written anew)
+      }
       ctx.seek(run.t);   // (the clock above shows the time of the shot, also after one step at a time)
       moved = true;
     }

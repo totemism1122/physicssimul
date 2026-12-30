@@ -93,6 +93,12 @@ export default {
     inquiry: [
       { id: 'table', label: '기록 표', kind: 'table', wide: true, rows: 10, when: onOrbit, text: '전자가 전이할 때마다 한 줄씩 적힙니다.',
         columns: [{ label: '원자', advanced: true }, { label: '전이' }, { label: '빛' }, { label: '광자의<br>에너지', unit: 'eV', result: true }, { label: '파장', unit: 'nm', result: true }, { label: '영역', result: true }, { label: '계열', result: true }] },
+      { id: 'orbitThink', label: '생각해 볼 것', kind: 'note', when: (v) => onOrbit(v) && v.z === '1',   // (written for hydrogen, as the next one is)
+        text: '① 전자를 n = 1에서 n = 3으로 옮겼다가 다시 n = 1로 옮기면 기록 표에서 흡수한 빛과 방출한 빛의 광자의 에너지는 같은가요?<br>② 전자를 n = 3, 4, 5, 6에서 차례로 n = 2로 옮기면 출발한 궤도의 n이 클수록 기록 표의 파장은 어떻게 달라지나요?<br>③ 전자를 여러 궤도로 옮겨 본 뒤 "전이에서 방출된 빛"의 선은 "관찰한 수소 선스펙트럼"의 선과 같은 자리에 놓이나요?' },
+      { id: 'orbitThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: (v) => onOrbit(v) && v.z === '1',
+        text: '① "빛 비추기"를 켜고 전자를 n = 1에 둔 채 "광자의 에너지"를 10.00 eV와 10.20 eV로 바꿔 "광자 쏘기"를 누르면 빛이 흡수되는 것은 어느 쪽인가요?<br>② 전자를 다시 n = 1에 두고 "광자의 에너지"를 15.00 eV로 해서 쏘면 자유 전자의 운동 에너지는 광자의 에너지보다 얼마나 작은가요?' },
+      { id: 'cloudThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: onCloud,
+        text: '① "보어 궤도의 반지름"을 켜고 재생하면 전자가 발견된 점들은 금색 고리 위에만 놓이나요, 그 안쪽과 바깥쪽에도 퍼져 있나요?<br>② "값"을 켜고 "오비탈"을 1s와 2s로 바꾸면 가장 많이 발견되는 거리가 보어 궤도의 반지름과 같은 것은 어느 쪽인가요?' },
     ],
   },
 

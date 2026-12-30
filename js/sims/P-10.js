@@ -37,6 +37,7 @@ const KAPPA = { teflon: 2.1, paper: 3.5, glass: 4.7 }, STUFF = { teflon: '테플
 const onCircuit = (values) => values.scene === 'circuit', onGap = (values) => values.scene === 'gap', onUse = (values) => values.scene === 'use';   // which arrangement an item of a menu belongs to
 const onKey = (values) => onUse(values) && values.device === 'key', onMic = (values) => onUse(values) && values.device === 'mic';
 const one = (value) => value.toFixed(1);
+let answered = false;   // the prediction's answer is shown once a charged capacitor, joined to the diode after a guess, has emptied
 const SQ = 'cm<sup>2</sup>';
 
 export default {
@@ -107,6 +108,9 @@ export default {
       { id: 'numbers', label: '값', kind: 'toggle' },
     ],
     inquiry: [
+      { id: 'guess', label: '예측: 충전 뒤 연결한 LED는', kind: 'choice', value: '', when: onCircuit,
+        options: [{ id: 'dark', label: '켜지지 않는다' }, { id: 'flash', get label() { return answered ? '잠깐 켜졌다 꺼진다 (결과)' : '잠깐 켜졌다 꺼진다'; } },
+          { id: 'stay', label: '계속 켜져 있다' }] },
       { id: 'table', label: '기록 표', kind: 'table', wide: true, rows: 8, when: onCircuit, text: '충전이나 방전이 끝나거나 도중에 멈출 때마다 한 줄씩 적힙니다.',
         columns: [{ label: '과정', result: true }, { label: '전원', unit: 'V' }, { label: '저항', unit: 'kΩ', advanced: true }, { label: '전기<br>용량', unit: 'μF', advanced: true },
           { label: '처음<br>전하량', unit: 'μC', result: true }, { label: '나중<br>전하량', unit: 'μC', result: true }, { label: '63 % 변하는<br>시간', unit: 's', result: true, advanced: true }] },
@@ -124,6 +128,18 @@ export default {
         text: `전류 <i style="font-family: Georgia, serif">I</i> = 전하량의 변화 ÷ 걸린 시간<br><br>전원에 연결된 축전기는 간격이 줄면 전기 용량이 커져 전하량이 늘어납니다. 전하량이 변하는 동안에만 전류가 흐르고, 같은 전하량이 더 짧은 시간에 이동하면 전류가 더 셉니다.` },
       { id: 'law2', label: '평행판 축전기의 전기 용량', kind: 'note', advanced: true, when: onGap,
         text: `전기 용량 <i style="font-family: Georgia, serif">C</i> = <span style="font-family: Georgia, serif">ε<sub>0</sub></span><i style="font-family: Georgia, serif">A</i> ÷ <i style="font-family: Georgia, serif">d</i><br>(<span style="font-family: Georgia, serif">ε<sub>0</sub></span> = 8.85 × 10<sup>−12</sup> F/m, <i style="font-family: Georgia, serif">A</i>: 마주 보는 넓이, <i style="font-family: Georgia, serif">d</i>: 간격)<br>유전체를 채우면 <i style="font-family: Georgia, serif">C</i> = <span style="font-family: Georgia, serif">κε<sub>0</sub></span><i style="font-family: Georgia, serif">A</i> ÷ <i style="font-family: Georgia, serif">d</i> (<span style="font-family: Georgia, serif">κ</span>: 유전 상수)<br>전하량 <i style="font-family: Georgia, serif">Q = CV</i><br><br>전원을 떼면 전하량이 변하지 않으므로, 간격이나 넓이를 바꾸면 전압이 변합니다.` },
+      { id: 'circuitThink', label: '생각해 볼 것', kind: 'note', when: onCircuit,
+        text: '① 스위치를 전원 쪽으로 넘기면 "전하량–시간" 그래프에서 전하량이 늘어나는 빠르기는 시간이 지날수록 어떻게 되나요?<br>② 충전이 끝난 뒤 스위치를 열림으로 옮기고 "값"을 켜면 축전기의 전하량은 기록 표의 나중 전하량과 같은가요?<br>③ 전원의 전압을 6 V로 높여 다시 충전하면 기록 표에서 나중 전하량은 3 V일 때와 비교해 어떻게 달라지나요?' },
+      { id: 'circuitThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: onCircuit,
+        text: '① "처음으로"를 누르고 저항을 20 kΩ으로 바꾸어 충전하면 기록 표의 63 % 변하는 시간은 10 kΩ일 때(1.00 s)의 몇 배가 되나요?<br>② 그때 "에너지 막대" 그래프에서 축전기의 막대와 저항의 막대는 길이가 같은가요, 다른가요?' },
+      { id: 'gapThink', label: '생각해 볼 것', kind: 'note', when: onGap,
+        text: '① 극판 사이의 간격을 1 cm, 2 cm, 4 cm로 바꾸면 "전하량–간격" 그래프에서 전하량은 어떻게 달라지나요?<br>② 극판 한 변의 길이를 10 cm, 20 cm로 바꾸면 기록 표에서 마주 보는 넓이와 전하량은 각각 어떻게 달라지나요?<br>③ 한 변이 20 cm인 극판을 옆으로 10 cm 밀면 기록 표의 한 변, 마주 보는 넓이, 전하량 가운데 달라지는 것은 어느 것인가요?' },
+      { id: 'gapThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: onGap,
+        text: '① "값"과 "전원 떼기"를 켜고 극판 사이의 간격을 2 cm에서 4 cm로 넓히면 전압은 몇 배가 되나요?<br>② "전원 떼기"를 끄고 "유전체 끼우기"를 켜면 전하량은 끼우기 전의 몇 배가 되나요?' },
+      { id: 'keyThink', label: '생각해 볼 것', kind: 'note', when: onKey,
+        text: '① "키 누르기"를 켜면 기록 표에서 간격과 전하량은 처음과 나중이 각각 어떻게 달라졌나요?<br>② 키를 누르는 동안과 "키 누르기"를 꺼서 떼는 동안 "전류–시간" 그래프에서 전류의 부호는 서로 같은가요, 반대인가요?<br>③ 키를 눌렀다 뗀 뒤 기록 표에서 전하량은 누르기 전의 값으로 되돌아오나요?' },
+      { id: 'micThink', label: '생각해 볼 것', kind: 'note', when: onMic,
+        text: '① 재생하여 소리를 틀면 "전류–시간" 그래프에서 전류는 한 방향으로만 흐르나요, 방향이 번갈아 바뀌나요?<br>② 소리를 튼 채로 소리의 세기를 1단계, 2단계, 3단계로 키우면 기록 표에서 가장 센 전류는 어떻게 달라지나요?<br>③ 소리의 진동수를 1 Hz에서 2 Hz로 높이면 기록 표의 간격이 변하는 폭과 가장 센 전류 가운데 달라지는 것은 어느 것인가요?' },
     ],
   },
 
@@ -267,11 +283,13 @@ export default {
     }
     // the switch, the supply or the resistor was set anew: what was under way is over, and what is to come begins
     function begin() {
+      const held = run.what && run.what.side === 'b' && ctx.values.throw === 'b' ? run.what : null;   // an emptying through the diode that goes on under another setting keeps its guess and where it began
       close();
       const to = goal();
       run.I = current();
       if (Math.abs(to - run.q) >= 0.5) {
-        run.what = { kind: to > run.q ? '충전' : '방전', side: ctx.values.throw, from: run.q, to, time: 0, mark: null, volts: ctx.values.volts, ohms: ohms(), farads: farads() };
+        run.what = { kind: to > run.q ? '충전' : '방전', side: ctx.values.throw, from: run.q, to, time: 0, mark: null, volts: ctx.values.volts, ohms: ohms(), farads: farads(),
+          guessed: held ? held.guessed : Boolean(ctx.values.guess), lit: held ? held.lit : run.q / farads() >= 1 };   // (lit: it began at a volt or more, enough for the diode to be seen shining)
         run.ever = true; stopSoon = false; ctx.setPlaying(true);
       } else { run.q = to; run.I = 0; stopSoon = true; }
       moved = true;
@@ -289,7 +307,11 @@ export default {
       run.I = done ? 0 : current();
       ctx.traces.q.add(t, run.q); ctx.traces.v.add(t, run.q / C); ctx.traces.i.add(t, run.I);
       chart();
-      if (done) { close(); stopSoon = true; }
+      if (done) {
+        close(); stopSoon = true;
+        // the prediction's answer: the capacitor, charged to a volt or more, has emptied through the diode after a guess (the panel is drawn anew)
+        if (what.side === 'b' && what.guessed && what.lit && ctx.values.guess && !answered) { answered = true; ctx.set('guess', ctx.values.guess); }
+      }
     }
     function toStart() {
       run.q = run.I = run.in = run.out = run.work = run.heat = 0; run.ever = false; run.what = null; last = 'b';
@@ -803,7 +825,7 @@ export default {
       },
     };
 
-    const signed = (value) => (Math.abs(value) < 0.05 ? '0.0' : one(value));
+    const signed = (value) => (Math.abs(value) < 0.05 ? '0.0' : one(value).replace('-', '−'));
     function drawUse() {
       const v = ctx.values, isKey = v.device === 'key', deep = ctx.advanced, narrow = tall(), lines = [];
       keyRig.visible = isKey; micRig.visible = !isKey;
@@ -862,7 +884,9 @@ export default {
         if (id === 'pressed' && ctx.values.device === 'key') beginKey();
         if (id === 'loud' || id === 'pitch') measure(0.6);
       },
-      play() { if (ctx.values.device === 'mic') { stopSoon = false; measure(0); } else if (!key.moving) ctx.set('pressed', !ctx.values.pressed); },   // pressing play presses the key or lets it go, as holding it does; it sets the sound going
+      // pressing play presses the key or lets it go, as holding it does; it sets the sound going (a loudness set while it
+      // was still has yet to be taken up by the plate: the line of the table waits for that, as it does for one set while it sounds)
+      play() { if (ctx.values.device === 'mic') { stopSoon = false; measure(Math.abs(mic.a - 5 * ctx.values.loud) > 0.01 ? 0.6 : 0); } else if (!key.moving) ctx.set('pressed', !ctx.values.pressed); },
       tick(t, dt) { if (ctx.values.device === 'key') advanceKey(t, dt); else advanceMic(t, dt); },
       toStart: toStartUse, draw: drawUse,
       mode() {},
@@ -908,7 +932,7 @@ export default {
     let wasAdvanced = ctx.advanced;
     ctx.on('mode', () => { moved = true; if (ctx.advanced === wasAdvanced) return; wasAdvanced = ctx.advanced; scene().mode(); });
 
-    gapScene.leave(); useScene.leave(); chart();
+    answered = false; gapScene.leave(); useScene.leave(); chart();
     return {
       state: () => ({ scene: ctx.values.scene, q: run.q, I: run.I, volt: run.q / farads(), in: run.in, out: run.out, work: run.work, heat: run.heat, stored: run.q * run.q / (2 * farads()), what: run.what ? { ...run.what } : null, throw: ctx.values.throw,
         gap: { ...held, signs: free[0].count, pairs: bound[0].count, lines: lineShafts.count },

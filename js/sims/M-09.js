@@ -55,6 +55,9 @@ const isProc = (v) => v.scene === 'proc';
 const procOf = (v) => (PROCS[v.proc] ? v.proc : 'T');
 const handPiston = (v) => isProc(v) && (procOf(v) === 'T' || procOf(v) === 'A');
 const byPlate = (v) => isProc(v) && (procOf(v) === 'P' || procOf(v) === 'V');
+// The prediction (the processes). answered: its answer is marked (결과), once an adiabatic expansion, begun after a guess,
+// has stopped (a part that is written in the record table). A stop on the way that is gone on with is the same start.
+let answered = false;
 
 export default {
   // (shortened, the user's wording, 2026-12-07)
@@ -101,6 +104,8 @@ export default {
       { id: 'numbers', label: '값', kind: 'toggle', value: true },
     ],
     inquiry: [
+      { id: 'guess', label: '예측: 단열 팽창하면 기체의 온도는', kind: 'choice', value: '', when: isProc,
+        options: [{ id: 'down', get label() { return answered ? '내려간다 (결과)' : '내려간다'; } }, { id: 'same', label: '그대로이다' }, { id: 'up', label: '올라간다' }] },
       { id: 'fireLog', label: '기록 표', kind: 'table', rows: 8, wide: true, when: isFire,
         text: '불이 붙거나, 누른 뒤 공기가 다시 실온으로 식으면 한 줄씩 적힙니다. 누른 시간은 압축봉이 내려가기 시작해 멈출 때(또는 불이 붙을 때)까지의 실제 시간이고, 온도와 에너지는 모형으로 계산한 값입니다.',
         columns: [{ label: '태울 것' }, { label: '누른 시간', unit: 's' }, { label: '가장 높았던<br>공기 온도', unit: '℃', result: true },
@@ -113,6 +118,14 @@ export default {
         text: '피스톤이 멈출 때마다 한 줄씩 적힙니다. 압력은 압력 센서, 부피는 실린더의 눈금으로 잰 값입니다(압력은 kPa, 부피는 L로 계산). 식으로 구한 일은 (P₁V₁ − P₂V₂) ÷ (γ − 1), 넓이로 구한 일은 압력–부피 그래프의 넓이입니다.',
         columns: [{ label: '기체' }, { label: '부피', unit: 'L' }, { label: 'P₁V₁<sup>γ</sup>', result: true }, { label: 'P₂V₂<sup>γ</sup>', result: true },
           { label: '식으로<br>구한 일', unit: 'J', result: true }, { label: '넓이로<br>구한 일', unit: 'J', result: true }] },
+      { id: 'fireThink', label: '생각해 볼 것', kind: 'note', when: isFire,
+        text: '① "재생 단추로 누를 때 걸리는 시간 (실제)"을 0.30 s, 0.10 s, 0.05 s로 줄여 가며 재생하면 기록 표에서 "가장 높았던 공기 온도"는 어떻게 달라지나요?<br>② 기록 표에서 불이 붙지 않은 줄의 "공기가 받은 일"과 "관 벽으로 빠져나간 열"은 서로 어떤가요?<br>③ "값"을 켜고 보면 불이 붙은 순간 공기가 받은 일은 내부 에너지 증가와 관 벽으로 빠져나간 열 가운데 어느 쪽으로 더 많이 갔나요?' },
+      { id: 'fireThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: isFire,
+        text: '① "관 속에 넣은 것"을 휴지로 바꾸고 누를 때 걸리는 시간을 0.10 s로 두어 재생하면 솜에는 붙지 않던 불이 휴지에는 붙나요?<br>② 누를 때 걸리는 시간을 0.50 s로 늘려 재생하면 "압력–부피" 그래프의 금색 선은 두 점선 가운데 어느 쪽에 가까워지나요?' },
+      { id: 'procThink', label: '생각해 볼 것', kind: 'note', when: isProc,
+        text: '① "과정"을 "등온 과정"으로 두고 "부피를 2배로"를 누르면 기록 표에서 받은 열 Q와 한 일 W는 서로 어떤가요?<br>② "과정"을 "단열 과정"으로 바꾸고 "부피를 ½로"를 누르면 기록 표에서 한 일 W와 Q − W는 크기와 부호가 서로 어떤가요?<br>③ "등압 과정"과 "등적 과정"에서 각각 재생해 기체를 가열하면 기록 표에서 한 일 W가 0인 과정은 어느 것인가요?' },
+      { id: 'procThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: isProc,
+        text: '① "기체"를 "이원자 분자 (질소처럼)"로 바꿔 "등적 과정"으로 가열하면 기록 표의 "(Q − W) ÷ ΔT"는 단원자 분자일 때와 비교해 어떤가요?<br>② "단열 과정"에서 "부피를 ½로"를 누르면 "단열 과정 기록 표"에서 P₁V₁<sup>γ</sup>과 P₂V₂<sup>γ</sup>은 서로 어떤가요?' },
     ],
   },
 
@@ -124,6 +137,7 @@ export default {
 
   create({ T, kit, world, view, ctx }) {
     const { mat, add, box, cyl } = kit;
+    answered = false;
     if (world.userData.things) world.userData.things.visible = false;   // (the whole bench is needed)
     let moved = true;
     const S = createStage({ T, kit, view, world, again: () => { moved = true; } });
@@ -229,7 +243,7 @@ export default {
         if (tReal * 1000 - last[0] > 0.2 || burning) { r.pts.push([tReal * 1000, temp - ZERO]); r.pv.push([airVolume(col) * 1e6, pressure() / 1000]); }
         // a run ends when it burns, or when the seal stands still and the air is back near the room's temperature: a row
         if (burning || (!auto && !holding && Math.abs(goal - col) < 1e-6 && temp - ROOM_K < 0.5 && pushed)) {
-          finished = true; ctx.setPlaying(false);
+          finished = true; auto = null; ctx.setPlaying(false);   // (auto: lit partway down a push of the play button, that push is over — the next press starts again)
           ctx.tables.fireLog?.add([tinder().name, fix(pushTo - (pushFrom ?? 0), 3), comma(hottest - ZERO), burning ? '붙음' : '안 붙음', fix(work, 2), fix(lost, 2)]);
         }
         moved = true;
@@ -699,7 +713,10 @@ export default {
         if (workArrow.visible) beside(L.work, 1);
       }
       // a start: a new part of the path begins (its area is shaded until the next start)
-      function begin() { seg = { V, P: P(), T: temp, Q, W }; segAt = path.length - 1; }
+      function begin() {
+        const on = seg && seg.aim === aim && Math.abs(V - aim) > 1e-6;   // (stopped on the way to the same volume and gone on with: no new start)
+        seg = { V, P: P(), T: temp, Q, W, aim, guessed: on ? seg.guessed : Boolean(ctx.values.guess) }; segAt = path.length - 1;   // (guessed: a guess had been made at this start)
+      }
       // a stop: the part's row in the record table. Not when the arrangement is changed (a setting, the scene, the mode,
       // 처음으로): those start again in the same turn, which gives a new seg, and the row is dropped.
       function stopped() {
@@ -710,6 +727,7 @@ export default {
           if (Math.abs(V - one.V) < 0.05 && Math.abs(dT) < 0.05 && Math.abs(q) < 0.5) return;
           if ((kind() === 'T' || kind() === 'A') && Math.abs(V - one.V) < 0.05) return;   // (the piston only touched: the aim is rounded to 0.1 L — the user, 2026-12-08)
           one.logged = true;
+          if (kind() === 'A' && V > one.V + 0.05 && one.guessed && ctx.values.guess && !answered) { answered = true; ctx.set('guess', ctx.values.guess); }   // (the answer of the prediction: its option is written anew)
           const g1 = gamma(), p = P();
           ctx.tables.procLog?.add([ctx.advanced ? `${PROC_SHORT[kind()]}<br><small>${gas().short}</small>` : PROC_SHORT[kind()], `${fix(one.V, 1)} → ${fix(V, 1)}`, signed(dT, 1), signed(q, 0), signed(w, 0), signed(q - w, 0), Math.abs(dT) < 0.05 ? '—' : fix((q - w) / dT, 2)]);
           if (ctx.advanced && kind() === 'A') ctx.tables.adiaLog?.add([gas().short, `${fix(one.V, 1)} → ${fix(V, 1)}`,

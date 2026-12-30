@@ -25,7 +25,13 @@ const MASS = { kind: 'slider', min: 1, max: 3, step: 0.5, digits: 1, unit: ' kg'
 // which arrangement an item of a menu belongs to
 const inPush = (v) => v.scene === 'push', inBalance = (v) => v.scene === 'balance', inThrust = (v) => v.scene === 'thrust';
 const withCart = (v) => inPush(v) && v.partner === 'cart', byFan = (v) => inThrust(v) && v.engine !== 'rocket', byRocket = (v) => inThrust(v) && v.engine === 'rocket';
+let answered = false;   // the prediction's answer is shown once two carts, let go after a guess, have come apart
 const BURN = 0.5;   // the rocket throws out this much fuel each second (kg/s)
+// Propulsion: the body is "the cart" with either engine; what it pushes on is named after the engine in use, the air for the
+// fan and the gas for the rocket (a rocket pushes on its own gas, not on the air), as on the arrows of the scene.
+// chosen: the values of the menus, kept by create(); read each time a name is drawn.
+let chosen = {};
+const byEngine = (fan, rocket) => (chosen.engine === 'rocket' ? rocket : fan);
 
 export default {
   // what is taken for granted, written on screen by the frame
@@ -56,7 +62,9 @@ export default {
     graph: [
       { id: 'force', label: '힘–시간', kind: 'graph', x: '시간', when: inPush, plots: [{ y: '받는 힘', area: 'N·s', lines: pair('f') }] },
       { id: 'forceB', label: '힘–시간', kind: 'graph', x: '시간', when: inBalance, plots: [{ y: 'B가 받는 힘', lines: [{ trace: 'onB1', color: RED, name: 'A가' }, { trace: 'onB2', color: VIOLET, name: 'C가' }, { trace: 'net', color: GOLD, name: '알짜힘' }] }] },
-      { id: 'forceT', label: '힘–시간', kind: 'graph', x: '시간', when: inThrust, plots: [{ y: '받는 힘', area: 'N·s', lines: [{ trace: 'onCart', color: RED, name: '수레' }, { trace: 'onAir', color: SKY, name: '공기' }] }] },
+      // (a graph keeps the names of its lines as they were when it was opened, so the fan and the rocket each have their own; the record is emptied when the engine is changed)
+      { id: 'forceT', label: '힘–시간', kind: 'graph', x: '시간', when: byFan, plots: [{ y: '받는 힘', area: 'N·s', lines: [{ trace: 'onCart', color: RED, name: '수레' }, { trace: 'onAir', color: SKY, name: '공기' }] }] },
+      { id: 'forceR', label: '힘–시간', kind: 'graph', x: '시간', when: byRocket, plots: [{ y: '받는 힘', area: 'N·s', lines: [{ trace: 'onCart', color: RED, name: '수레' }, { trace: 'onAir', color: SKY, name: '가스' }] }], advanced: true },
       { id: 'velocity', label: '속도–시간', kind: 'graph', x: '시간', when: inPush, plots: [{ y: '속도', lines: pair('v') }] },
       { id: 'velocityB', label: '속도–시간', kind: 'graph', x: '시간', when: inBalance, plots: [{ y: 'B의 속도', trace: 'vB' }] },
       { id: 'velocityT', label: '속도–시간', kind: 'graph', x: '시간', when: inThrust, plots: [{ y: '수레의 속도', trace: 'vA' }] },
@@ -73,13 +81,16 @@ export default {
       { id: 'pair', label: '서로 미는 힘', kind: 'toggle' },
       { id: 'body', label: '물체별로 보기', kind: 'choice', value: 'all', when: inPush, options: [{ id: 'all', label: '전체' }, { id: 'a', label: 'A' }, { id: 'b', label: 'B' }] },
       { id: 'bodyB', label: '물체별로 보기', kind: 'choice', value: 'all', when: inBalance, options: [{ id: 'all', label: '전체' }, { id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }] },
-      { id: 'bodyT', label: '물체별로 보기', kind: 'choice', value: 'all', when: inThrust, options: [{ id: 'all', label: '전체' }, { id: 'a', label: '수레' }, { id: 'b', label: '공기' }] },
+      { id: 'bodyT', label: '물체별로 보기', kind: 'choice', value: 'all', when: inThrust, options: [{ id: 'all', label: '전체' }, { id: 'a', label: '수레' }, { id: 'b', get label() { return byEngine('공기', '가스'); } }] },
       { id: 'netArrow', label: '알짜힘', kind: 'toggle', when: inBalance },
       { id: 'velocityArrow', label: '속도 화살표', kind: 'toggle' },
       { id: 'rateArrow', label: '가속도 화살표', kind: 'toggle', advanced: true },
       { id: 'numbers', label: '값', kind: 'toggle' },
     ],
     inquiry: [
+      { id: 'guess', label: '예측: 한쪽이 밀면 수레는', kind: 'choice', value: '', when: (v) => withCart(v) && v.pusher !== 'both',
+        options: [{ id: 'pusher', label: '미는 쪽만 밀려난다' }, { id: 'other', label: '상대만 밀려난다' },
+          { id: 'both', get label() { return answered ? '둘 다 밀려난다 (결과)' : '둘 다 밀려난다'; } }] },
       { id: 'table', label: '기록 표', kind: 'table', wide: true, when: inPush, text: '용수철이 다 펴져 서로 떨어질 때마다 한 줄씩 적힙니다. 힘은 가장 클 때의 값입니다.',
         columns: [{ label: 'A 질량', unit: 'kg' }, { label: 'B 질량', unit: 'kg' }, { label: 'A가 받은 힘', unit: 'N', result: true }, { label: 'B가 받은 힘', unit: 'N', result: true },
           { label: 'A 속도', unit: 'm/s', result: true }, { label: 'B 속도', unit: 'm/s', result: true }] },
@@ -87,7 +98,15 @@ export default {
         columns: [{ label: 'A가 B를', unit: '미는 힘 N' }, { label: 'B가 A를', unit: '미는 힘 N' }, { label: 'C가 B를', unit: '미는 힘 N' }, { label: 'B가 C를', unit: '미는 힘 N' },
           { label: 'B의 알짜힘', unit: 'N', result: true }, { label: 'B의 가속도', unit: 'm/s²', result: true }] },
       { id: 'tableT', label: '기록 표', kind: 'table', wide: true, when: inThrust, text: '수레가 트랙 끝에 닿을 때마다 한 줄씩 적힙니다.',
-        columns: [{ label: '수레의 질량', unit: 'kg' }, { label: '수레가 받은 힘', unit: 'N' }, { label: '공기가 받은 힘', unit: 'N' }, { label: '가속도', unit: 'm/s²', result: true }, { label: '끝 속도', unit: 'm/s', result: true }] },
+        columns: [{ label: '수레의 질량', unit: 'kg' }, { label: '수레가 받은 힘', unit: 'N' }, { get label() { return byEngine('공기가 받은 힘', '가스가 받은 힘'); }, unit: 'N' }, { label: '가속도', unit: 'm/s²', result: true }, { label: '끝 속도', unit: 'm/s', result: true }] },
+      { id: 'pushThink', label: '생각해 볼 것', kind: 'note', when: inPush,
+        text: '① "서로 미는 힘"을 켜고 수레를 밀었다 놓으면 "힘–시간" 그래프에서 A가 받는 힘과 B가 받는 힘은 크기와 방향이 어떤가요?<br>② B의 질량을 3 kg으로 늘려 밀었다 놓으면 기록 표에서 두 수레가 받은 힘과 속도 가운데 크기가 서로 같은 것은 어느 것인가요?<br>③ 상대를 벽으로 바꾸어 밀었다 놓으면 기록 표에서 "A가 받은 힘"은 상대가 수레 B일 때와 비교해 어떤가요?' },
+      { id: 'balanceThink', label: '생각해 볼 것', kind: 'note', when: inBalance,
+        text: '① "서로 미는 힘"을 켜고 수레 B를 놓으면 A가 B를 미는 힘과 B가 A를 미는 힘의 크기는 서로 같은가요?<br>② "알짜힘"을 켜고 A가 미는 힘과 C가 미는 힘을 모두 3 N으로 하면 B의 알짜힘은 얼마인가요?<br>③ ②에서 물체별로 보기를 B로 하면 A가 B를 미는 힘의 반작용은 B에 작용하는 힘 가운데 있나요?' },
+      { id: 'thrustThink', label: '생각해 볼 것', kind: 'note', when: inThrust,
+        text: '① "서로 미는 힘"을 켜고 수레를 눌러 출발시키면 달리는 동안 수레가 공기를 미는 힘과 공기가 수레를 미는 힘은 크기와 방향이 어떤가요?<br>② 물체별로 보기를 수레로 하고 다시 출발시키면 달리는 수레에 작용하는 힘은 무엇이 수레를 미는 힘인가요?<br>③ 팬의 세기를 1 N에서 3 N으로 키워 출발시키면 기록 표에서 수레의 가속도는 몇 배가 되나요?' },
+      { id: 'thrustThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: inThrust,
+        text: '① 추진 방식을 로켓으로 바꾸어 출발시키면 "가속도–시간" 그래프에서 연료를 내뿜는 동안 가속도는 어떻게 되나요?<br>② "힘–시간"과 "질량–시간" 그래프를 함께 보면 수레가 받는 힘과 수레의 질량 가운데 시간에 따라 달라지는 것은 어느 것인가요?' },
     ],
   },
 
@@ -114,6 +133,7 @@ export default {
     const RIGHT = new T.Vector3(1, 0, 0), LEFT = new T.Vector3(-1, 0, 0);
     const tag = (ch, size) => new T.Mesh(new T.PlaneGeometry(size, size), new T.MeshBasicMaterial({ map: letterTexture(ch), transparent: true }));
     const scene = () => ctx.values.scene;
+    chosen = ctx.values;
 
     // ---------- the track ----------
     const RAIL = { half: 8.2, top: 0.46 }, EDGE = 7.3;   // EDGE: how far from the middle the middle of a cart can go
@@ -274,6 +294,7 @@ export default {
           run.noted = true;
           const peak = K * run.x0, away = push.at(run.free, probe);
           ctx.tables.table.add([run.mA.toFixed(1), run.wall ? '벽' : run.mB.toFixed(1), signed(-peak, 1), signed(peak, 1), signed(away.vA), signed(away.vB)]);
+          if (run.guessed && ctx.values.guess && !answered) { answered = true; ctx.set('guess', ctx.values.guess); }   // (the prediction's answer, for a push begun after a guess: the panel is drawn anew)
         }
         return run.t >= run.free && ((now.vA === 0 && now.vB === 0) || run.t > run.free + 4);
       },
@@ -394,9 +415,9 @@ export default {
           puffs.setMatrixAt(i, puffAt);
         }
         puffs.instanceMatrix.needsUpdate = true;
-        const thing = isRocket ? '가스' : '공기', name = isRocket ? '로켓' : '수레';
-        mark(0, v.pair && f > 0 && v.bodyT !== 'b', now.xA - 0.2, out + 0.55, 1, f, INK.a, `${thing}가 ${name}${isRocket ? '을' : '를'} 미는 힘`, now.xA + 0.4, out + 0.7, GENTLE);
-        mark(1, v.pair && f > 0 && v.bodyT !== 'a', from, out - 0.45, -1, f, INK.air, `${name}${isRocket ? '이' : '가'} ${thing}를 미는 힘`, from - 1.2, out - 0.6, GENTLE);
+        const thing = isRocket ? '가스' : '공기';   // the body is the cart with either engine
+        mark(0, v.pair && f > 0 && v.bodyT !== 'b', now.xA - 0.2, out + 0.55, 1, f, INK.a, `${thing}가 수레를 미는 힘`, now.xA + 0.4, out + 0.7, GENTLE);
+        mark(1, v.pair && f > 0 && v.bodyT !== 'a', from, out - 0.45, -1, f, INK.air, `수레가 ${thing}를 미는 힘`, from - 1.2, out - 0.6, GENTLE);
         figures(A, v.massA, now.m, now.vA, running ? f : 0, ready, 1, isRocket ? 1.3 : 1.1);
       },
     };
@@ -423,7 +444,7 @@ export default {
 
     function toStart() { run.state = 'ready'; run.kind = scene(); run.t = 0; SCENES[run.kind].toStart(); moved = true; }
     function launch() {
-      Object.assign(run, { state: 'run', kind: scene(), t: 0, grid: -1 });
+      Object.assign(run, { state: 'run', kind: scene(), t: 0, grid: -1, guessed: Boolean(ctx.values.guess) && withCart(ctx.values) && ctx.values.pusher !== 'both' });
       SCENES[run.kind].launch();
       for (const trace of Object.values(ctx.traces)) trace.clear();
       ctx.seek(0); advance(0);
@@ -511,6 +532,7 @@ export default {
       moved = true;
       if (id === 'scene') { for (const trace of Object.values(ctx.traces)) trace.clear(); ctx.emit('action', 'reset'); return; }   // the other arrangement starts with empty graphs
       if (!SETTINGS[scene()].includes(id)) return;   // what belongs to another arrangement (the rocket, put away when the advanced mode is left) does not touch this one
+      if (id === 'engine') for (const trace of Object.values(ctx.traces)) trace.clear();   // the other engine starts with empty graphs: a record is not left under the other's names
       if (run.state !== 'ready') ctx.emit('action', 'reset'); else toStart();   // a run under way is taken back first
     });
     ctx.on('mode', () => { if (!ctx.advanced && ctx.values.engine !== 'fan') ctx.set('engine', 'fan'); moved = true; });   // the rocket belongs to the advanced mode
@@ -527,7 +549,7 @@ export default {
       SCENES[kind].draw(v, ready);
     }
 
-    toStart();
+    answered = false; toStart();
     return {
       state: () => ({ ...run, ...now }),
       update(dt) {

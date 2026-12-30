@@ -148,6 +148,10 @@ const isCond = (v) => v.scene === 'cond' && v.view1 !== 'expand';
 const isExpand = (v) => v.scene === 'cond' && v.view1 === 'expand';
 const isConv = (v) => v.scene === 'conv';
 const isRad = (v) => v.scene === 'rad';
+// The prediction (convection). answered: its answer is marked (결과), once a run of 20 seconds or more with the plate on
+// top, begun after a guess, has stopped (a run that is written in the record table) with the lower thermometer still
+// within 0.5 ℃ of where it began (left on for minutes the heat does reach it: the answer is then not on the screen).
+let answered = false;
 
 export default {
   premise: (v, advanced) => {
@@ -210,6 +214,8 @@ export default {
       { id: 'numbers', label: '값', kind: 'toggle', value: true },
     ],
     inquiry: [
+      { id: 'guess', label: '예측: 위에서 가열하면 아래쪽 물은', kind: 'choice', value: '', when: isConv,
+        options: [{ id: 'with', label: '위쪽과 함께 따뜻해진다' }, { id: 'first', label: '위쪽보다 먼저 따뜻해진다' }, { id: 'still', get label() { return answered ? '거의 그대로이다 (결과)' : '거의 그대로이다'; } }] },
       { id: 'condLog', label: '기록 표', kind: 'table', rows: 8, wide: true, when: isCond,
         text: '두 열원을 맞댄 채 재생이 멈출 때마다 한 줄씩 적힙니다. 시간 t는 저열원을 맞댄 뒤 흐른 실제 시간입니다.',
         columns: [{ label: '물질' }, { label: 'L', unit: 'm' }, { label: 'A', unit: 'cm²' }, { label: 'T₁ − T₂', unit: '℃' }, { label: '시간 t', unit: 's' },
@@ -222,6 +228,20 @@ export default {
         text: '재생이 멈출 때마다 한 줄씩 적힙니다. 시간 t는 화면의 시계로 잰 시간입니다. 가열판이나 물을 도중에 바꾼 재생은 적지 않습니다.',
         columns: [{ label: '가열판' }, { label: '물' }, { label: '가열판의 온도', unit: '℃' }, { label: '시간 t', unit: 's' },
           { label: '위쪽 온도계', unit: '℃', result: true }, { label: '아래쪽 온도계', unit: '℃', result: true }] },
+      { id: 'condThink', label: '생각해 볼 것', kind: 'note', when: isCond,
+        text: '① 두 열원을 막대의 양 끝에 맞대고 "충분한 시간이 지난 뒤로 (Q는 0부터)"와 "실제 시간으로 1분 동안 재생"을 차례로 누르면 기록 표에서 Q와 "kA(T₁ − T₂)t/L"은 서로 어떤가요?<br>② "값"을 켜고 "막대의 길이 L"을 1.00 m로 늘린 뒤 ①처럼 하면 "저열원으로 1초에 들어가는 열"은 어떻게 달라지나요?<br>③ "막대의 물질"을 유리로 바꾸고 ①처럼 하면 "저열원으로 1초에 들어가는 열"은 구리일 때보다 큰가요, 작은가요?' },
+      { id: 'condThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: isCond,
+        text: '① "처음으로"를 누르고 두 열원을 다시 맞대면 "막대의 온도–위치" 그래프에서 "지금"의 선은 시간이 지나면서 점선과 비교해 어떻게 되어 가나요?<br>② "값"을 켜고 그동안 "고열원에서 1초에 나오는 열"과 "저열원으로 1초에 들어가는 열"을 비교하면 두 값은 서로 어떻게 되어 가나요?' },
+      { id: 'expandThink', label: '생각해 볼 것', kind: 'note', when: isExpand,
+        text: '① "물의 온도"를 60 ℃, 100 ℃로 올려 가면 "늘어난 길이–온도 변화" 그래프에서 늘어난 길이는 온도 변화에 따라 어떻게 달라지나요?<br>② 기록 표에서 같은 물질의 "ΔL/(LΔT)"는 온도 변화가 달라져도 서로 어떤가요?<br>③ "막대의 물질"을 알루미늄과 파이렉스 유리로 바꿔 가며 재생하면 기록 표에서 가장 많이 늘어난 물질은 어느 것인가요?' },
+      { id: 'convThink', label: '생각해 볼 것', kind: 'note', when: isConv,
+        text: '① "가열판"을 "수조 아래"로 옮기고 "처음으로"와 "20초 동안 재생"을 차례로 누르면 기록 표에서 위쪽 온도계와 아래쪽 온도계 가운데 온도가 더 높은 것은 어느 것인가요?<br>② "처음으로"를 누르고 "물을 굳힘 (흐르지 못함)"을 켠 뒤 "20초 동안 재생"을 누르면 기록 표에서 위쪽 온도계의 온도는 물이 흐를 때와 비교해 어떤가요?' },
+      { id: 'convThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: isConv,
+        text: '"값"을 켜고 "물을 굳힘 (흐르지 못함)"을 끄고 "처음으로"와 "20초 동안 재생"을 차례로 누르면 온도가 더 높은 쪽 물의 밀도는 더 큰가요, 작은가요?' },
+      { id: 'radThink', label: '생각해 볼 것', kind: 'note', when: isRad,
+        text: '① 받는 판의 온도가 더 변하지 않을 때까지 재생한 뒤 "열판의 온도"를 600 ℃로 올리면 "받는 판의 온도–시간" 그래프에서 받는 판의 온도는 어떻게 달라지나요?<br>② "값"을 켜고 "두 판 사이의 거리"를 20 cm로 늘리면 받는 판이 1초에 흡수하는 복사 에너지는 어떻게 달라지나요?<br>③ 받는 판의 온도가 더 변하지 않을 때까지 재생한 뒤 "유리 종 안"을 "진공"으로 바꾸면 받는 판의 온도는 올라가나요, 내려가나요?' },
+      { id: 'radThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: isRad,
+        text: '① "유리 종 안"을 "공기 있음"으로 되돌려 재생한 뒤 "받는 판의 면"을 "거울 면"으로 바꿔 다시 재생하면 받는 판의 온도는 그래프의 "앞의 실행"보다 높은가요, 낮은가요?<br>② "값"을 켜고 "열판의 온도"를 높이면 열판이 가장 세게 내는 파장은 어떻게 달라지나요?' },
     ],
   },
 
@@ -237,6 +257,7 @@ export default {
 
   create({ T, kit, world, view, ctx }) {
     const { mat, add, box, cyl } = kit;
+    answered = false;
     if (world.userData.things) world.userData.things.visible = false;   // (the whole bench is needed)
     const UP = new T.Vector3(0, 1, 0), way = new T.Vector3();
     const tall = () => window.matchMedia('(max-aspect-ratio: 4/5)').matches;
@@ -455,11 +476,11 @@ export default {
       }
       // (both ends touching: the straight line the rod settles to, and the count started from there — the textbook's Q = kA(T₁ − T₂)t/L)
       function settle() {
-        if (!touching('hot') || !touching('cold')) return false;
+        if (!touching('hot') || !touching('cold')) return;
         const v = ctx.values, T1 = Number(v.t1), T2 = Number(v.t2), m = rodOf(v);
         for (let i = 0; i < NODES; i++) temp[i] = T1 + (T2 - T1) * i / (NODES - 1);
         qNow = qOut = m.k * (Number(v.area) || 1) * 1e-4 * (T1 - T2) / (Number(v.len) || 0.5);
-        Q = 0; tReal = 0; tQ = 0; stopAt = null; record = [[0, 0]]; recGap = 0; ctx.seek(0); moved = true; return true;
+        Q = 0; tReal = 0; tQ = 0; stopAt = null; record = [[0, 0]]; recGap = 0; ctx.seek(0); moved = true;
       }
       // one minute of real time played, then stopped (the textbook's problem on page 75)
       function minute() { stopAt = tReal + 60; ctx.setPlaying(true); }
@@ -756,7 +777,7 @@ export default {
       const N = NX * NY, idx = (i, j) => j * NX + i;
       const Tm = new Float32Array(N), Wv = new Float32Array(N), Ps = new Float32Array(N), U = new Float32Array(N), V = new Float32Array(N), tmp = new Float32Array(N);
       const px = new Float32Array(TRACERS), py = new Float32Array(TRACERS);
-      let tModel = 0, path = [], plateY = SLOTS.bottom, held = false, gold = 0, stopAt = null, changed = false;
+      let tModel = 0, path = [], plateY = SLOTS.bottom, held = false, gold = 0, stopAt = null, changed = false, guessed = false;   // (guessed: a guess had been made when the run began)
       // the plate's temperature (the advanced mode chooses it; else 60 ℃), and as the model's 0 to 1
       const plateT = () => (ctx.advanced ? Number(ctx.values.pt) || 60 : 60), plateQ = () => (plateT() - ROOM) / 40;
       const zOf = (k) => ((k * 37) % 11 - 5) / 5 * (d / 2 - 0.08);   // (the particles spread through the tank's depth)
@@ -802,6 +823,7 @@ export default {
       function advance(dt) {
         if (stopAt !== null) dt = Math.min(dt, stopAt - tModel);   // (the 20 seconds' play ends on the 20 seconds)
         if (dt <= 1e-9) { stopAt = null; ctx.setPlaying(false); return; }
+        if (tModel <= 0) guessed = Boolean(ctx.values.guess);
         const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n;
         for (let s = 0; s < n; s++) step(h);
         for (let k = 0; k < TRACERS; k++) {
@@ -817,6 +839,7 @@ export default {
       function log() {
         if (tModel <= 0 || changed) return;
         const v = ctx.values, at = where();
+        if (at === 'top' && tModel >= 20 - 1e-9 && tempAt(...PROBE.bottom) - ROOM < 0.5 && guessed && v.guess && !answered) { answered = true; ctx.set('guess', ctx.values.guess); }   // (the answer of the prediction: its option is written anew)
         const row = [at === 'bottom' ? '수조 아래' : at === 'top' ? '수조 위' : '치움', v.gel ? '굳힘' : '흐름', String(plateT()),
           fix(tModel, 1), fix(tempAt(...PROBE.top), 1), fix(tempAt(...PROBE.bottom), 1)];
         const rows = ctx.tables.convLog?.rows, last = rows && rows[rows.length - 1];
@@ -1200,7 +1223,7 @@ export default {
     ctx.on('tick', (t, dt) => { if (dt) active().advance(dt); });
     ctx.on('action', (id) => {
       if (id === 'reset') { ctx.setPlaying(false); active().toStart(); }
-      if (id === 'steady' && active() === cond && !cond.settle()) ctx.setPlaying(false);
+      if (id === 'steady' && active() === cond) { halt(); cond.settle(); }   // (stopped there, no row: the count starts from 0 with the next play, so "1분 동안 재생" gives the minute's row)
       if (id === 'minute' && active() === cond) cond.minute();
       if (id === 'run20' && active() === conv) conv.run20();
     });

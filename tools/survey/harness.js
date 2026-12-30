@@ -100,7 +100,7 @@ export function harness(win) {
     if (!ones) return [];
     const cam = sim.view.camera, c = q('.sim-scene').getBoundingClientRect(), out = [];
     for (const one of ones) {
-      const el = one.l.el, r = shown(el); if (!r || one.out) continue;   // (out: not laid out — on its way off the screen)
+      const el = one.l.el, r = shown(el); if (!r || one.out) continue;   // (out: not laid out — on its way off the screen, or a name of one line left under an open panel)
       const want = one.wantShift ?? one.shift0, up = one.base.clone().set(0, 1, 0).applyQuaternion(cam.quaternion);
       const p = one.base.clone().addScaledVector(up, want).project(cam);
       const left = c.left + (p.x + 1) / 2 * c.width - r.width / 2, top = c.top + (1 - p.y) / 2 * c.height - (want < 0 ? 0 : r.height);

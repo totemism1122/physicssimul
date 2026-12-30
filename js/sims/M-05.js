@@ -125,6 +125,9 @@ const R_END = EDGE_X - 0.7, R_END_TALL = 2.0, R_LIST_TALL = 7.4;   // the run st
 const PUSH = 0.9;                               // (basic) the two pushing forces at the moment: drawn this long (equal: the same gas, the same u)
 const F_LEN = 0.1;                              // (advanced) the pushing force F = (gas a second)u: 1 × 10⁶ N is 1 cm
 const isRocket = (v) => v.scene === 'rocket';
+// The prediction (the rockets). answered: its answer is marked (결과), once the two rockets, begun after a guess, have
+// let all their gas out.
+let answered = false;
 const kOf = (v) => (v.stages === '3' ? 3 : 2);
 
 // a rocket of k pieces (1: A): its burns (t0 = t1: all at once), the stages let go, the gas in each piece; and the balls of gas drawn
@@ -241,7 +244,7 @@ function rocketScene({ T, kit, world, view, ctx, tall }) {
   const allLabels = Object.values(L);
 
   // ---------- the run ----------
-  let PA = null, PB = null, rt = 0, tEnd = 1, moved = true, stopSoon = false, selfPause = false, quiet = false, heldAt = -1;
+  let PA = null, PB = null, rt = 0, tEnd = 1, moved = true, stopSoon = false, selfPause = false, quiet = false, heldAt = -1, guessed = false;   // (guessed: a guess had been made when the rockets began)
   const setQuiet = (id, value) => { if (ctx.values[id] !== value) { quiet = true; ctx.set(id, value); quiet = false; } };
   const uSet = () => Number(ctx.values.gasU) || 2, mSet = () => Number(ctx.values.gasM) || 2.5, v0Set = () => Math.max(0, Number(ctx.values.v0) || 0);
   const kSet = () => (ctx.advanced ? kOf(ctx.values) : 2);
@@ -264,6 +267,7 @@ function rocketScene({ T, kit, world, view, ctx, tall }) {
   }
   const pushOn = () => !!ctx.values.push;
   function advance(dt) {
+    if (!rt) guessed = Boolean(ctx.values.guess);
     let to = Math.min(tEnd, rt + dt);
     if (pushOn()) {   // (the push of gas let out at once: stopped at the moment itself)
       const h = [...PA.burns, ...PB.burns].filter((b) => b.t1 === b.t0 && b.t0 > heldAt && rt < b.t0 && to >= b.t0).map((b) => b.t0).sort((x, y) => x - y)[0];
@@ -271,7 +275,10 @@ function rocketScene({ T, kit, world, view, ctx, tall }) {
     }
     rt = to;
     ctx.traces.rA.add(rt, vOn(PA, rt)); ctx.traces.rB.add(rt, vOn(PB, rt));
-    if (rt >= tEnd) { stopSoon = true; record(); }
+    if (rt >= tEnd) {
+      stopSoon = true; record();
+      if (guessed && ctx.values.guess && !answered) { answered = true; ctx.set('guess', ctx.values.guess); }   // (the answer of the prediction: its option is written anew)
+    }
     ctx.seek(rt); moved = true;
   }
   const addOnce = (table, row) => { if (!table.rows.some((r) => r.join('|') === row.join('|'))) table.add(row); };
@@ -548,6 +555,8 @@ export default {
       { id: 'five', label: '다섯 속력 한 번에 (수평)', kind: 'action', when: isLaunch },
       { id: 'dirs', label: '같은 속력, 다른 방향', kind: 'action', when: isLaunch },
       { id: 'cannon', label: '뉴턴의 대포', kind: 'action', when: isLaunch },
+      { id: 'guess', label: '예측: 나중 속력이 더 큰 로켓은', kind: 'choice', value: '', when: isRocket,
+        options: [{ id: 'a', label: '로켓 A' }, { id: 'b', get label() { return answered ? '로켓 B (결과)' : '로켓 B'; } }, { id: 'same', label: '둘이 같다' }] },
       { id: 'rtable', label: '기록 표', kind: 'table', rows: 8, wide: true, when: isRocket, text: '두 로켓이 가스를 다 분출하고 나면 한 줄씩 적힙니다(같은 설정은 한 번만).',
         columns: [{ label: '처음 속도<br>v₀', unit: 'km/s' }, { label: '분출 속력<br>u', unit: 'km/s' }, { label: '가스의<br>질량 m', unit: 't' }, { label: 'B의<br>단 수' }, { label: '분출<br>방식' },
           { label: 'A의<br>나중 속력', unit: 'km/s', result: true }, { label: 'B의<br>나중 속력', unit: 'km/s', result: true },
@@ -555,6 +564,16 @@ export default {
       { id: 'planets', label: '행성의 물리량', kind: 'table', rows: 9, wide: true, text: '', when: (v) => !isRocket(v),
         columns: [{ label: '천체', result: true }, { label: '질량', unit: '10²⁴ kg', result: true }, { label: '반지름', unit: 'km', result: true },
           { label: '탈출 속도', unit: 'km/s', result: true }, { label: '표면 온도', unit: 'K', result: true }, { label: '대기 성분', result: true }] },
+      { id: 'escapeThink', label: '생각해 볼 것', kind: 'note', when: isLaunch,
+        text: '① "다섯 속력 한 번에 (수평)"을 누르면 발사 속력이 커질수록 발사체의 운동은 어떻게 달라지나요?<br>② 다섯 발사체가 모두 기록 표에 적힌 뒤 결과가 "탈출"인 줄과 그렇지 않은 줄에서 역학적 에너지는 각각 0과 비교해 어떤가요?<br>③ "같은 속력, 다른 방향"을 누르면 발사체가 탈출하는지를 정하는 것은 발사 방향인가요, 발사 속력인가요?' },
+      { id: 'escapeThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: isLaunch,
+        text: '① "값"을 켜고 "발사 높이 (지표면에서, 반지름 R의 몇 배)"를 0 R, 1.0 R, 2.0 R로 높이면 발사한 높이의 탈출 속도는 어떻게 달라지나요?<br>② 발사 높이를 1.0 R로 두고 7.9 km/s로 수평으로 쏘면 기록 표의 결과는 지표면에서 같은 속력으로 쏠 때와 어떻게 다른가요?' },
+      { id: 'hohThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: (v) => isHoh(v) && v.target !== 'venus',
+        text: '① "다음 발사 시기로 건너뛰기", "1차 가속 (Δv₁)"을 차례로 누르고 재생하면 "속력–시간" 그래프에서 우주선의 속력은 어떻게 변하나요?<br>② "값"을 켜면 목표 행성의 궤도에 닿은 우주선의 속력은 그 행성의 공전 속력보다 빠른가요, 느린가요?' },
+      { id: 'rocketThink', label: '생각해 볼 것', kind: 'note', when: isRocket,
+        text: '① 가스의 질량 m을 1.0 t, 2.5 t, 5.0 t으로 바꿔 가며 재생하면 기록 표에서 두 로켓의 속도 증가량은 어떻게 달라지나요?<br>② "처음 속도 v₀"를 0, 1.0, 3.0 km/s로 바꿔 가며 재생하면 기록 표의 나중 속력과 속도 증가량 가운데 달라지지 않는 것은 어느 것인가요?<br>③ "값"을 켜고 재생하면 로켓 A에서 분출 전과 분출 후의 운동량의 합은 서로 어떤가요?' },
+      { id: 'rocketThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: isRocket,
+        text: '① "로켓 B의 단 수"를 2단과 3단으로 바꿔 가며 재생하면 기록 표에서 B의 나중 속력은 어느 쪽이 더 큰가요?<br>② 가스의 질량 m을 5.0 t에서 10.0 t으로 늘려 재생하면 기록 표에서 A의 속도 증가량도 2배가 되나요?' },
     ],
   },
 
@@ -1333,6 +1352,7 @@ export default {
     });
 
     // scene 2, the multistage rocket: its own things, events and drawing; scene 1's put away meanwhile
+    answered = false;
     const rk = rocketScene({ T, kit, world, view, ctx, tall });
     function showScene() {
       const two = isRocket(ctx.values);

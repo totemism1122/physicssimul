@@ -224,6 +224,10 @@ export function createStage({ T, kit, view, world, again }) {
   //   stays nearest to it.
   // - names.tip(spot) in place of names.label(spot) for the note shown for a moment while something is handled: it is placed
   //   after the other names, so that it steps aside from them (the names by the things do not jump when it comes and goes).
+  // - A name of one line whose place lies on an open panel is not laid out either: it stays by its thing, under the panel
+  //   with it (or half under its edge), rather than be pushed out to stand by another thing or on its own thing (the user's
+  //   decision, 2026-12-25). A block of lines and the note of a moment (tip) are still moved clear of the panel, to be read
+  //   while it is open. A name left so is no longer something the others step aside from, nor is it kept inside the screen.
   function keepClear() {
     const ones = [], of = new Map();
     function label(src, lines = false, shift = 0) {
@@ -241,6 +245,8 @@ export function createStage({ T, kit, view, world, again }) {
         }
         if (lists) lists((l) => of.get(l));
         const c = canvas(), W = c.clientWidth, H = c.clientHeight, inSight = [], tips = [];
+        const bx = c.getBoundingClientRect(), panels = [...c.parentElement.querySelectorAll('.panel-host .panel, .dock .panel')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 1 && r.height > 1)
+          .map((r) => ({ l: r.left - bx.left, t: r.top - bx.top, r: r.right - bx.left, b: r.bottom - bx.top }));
         upScreen.set(0, 1, 0).applyQuaternion(view.camera.quaternion);
         for (const one of ones) {
           const el = one.l.el, want = one.wantShift ?? one.shift0;
@@ -248,7 +254,8 @@ export function createStage({ T, kit, view, world, again }) {
           if (!out) {
             const p = sprite.copy(one.base).addScaledVector(upScreen, want).project(view.camera), w = el.offsetWidth, h = el.offsetHeight;
             const left = (p.x + 1) / 2 * W - w / 2, top = (1 - p.y) / 2 * H - (want < 0 ? 0 : h);
-            out = !(p.z <= 1) || !Number.isFinite(left + top) || left >= W || left + w <= 0 || top >= H || top + h <= 0;
+            out = !(p.z <= 1) || !Number.isFinite(left + top) || left >= W || left + w <= 0 || top >= H || top + h <= 0
+              || (!one.keep && !one.last && panels.some((r) => left < r.r && left + w > r.l && top < r.b && top + h > r.t));   // (a name of one line on an open panel)
           }
           one.out = out;
           if (out) { one.at.copy(one.base); one.l.shift = want; } else (one.last ? tips : inSight).push(one);

@@ -28,6 +28,10 @@ const reading = (digits, unit) => (value) => (value === undefined ? '–' : `${m
 const LONGEST = 24;
 const KINDS = { v: { window: LONGEST, range: 1, read: reading(2, 'm/s') }, x: { window: LONGEST, range: 0.5, read: reading(2, 'm') }, a: { window: LONGEST, range: 1, read: reading(2, 'm/s²') } };
 const pulled = (values) => values.scene === 'pull', braked = (values) => values.scene === 'brake', hung = (values) => values.scene === 'hang';   // which arrangement an item of a menu belongs to
+// The prediction of the first arrangement. answered: its answer is marked (결과), once a run begun after a guess has
+// reached the finishing line. With a resistance (advanced) the answer would be another, so the prediction is put away then.
+const GUESSES = [['same', '일정하다'], ['steady', '일정하게 커진다'], ['less', '커지는 정도가 줄어든다']];
+let answered = false;
 const bars = (name, digits) => ({ names: [name], colors: [GOLD], groups: [''], signed: false, range: 0.5, read: (value) => value.toFixed(digits) });
 
 export default {
@@ -80,6 +84,8 @@ export default {
       { id: 'numbers', label: '값', kind: 'toggle' },
     ],
     inquiry: [
+      { id: 'guess', label: '예측: 일정한 힘으로 끌면 속도는', kind: 'choice', value: '', when: (v) => pulled(v) && !(v.drag > 0),
+        options: GUESSES.map(([id, label]) => ({ id, get label() { return label + (answered && id === 'steady' ? ' (결과)' : ''); } })) },
       { id: 'table', label: '기록 표', kind: 'table', wide: true, when: pulled, text: '수레가 끝 선에 닿을 때마다 한 줄씩 적힙니다.',
         columns: [{ label: '알짜힘', unit: 'N' }, { label: '질량', unit: 'kg' }, { label: '가속도', unit: 'm/s²', result: true }, { label: '걸린 시간', unit: 's', result: true },
           { label: '저항 계수', unit: 'N·s/m', advanced: true }] },
@@ -87,6 +93,14 @@ export default {
         columns: [{ label: '처음 속도', unit: 'm/s' }, { label: '질량', unit: 'kg' }, { label: '제동력', unit: 'N' }, { label: '가속도', unit: 'm/s²', result: true }, { label: '제동 거리', unit: 'm', result: true }] },
       { id: 'falls', label: '기록 표', kind: 'table', wide: true, when: hung, text: '수레가 끝 선에 닿을 때마다 한 줄씩 적힙니다.',
         columns: [{ label: '추의 질량', unit: 'kg' }, { label: '추의 무게', unit: 'N' }, { label: '수레의 질량', unit: 'kg' }, { label: '줄이 당기는 힘', unit: 'N', result: true }, { label: '가속도', unit: 'm/s²', result: true }] },
+      { id: 'think1', label: '생각해 볼 것', kind: 'note', when: pulled,
+        text: '① 끄는 힘을 1, 2, 3 N으로 바꾸며 수레를 출발시키면 "속도–시간" 그래프에 겹쳐 그려진 세 선의 기울기는 어떻게 다른가요?<br>② 끄는 힘은 그대로 두고 수레의 질량을 1, 2, 3 kg으로 바꾸며 출발시키면 "가속도–질량" 그래프에서 가속도는 몇 배가 되나요?<br>③ "같은 시간 간격의 위치"를 켜고 출발시키면 표시된 위치 사이의 간격은 갈수록 어떻게 되나요?' },
+      { id: 'think1a', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: pulled,
+        text: '① "저항 계수"를 1 N·s/m로 하고 출발시키면 "가속도–시간" 그래프는 저항이 없을 때와 어떻게 다른가요?<br>② 수레의 질량 1 kg, 끄는 힘 2 N, 저항 계수 2 N·s/m로 출발시키면 "속도–시간" 그래프에서 속도는 어떤 값에 가까워지나요?' },
+      { id: 'think2', label: '생각해 볼 것', kind: 'note', when: braked,
+        text: '① 수레의 질량 2 kg, 제동력 5 N에서 처음 속도를 0.5, 1.0, 1.5 m/s로 바꾸며 출발시키면 "제동 거리–처음 속도" 그래프에서 제동 거리는 몇 배가 되나요?<br>② 처음 속도와 제동력은 그대로 두고 수레의 질량을 1, 2, 3 kg으로 바꾸며 출발시키면 기록 표에서 제동 거리는 몇 배가 되나요?<br>③ 비나 눈이 오는 날처럼 제동력이 9 N에서 3 N으로 줄면 제동 거리는 몇 배가 되나요?' },
+      { id: 'think3', label: '생각해 볼 것', kind: 'note', when: hung,
+        text: '① 추의 질량을 0.5 kg으로 하고 "힘 화살표"를 켠 뒤 수레를 눌러 출발시키면 추에 작용하는 두 힘의 화살표는 길이가 같은가요?<br>② 추의 질량을 0.1 kg부터 0.5 kg까지 바꾸며 출발시키면 "가속도–추의 질량" 그래프에서 추의 질량이 2배가 될 때 가속도도 2배가 되나요?<br>③ 수레의 질량을 1 kg에서 3 kg으로 늘려 출발시키면 기록 표의 "줄이 당기는 힘"은 "추의 무게"에 가까워지나요, 멀어지나요?' },
     ],
   },
 
@@ -291,7 +305,7 @@ export default {
     function toStart() { Object.assign(run, { state: 'ready', pull: pulling(), kind: scene(), t: 0, s: 0, v: 0, a: 0, x: waiting() }); moved = true; }
     function launch() {
       const v = ctx.values, pull = pulling();
-      Object.assign(run, { state: 'run', pull, kind: scene(), t: 0, v: 0, m: v.mass, sampled: -1, flashed: -1, flash: pull ? 0.2 : 0.1 });
+      Object.assign(run, { state: 'run', pull, kind: scene(), t: 0, v: 0, m: v.mass, sampled: -1, flashed: -1, flash: pull ? 0.2 : 0.1, guessed: Boolean(v.guess) && !(v.drag > 0) });
       if (pull) Object.assign(run, { F: v.force, k: ctx.advanced ? v.drag : 0, zero: X0 });
       else if (run.kind === 'hang') { const a0 = v.hang * G / (v.mass + v.hang); Object.assign(run, { h: v.hang, a0, F: v.mass * a0, k: 0, zero: NEAR }); }
       else Object.assign(run, { F: v.brake, k: 0, v0: v.speed, lead: (LINE - waiting()) / 10, zero: LINE });
@@ -322,6 +336,7 @@ export default {
         ctx.tables.table.add([steady ? run.F.toFixed(1) : `${run.F.toFixed(1)} → ${(run.a * run.m).toFixed(1)}`, run.m.toFixed(1),
           steady ? first.toFixed(2) : `${first.toFixed(2)} → ${run.a.toFixed(2)}`, run.end.toFixed(2), run.k.toFixed(1)]);
         if (steady) found.pull.set(`${run.F}/${run.m}`, first);
+        if (run.guessed && ctx.values.guess && !answered) { answered = true; ctx.set('guess', ctx.values.guess); }   // (the prediction's answer, for a run begun after a guess: the panel is drawn anew)
       } else if (run.kind === 'hang') {
         ctx.tables.falls.add([run.h.toFixed(1), (run.h * G).toFixed(2), run.m.toFixed(1), run.F.toFixed(2), run.a0.toFixed(2)]);
         found.hang.set(`${run.h}/${run.m}`, run.a0);
@@ -471,7 +486,7 @@ export default {
     const looks = () => (scene() === 'hang' ? (tall() ? { target: [5.5, -2.6, 0], r: 24, theta: 1.15, phi: 1.3 } : { target: [5, -2.4, 0], r: 25.5, theta: 0.85, phi: 1.3 })
       : tall() ? { target: [1.2, 0.9, 0], r: 20, theta: 1.1, phi: 1.1 } : { target: [1.2, 0.9, 0], r: 16.5, theta: 0.2, phi: 1.1 });
 
-    charts(); toStart();
+    answered = false; charts(); toStart();
     return {
       state: () => ({ ...run }), found,
       update: names.wrap((dt) => {

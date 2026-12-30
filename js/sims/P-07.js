@@ -97,6 +97,14 @@ export default {
         text: `열기관이 받은 열 ${it('Q')}<sub>1</sub> = 한 일 ${it('W')} + 방출한 열 ${it('Q')}<sub>2</sub><br><br>열효율 = ${it('W')} ÷ ${it('Q')}<sub>1</sub><br><br>저열원으로 열을 내보내야 순환이 이어지므로, 받은 열을 모두 일로 바꿀 수는 없습니다.` },
       { id: 'limitNote', label: '열효율의 한계', kind: 'note', advanced: true, when: inEngine,
         text: '열효율의 한계 = 1 − 저열원의 온도 ÷ 고열원의 온도 (온도는 K)<br><br>어떤 열기관도 열효율이 이보다 높을 수 없습니다. 두 열원의 온도가 같으면 한계가 0이라 일을 하지 못합니다.' },
+      { id: 'gasThink', label: '생각해 볼 것', kind: 'note', when: (v) => inGas(v) && v.process === 'isobaric' && v.source !== 'cool',
+        text: '① "가열판 놓기"를 켜고 재생하면 기체가 가열되는 동안 "압력–부피" 그래프의 선은 어느 방향으로 그려지나요?<br>② 가열이 끝났을 때 "압력–부피" 그래프 아래의 넓이는 기록 표의 어느 값과 같은가요?<br>③ 가열 시간은 그대로 두고 추의 개수를 5개로 늘려 재생하면 기록 표의 부피 변화와 기체가 한 일 가운데 달라지는 것은 어느 것인가요?' },
+      { id: 'gasThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: inGas,
+        text: '① 과정을 등압, 등적으로 바꾸며 같은 시간 동안 가열하면 "과정 기록 표"에서 온도가 더 많이 오르는 과정은 어느 것인가요?<br>② 과정을 단열로, 추의 개수를 0개로, 나중 추의 개수를 3개로 하고 재생하면 열이 드나들지 않는데도 "과정 기록 표"에서 온도는 어떻게 되나요?' },
+      { id: 'engineThink', label: '생각해 볼 것', kind: 'note', when: inEngine,
+        text: '① "고열원 대기"를 켜고 재생하면 "에너지 막대" 그래프에서 한 일과 방출한 열 가운데 더 큰 것은 어느 것인가요?<br>② 열효율을 50 %로 높여 재생하면 기록 표에서 방출한 열은 30 %일 때와 비교해 어떻게 달라지나요?<br>③ "저열원 대기"를 끄고 재생하면 기록 표에서 순환 수는 얼마로 적히나요?' },
+      { id: 'engineThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: inEngine,
+        text: '① "값"을 켜고 고열원의 온도를 600 K에 둔 채 저열원의 온도를 300 K에서 400 K로 올리면 열효율의 한계는 어떻게 달라지나요?<br>② 그때 "고열원 대기"와 "저열원 대기"를 모두 켜고 열효율을 50 %에 맞추어 재생하면 기록 표에 적히는 열효율은 얼마인가요?' },
     ],
   },
 
@@ -449,7 +457,8 @@ export default {
     // steadily, so that Q1 = W + Q2 holds at every moment.
     // No engine between a hot body at Th and a cold one at Tc (in K) can have an efficiency above 1 − Tc / Th
     // (advanced): one set higher is brought down to that, and with Th = Tc nothing can be done at all.
-    // Without the cold body the gas is heated once, pushes the piston up and stays there: no turn is made.
+    // Without the cold body the gas is heated once, pushes the piston up and stays there: no turn is made, and
+    // no efficiency is written for it (a dash in its place).
     // mill: t: seconds so far; q: Q1 for a turn (J); e: the efficiency in use; cap: the most it could be; stuck: there is no cold body.
     const mill = { state: 'ready', t: 0, q: 300, e: 0.3, cap: 1, th: 600, tc: 300, stuck: false, set: 0.3 };
     const TURN = 1.2, CYCLES = 5;
@@ -486,7 +495,7 @@ export default {
         if (mill.state !== 'run') return;
         mill.state = 'done'; stopSoon = true;
         const [q1, w, q2] = sums();
-        ctx.tables.engineTable.add([turns().toFixed(1), q1.toFixed(0), w.toFixed(0), q2.toFixed(0), percent(mill.e), ...(ctx.advanced ? [String(mill.th), String(mill.tc), percent(mill.cap)] : ['', '', ''])]);   // the temperatures and the limit belong to the advanced mode
+        ctx.tables.engineTable.add([turns().toFixed(1), q1.toFixed(0), w.toFixed(0), q2.toFixed(0), mill.stuck ? '–' : percent(mill.e), ...(ctx.advanced ? [String(mill.th), String(mill.tc), percent(mill.cap)] : ['', '', ''])]);   // the temperatures and the limit belong to the advanced mode
         if (mill.stuck) say('저열원이 없으면 열을 내보내지 못해 순환이 이어지지 않습니다', 0, ENGINE.axle + 1.9, 4);
         moved = true;
       },
@@ -540,7 +549,7 @@ export default {
         const [q1, w, q2] = mill.state === 'ready' ? [q, q * e, q * (1 - e)] : sums(), lead = mill.state === 'ready' ? '한 순환에 ' : '';
         inSpot.set(-SEAT, 2.85, 1.05); inLabel.write(`${lead}받은 열 ${q1.toFixed(0)} J${ctx.advanced ? ` · ${ctx.values.hotT} K` : ''}`);
         outSpot.set(SEAT + 0.3, 0.05, 1.3); outLabel.write(`${lead}방출한 열 ${q2.toFixed(0)} J${ctx.advanced ? ` · ${ctx.values.coldT} K` : ''}`);
-        workSpot.set(2.6, ENGINE.axle - 1.2, 0); workLabel.write(`${lead}한 일 <b>${w.toFixed(0)} J</b><br>열효율 ${percent(e)} %${ctx.advanced ? `<br>열효율의 한계 ${percent(mill.cap)} %` : ''}`);
+        workSpot.set(2.6, ENGINE.axle - 1.2, 0); workLabel.write(`${lead}한 일 <b>${w.toFixed(0)} J</b><br>열효율 ${mill.stuck ? '–' : `${percent(e)} %`}${ctx.advanced ? `<br>열효율의 한계 ${percent(mill.cap)} %` : ''}`);
       },
     };
 

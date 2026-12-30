@@ -101,6 +101,9 @@ function angleLimit(r0, sys) {
 const perihelionOf = (p) => ({ r: p.a * (1 - p.e), v: Math.sqrt(GM * (1 + p.e) / (p.a * (1 - p.e))) * KMS, ang: 0 });
 const lines2 = (q) => [1, 0].map((k) => ({ trace: `${q}${k}`, color: [GOLD, '#9aa7c7'][k], name: ['이번', '앞'][k] }));
 const onEarth = (v) => v.scene === 'earth', onSunScene = (v) => v.scene !== 'earth';
+// The prediction (the Sun and a planet). answered: its answer is marked (결과), once the planet, with gravity taken away
+// after a guess, has reached the edge of the board.
+let answered = false;
 const isPair = (v) => onSunScene(v) && v.center === 'pair', isSun = (v) => onSunScene(v) && v.center !== 'pair';   // (the double star: advanced only — the frame puts the choice back on leaving)
 
 export default {
@@ -176,6 +179,8 @@ export default {
       { id: 'numbers', label: '값', kind: 'toggle' },
     ],
     inquiry: [
+      { id: 'guess', label: '예측: 중력이 없다면 행성은', kind: 'choice', value: '', when: isSun,
+        options: [{ id: 'stop', label: '그 자리에 멈춘다' }, { id: 'out', label: '태양 반대쪽으로 곧게 간다' }, { id: 'on', get label() { return answered ? '가던 방향으로 곧게 간다 (결과)' : '가던 방향으로 곧게 간다'; } }] },
       { id: 'table', label: '기록 표', kind: 'table', rows: 8, wide: true, when: isSun, text: '행성이 한 바퀴를 돌면 한 줄씩 적힙니다(같은 설정은 한 번만).',
         columns: [{ label: '처음<br>거리', unit: 'AU' }, { label: '처음<br>속력', unit: 'km/s' }, { label: '근일점<br>거리', unit: 'AU', result: true },
           { label: '원일점<br>거리', unit: 'AU', result: true }, { label: '긴반지름<br>a', unit: 'AU', result: true }, { label: '주기<br>T', unit: '년', result: true },
@@ -193,6 +198,14 @@ export default {
           { label: '주기', unit: '시간', result: true }, { label: '지구의<br>중력', unit: 'N', result: true }, { label: '가속도', unit: 'm/s²', result: true },
           { label: 'T² ÷ r³', unit: '시간²/(만 km)³', result: true }] },
       { id: 'twoSats', label: '반지름이 r, 2r인 두 위성', kind: 'action', when: onEarth },
+      { id: 'sunThink', label: '생각해 볼 것', kind: 'note', when: isSun,
+        text: '① "타원의 요소", "두 초점까지의 거리", "값"을 켜고 재생하면 행성에서 두 초점까지의 거리의 합은 달라지나요?<br>② "같은 시간 동안 쓸고 지나간 면적"을 켜고 재생하면 "쓸고 지나간 면적과 이동 거리" 그래프에서 구간마다 같은 것은 면적인가요, 이동 거리인가요?<br>③ "행성 고르기"에서 수성, 금성, 지구, 화성을 골라 한 바퀴씩 돌리면 기록 표의 T² ÷ a³은 행성마다 다른가요?' },
+      { id: 'sunThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: isSun,
+        text: '"처음 속도의 방향 (바깥쪽 +)"을 30°로 바꿔 한 바퀴 돌리면 기록 표에서 처음 거리와 근일점 거리는 같은가요?' },
+      { id: 'pairThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: isPair,
+        text: '① "별 A의 질량"을 A = 2 × B, A = 4 × B로 키워 재생하면 질량 중심에 더 가까이에서 도는 별은 어느 쪽인가요?<br>② 질량을 바꿀 때마다 한 바퀴씩 돌리면 기록 표의 T² × (M<sub>A</sub> + M<sub>B</sub>) ÷ a³은 달라지나요?' },
+      { id: 'earthThink', label: '생각해 볼 것', kind: 'note', when: onEarth,
+        text: '① "인공위성의 질량"을 바꿔 가며 한 바퀴씩 돌리면 기록 표의 속력, 주기, 지구의 중력 가운데 달라지는 것은 어느 것인가요?<br>② "반지름이 r, 2r인 두 위성"을 누르면 더 빠르게 도는 것은 반지름이 r인 위성인가요, 2r인 위성인가요?<br>③ "궤도 반지름"을 42,200 km쯤으로 키워 한 바퀴 돌리면 기록 표의 주기는 지구가 한 바퀴 자전하는 24시간과 비교해 어떤가요?' },
     ],
   },
 
@@ -362,7 +375,7 @@ export default {
     let want = speedSet(), wantDir = 0, quiet = false;   // want: the speed the student chose (kept when the range at another distance cuts it); quiet: the scene sets a value itself
     // run: the model time (years), gravity on or off, three bodies or one; each body: its state (AU, AU/yr — for the double star the
     // separation of B from A), the orbit set, what was measured
-    const run = { t: 0, grav: true, trio: false, n: 1, sys: SUN_SYS, fScale: 1, sweeps: [], sector: null, span: 0.1, nextMark: MARK, nextCut: 0.1, stoppedAt: null };
+    const run = { t: 0, grav: true, guessed: false, trio: false, n: 1, sys: SUN_SYS, fScale: 1, sweeps: [], sector: null, span: 0.1, nextMark: MARK, nextCut: 0.1, stoppedAt: null };
     const pullAt = (r, b) => (run.sys.mA ? G_SI * run.sys.mA * run.sys.mB * M_SUN * M_SUN / (r * AU_M) ** 2 : forceOf(r, b.m));   // N
     function setBody(b, r0, v0, m, ang = 0) {   // v0: km/s of the body moved by hand; ang: degrees
       const sys = run.sys, u = v0 / sys.kv / KMS, a = ang * RAD;
@@ -380,7 +393,7 @@ export default {
       }
       run.sys = sysNow();
       const { r, v, ang } = startOf(), p = chosen();
-      Object.assign(run, { t: 0, grav: true, trio: false, n: 1, stoppedAt: null });
+      Object.assign(run, { t: 0, grav: true, guessed: false, trio: false, n: 1, stoppedAt: null });
       setBody(bodies[0], r, v, p ? p.m : M_EARTH, ang);
       bodies[0].mesh.material.color.setHex(p ? p.color : bodies[0].color);
       if (ctx.values._trio) { quiet = true; ctx.set('_trio', false); quiet = false; }
@@ -467,7 +480,11 @@ export default {
         if (run.t - lead.lastPt >= PT - 1e-12) for (let i = 0; i < run.n; i++) { const b = bodies[i]; b.lastPt = run.t; b.pts.push(sceneAt(b.s[0], b.s[1])); }
         if (run.t >= run.nextMark - 1e-12) { run.nextMark += MARK; for (let i = 0; i < run.n; i++) bodies[i].dots.push(sceneAt(bodies[i].s[0], bodies[i].s[1])); }
         if (run.t >= run.nextCut - 1e-12) cutSector();
-        if (!run.grav && !onBoard(lead.s[0], lead.s[1])) { run.stoppedAt = run.t; stopSoon = true; break; }
+        if (!run.grav && !onBoard(lead.s[0], lead.s[1])) {
+          run.stoppedAt = run.t; stopSoon = true;
+          if (run.guessed && ctx.values.guess && !answered) { answered = true; ctx.set('guess', ctx.values.guess); }   // (the answer of the prediction: its option is written anew)
+          break;
+        }
       }
       for (let i = 0; i < run.n; i++) {   // the last turn only (the path, the marks)
         const b = bodies[i], keep = run.grav ? b.orbit.period : Infinity;
@@ -1051,6 +1068,7 @@ export default {
       if (id === 'trio') startTrio();
       if (id === 'nograv') {   // gravity switched off from this moment (put back by "처음으로" or by touching the planet)
         if (run.trio || run.stoppedAt !== null) toStart();   // (stopped at the edge: from the start again, or "play" below would bring gravity back)
+        if (run.grav) run.guessed = Boolean(ctx.values.guess);   // (a guess had been made when gravity went)
         run.grav = false; run.sector = null; ctx.setPlaying(true); moved = true;
       }
     });
@@ -1071,7 +1089,7 @@ export default {
       if (kept.length < table.rows.length) { table.clear(); kept.forEach((row) => table.add(row)); }
     });
 
-    fitSpeed(false); toStart(); toStart2(); lawLines();
+    answered = false; fitSpeed(false); toStart(); toStart2(); lawLines();
     return {
       state: () => ({ run, bodies: bodies.slice(0, run.n).map((b) => ({ s: b.s, orbit: b.orbit, peri: b.peri, aphe: b.aphe, period: b.period, m: b.m, circle: b.circle, ang: b.ang, v0: b.v0, r0: b.r0 })) }),
       update: names.wrap(() => {

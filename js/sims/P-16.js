@@ -39,6 +39,9 @@ function hue(nm) {
 const tintOf = (f) => (f > 7.9 ? [180, 140, 255] : hue(2998 / f));   // of a frequency (10^14 Hz); the ultraviolet, which is not seen, is drawn pale violet
 const rad = (deg) => deg * Math.PI / 180;
 const onGlow = (values) => values.scene === 'glow', onBeam = (values) => values.scene === 'beam';   // which arrangement an item of a menu belongs to
+// The prediction (the photoelectric effect). answered: its answer is marked (결과), once the ultraviolet lamp, in a trial
+// begun after a guess, has brought the leaves together.
+let answered = false;
 const H = 6.626e-34, CHARGE = 1.602e-19;   // Planck's constant (J s); the charge of an electron (C)
 // what is sent at the two slits: its mass (kg; kg: as it is written) and the name of what sends it
 const KINDS = {
@@ -107,10 +110,20 @@ export default {
       { id: 'numbers', label: '값', kind: 'toggle' },
     ],
     inquiry: [
+      { id: 'guess', label: '예측: 벌어진 금속박은 자외선등을 비추면', kind: 'choice', value: '', when: (v) => onGlow(v) && v.sign !== 'plus' && !v.pane,   // (not where the plate is charged positive or the glass is in: the leaves then stay as they are)
+        options: [{ id: 'wider', label: '더 벌어진다' }, { id: 'same', label: '그대로이다' }, { id: 'closer', get label() { return answered ? '오므라든다 (결과)' : '오므라든다'; } }] },
       { id: 'table', label: '기록 표', kind: 'table', wide: true, rows: 8, when: onGlow, text: '빛을 비추다가 멈추거나 금속박이 다 오므라들면 한 줄씩 적힙니다.',
         columns: [{ label: '금속판', advanced: true }, { label: '검전기의<br>전하', advanced: true }, { label: '빛' }, { label: '빛의<br>세기' }, { label: '진동수', unit: '×10¹⁴ Hz' }, { label: '금속박', result: true }, { label: '비춘<br>시간', unit: 's', result: true }] },
       { id: 'table2', label: '기록 표', kind: 'table', wide: true, rows: 8, when: onBeam, text: '슬릿판을 끼우고 쏘다가 멈추거나 값을 바꾸면 한 줄씩 적힙니다.',
         columns: [{ label: '입자', advanced: true }, { label: '속력' }, { label: '운동량', unit: '×10<sup>−24</sup> kg·m/s', result: true }, { label: '물질파<br>파장', unit: 'pm', result: true }, { label: '슬릿<br>간격', unit: 'nm', advanced: true }, { label: '무늬<br>간격', unit: 'μm', result: true }, { label: '도달한<br>수', unit: '개', result: true }] },
+      { id: 'glowThink', label: '생각해 볼 것', kind: 'note', when: onGlow,
+        text: '① "다시 대전하기"를 누르고 스마트폰 조명을 비추며 "조명의 수"를 1개, 2개, 3개로 늘리면 기록 표의 금속박은 달라지나요?<br>② "광자(모형)"와 "광전자(모형)"를 켜고 스마트폰 조명과 자외선등을 차례로 비추면 아연판에서 광전자가 튀어나오는 것은 어느 빛일 때인가요?<br>③ "값"을 켜고 두 빛의 진동수를 아연의 문턱 진동수와 비교하면 문턱 진동수보다 큰 것은 어느 빛인가요?' },
+      { id: 'glowThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: onGlow,
+        text: '① "진동수를 정하는 등"의 진동수를 바꿔 가면 "운동 에너지–진동수" 그래프의 점이 0보다 커지기 시작하는 진동수는 "금속판"이 아연일 때와 나트륨일 때 같은가요?<br>② 12.0 ×10¹⁴ Hz에서 "빛의 세기"를 1, 2, 3으로 바꾸면 "운동 에너지–진동수"와 "광전자 수–빛의 세기" 그래프 가운데 점이 더 높아지는 것은 어느 쪽인가요?' },
+      { id: 'beamThink', label: '생각해 볼 것', kind: 'note', when: onBeam,
+        text: '① "쏘는 빠르기"를 "1초에 2개"로 하고 재생하면 전자 하나는 검출 스크린의 한 곳에 찍히나요, 여러 곳에 퍼져 찍히나요?<br>② "입자라면 예상되는 무늬"를 켜고 "쏘는 빠르기"를 "1초에 200개"로 올려 전자가 1000개쯤 쌓이면 검출 스크린의 무늬는 그 예상과 같은가요?<br>③ "전자의 속력"을 1.0, 1.5, 2.0 ×10⁷ m/s로 바꿔 가며 쏘면 기록 표의 물질파 파장과 무늬 간격은 어떻게 달라지나요?' },
+      { id: 'beamThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: onBeam,
+        text: '① "전자의 속력"을 1.5 ×10⁷ m/s로 두고 "입자"를 바꿔 가며 쏘면 기록 표에서 운동량이 거의 같은 전자, 중성자, 풀러렌의 물질파 파장은 서로 비슷한가요?<br>② "슬릿 사이의 간격"을 150 nm, 250 nm, 350 nm로 바꿔 가며 쏘면 기록 표의 무늬 간격은 어떻게 달라지나요?' },
     ],
   },
 
@@ -195,7 +208,7 @@ export default {
     // that charge off. run: what has gone on since the light, the plate or the charge was last changed.
     const FULL = 8, RAIN = 10, FALL = 3.4, GRAIN = 30;   // (RAIN: photons of the model a second for the strength 1; FALL: how fast they are drawn to move; GRAIN: a photon or an electron of the model is this part of the plate across)
     let q = -1;
-    const run = { shone: 0, from: -1, tell: null, line: null, done: null }, flying = [], freed = [];
+    const run = { shone: 0, from: -1, tell: null, line: null, done: null, guessed: false }, flying = [], freed = [];   // (guessed: a guess had been made when this trial began)
     let pour = 0;
     const sign = () => (ctx.advanced && ctx.values.sign === 'plus' ? 1 : -1);
     const metal = () => METALS[ctx.advanced ? ctx.values.metal : 'zinc'], threshold = () => metal().work / PLANCK;
@@ -254,8 +267,15 @@ export default {
     function advance(t, dt) {
       const one = light();
       if (one) {
+        if (!run.shone) run.guessed = Boolean(ctx.values.guess);
         run.shone += dt;
-        if (q < 0) { q = Math.min(0, q + one.power * share(one) * dt / FULL); if (q === 0) { run.done = run.shone; note(); } }
+        if (q < 0) {
+          q = Math.min(0, q + one.power * share(one) * dt / FULL);
+          if (q === 0) {
+            run.done = run.shone; note();
+            if (run.guessed && ctx.values.light === 'uv' && ctx.values.guess && !answered) { answered = true; ctx.set('guess', ctx.values.guess); }   // (the answer of the prediction: its option is written anew)
+          }
+        }
       }
       ctx.traces.leaf.add(t, angle());
       // the model
@@ -621,7 +641,7 @@ export default {
     ctx.on('mode', () => { moved = true; if (ctx.advanced === wasAdvanced) return; wasAdvanced = ctx.advanced; accord(); scene().mode(); });
 
     ctx.traces.k0.add(0, NaN); ctx.traces.n0.add(0, NaN);   // (no value: a press on the graph never reads them)
-    begin(); beamScene.leave(); glowScene.enter();
+    answered = false; begin(); beamScene.leave(); glowScene.enter();
     return {
       beam: () => ({ kind: kind().name, gap: gap(), speed: speed(), push: push(), lambda: lambda(), fringe: fringe(), chance, count: run2.at.length, bins: run2.bins, card: card.position.toArray(), strip: STRIP }),
       glow: () => ({ q, angle: angle(), light: light(), share: light() ? share(light()) : 0, threshold: threshold(), shone: run.shone, flying: flying.length, freed: freed.length }),

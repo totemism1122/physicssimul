@@ -35,6 +35,9 @@ const reach = (angle, w) => (L0 + EXT * pull(angle, w)) * Math.sin(angle / 2 * R
 const BLUE = 0x2f6fd6, RED = 0xd9584a, ORANGE = 0xe0912f, PURPLE = 0x8a4fc4, LILAC = 0xb69ad8, GREEN = 0x2e9d5b;
 const onScalesV = (v) => v.scene === 'scales', onTableV = (v) => v.scene === 'table', onSlopeV = (v) => v.scene === 'slope';
 const together = (v) => onScalesV(v) && v.count === 'two' && !v.free;
+// The prediction (the two spring scales). answered: its answer is marked (결과), once the demonstration, begun after a
+// guess, has opened the scales to the widest angle.
+let answered = false;
 
 export default {
   premise: (v, advanced) => (onSlopeV(v) ? `실과 도르래의 질량과 마찰, 공기 저항은 없다고 봅니다${v.mu === 'none' || (advanced && v.muS !== 'same') ? '' : '. 정지 마찰 계수도 운동 마찰 계수와 같다고 봅니다(실제로는 조금 더 큽니다)'}. 중력 가속도는 9.8 m/s², 힘의 화살표는 1 N에 0.6 cm입니다`
@@ -97,6 +100,8 @@ export default {
       { id: 'numbers', label: '값', kind: 'toggle' },
     ],
     inquiry: [
+      { id: 'guess', label: '예측: 각을 벌리면 저울의 눈금은', kind: 'choice', value: '', when: together,
+        options: [{ id: 'less', label: '작아진다' }, { id: 'same', label: '그대로이다' }, { id: 'more', get label() { return answered ? '커진다 (결과)' : '커진다'; } }] },
       { id: 'table', label: '기록 표', kind: 'table', rows: 8, wide: true, when: onScalesV, text: '걸이나 손잡이를 끌어 놓을 때마다(재생하면 30°마다) 저울의 눈금이 적힙니다.',
         columns: [{ label: '두 저울<br>사이의 각', unit: '°' }, { label: '저울 1', unit: 'N' }, { label: '저울 2', unit: 'N' }, { label: '저울 3', unit: 'N', advanced: true },
           { label: '눈금의 합', unit: 'N', result: true }, { label: '추의 무게', unit: 'N' }] },
@@ -108,6 +113,18 @@ export default {
       { id: 'table3', label: '기록 표', kind: 'table', rows: 8, wide: true, when: onSlopeV, text: '재생 단추로 손을 놓은 뒤 멈출 때마다 한 줄씩 적힙니다. 1초가 되기 전에 끝에 닿으면 1초 칸은 비어 있습니다.',
         columns: [{ label: 'A 질량', unit: 'kg' }, { label: 'B 질량', unit: 'kg' }, { label: '기울기', unit: '°' }, { label: '마찰<br>계수' }, { label: '가속도', unit: 'm/s²', result: true },
           { label: '걸린<br>시간', unit: 's', result: true }, { label: '이동<br>거리', unit: 'm', result: true }, { label: '나중<br>속력', unit: 'm/s', result: true }, { label: '1초 뒤<br>속력', unit: 'm/s', result: true }, { label: '1초 뒤<br>이동 거리', unit: 'm', result: true }] },
+      { id: 'scalesThink', label: '생각해 볼 것', kind: 'note', when: onScalesV,
+        text: '① 재생이 끝난 뒤 기록 표에서 눈금의 합이 추의 무게와 같은 줄은 "두 저울 사이의 각"이 몇 도일 때인가요?<br>② "힘 화살표"와 "알짜힘"을 켜고 각을 바꾸면 F₁ + F₂ 화살표는 길이나 방향이 달라지나요?<br>③ "성분"과 "값"을 켜고 각을 바꾸면 두 저울이 당기는 힘의 연직 성분의 합은 추의 무게와 비교해 어떤가요?' },
+      { id: 'scalesThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: onScalesV,
+        text: '① "저울의 수"를 3개로 하고 "값"을 켜면 추의 무게와 같은 것은 눈금의 합인가요, 세 저울이 당기는 힘의 알짜힘인가요?<br>② "저울의 수"를 2개로 되돌리고 "추의 무게"를 4 N으로 바꾸면 저울 하나의 눈금이 추의 무게와 같아지는 각은 2 N일 때와 같은가요?' },
+      { id: 'tableThink', label: '생각해 볼 것', kind: 'note', when: onTableV,
+        text: '① "알짜힘"과 "값"을 켜면 직각을 이루는 6 N과 8 N의 알짜힘의 크기는 두 힘의 크기를 더한 값과 같은가요?<br>② 재생하면 "알짜힘–두 힘 사이의 각" 그래프에서 두 힘 사이의 각이 커질수록 알짜힘의 크기는 어떻게 달라지나요?<br>③ "힘의 수"를 3개, "F₂의 방향"을 90°로 하고 "핀 뽑기"를 켠 채 "F₃의 방향"을 바꿔 "평형"이 되게 하면 F₃은 ①의 알짜힘과 크기와 방향이 어떤가요?' },
+      { id: 'tableThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: onTableV,
+        text: '① "힘의 수"를 2개로 하고 "알짜힘"과 "평형을 이루는 힘"을 켜면 평형을 이루는 힘 화살표는 F₁ + F₂ 화살표와 크기와 방향이 어떤가요?<br>② "두 방향으로 나누기"와 "값"을 켜고 방향 2의 손잡이를 돌려 90°에 맞추면 나눈 두 힘의 크기는 F₁, F₂의 크기와 비교해 어떤가요?' },
+      { id: 'slopeThink', label: '생각해 볼 것', kind: 'note', when: onSlopeV,
+        text: '① 재생해 손을 놓으면 "속력–시간" 그래프에서 A의 속력은 시간에 따라 어떻게 변하나요?<br>② "값"을 켜고 "A의 질량"을 3 kg, 4 kg, 5 kg으로 바꿔 재생하면 A가 움직이지 않는 것은 B의 무게와 A의 중력의 빗면 방향 성분이 어떠할 때인가요?<br>③ A와 B의 질량을 모두 3 kg으로 하고 "운동 마찰 계수"를 없음, 0.2, 0.4로 바꿔 가며 재생하면 기록 표의 가속도는 어떻게 달라지나요?' },
+      { id: 'slopeThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: onSlopeV,
+        text: '① "가속도 화살표"를 켜고 재생 도중에 "실 끊기"를 누르면 A의 가속도 화살표는 방향이 어떻게 바뀌나요?<br>② A와 B가 모두 3 kg일 때 "운동 마찰 계수"를 0.2, "정지 마찰 계수"를 0.3, 0.5, 0.7로 바꿔 재생하면 A가 움직이지 않는 것은 어느 값일 때인가요?' },
     ],
   },
 
@@ -613,7 +630,9 @@ export default {
     });
 
     // ---------- the demonstration: the sleeves open slowly from 0° to the widest angle ----------
+    answered = false;
     let demoAngle = 0;
+    const sweep = { on: false, from: 0, guessed: false };   // (the opening now going on: the angle it began from, and whether a guess had been made by then)
     ctx.on('play', (on) => {
       playing = on; moved = true;
       if (!on || !onScales()) return;
@@ -629,17 +648,24 @@ export default {
     ctx.on('tick', (t, dt) => {
       if (!dt || stopSoon || !onScales() || mode() !== 'two') return;   // (a tick while not playing is one step at a time)
       if (ctx.locked.has('angle')) { if (playing) stopSoon = true; return; }
+      if (!sweep.on) Object.assign(sweep, { on: true, from: demoAngle, guessed: Boolean(ctx.values.guess) });
       demoAngle = Math.min(MOST, demoAngle + RATE * dt);
       const to = Math.floor(demoAngle + 1e-9);
       if (to !== ctx.values.angle) {
         quiet = true; ctx.set('angle', to); quiet = false;
         if (to % 30 === 0) record();
       }
-      if (demoAngle >= MOST && playing) stopSoon = true;
+      if (demoAngle >= MOST) {
+        if (playing) stopSoon = true;
+        // (the answer of the prediction, after an opening of 30° or more begun with a guess made: its option is written anew)
+        if (sweep.guessed && sweep.from <= MOST - 30 && ctx.values.guess && !answered) { answered = true; ctx.set('guess', ctx.values.guess); }
+        sweep.on = false;
+      }
     });
     ctx.on('action', (id) => {
       if (id !== 'reset' || !onScales()) return;
       quiet = true; if (!ctx.locked.has('angle')) ctx.set('angle', 0); quiet = false;
+      sweep.on = false;
       if (mode() === 'free') holdFromLayout();   // (held by hand: the hands go back to where the sleeves would be at that angle)
       if (mode() === 'three') { round.splice(0, 3, ...ROUND); delete guesses.three; }
       if (mode() === 'free3') { round.splice(0, 3, ...ROUND); holdFromLayout(); }   // (three held by hand: back to where the ring held them)
@@ -649,7 +675,8 @@ export default {
     ctx.on('change', (id) => {
       moved = true;
       if (!onScales()) return;
-      if (id === 'angle') { note(); if (!quiet) { demoAngle = ctx.values.angle; if (playing) ctx.setPlaying(false); } }
+      if (['scene', 'count', 'free', 'load'].includes(id)) sweep.on = false;   // (another arrangement: the opening begins anew)
+      if (id === 'angle') { note(); if (!quiet) { demoAngle = ctx.values.angle; sweep.on = false; if (playing) ctx.setPlaying(false); } }
       if (id === 'count' && ctx.values.count === lastCount) return;   // (the same choice pressed again)
       if (id === 'count') { lastCount = ctx.values.count; if (!quiet && playing) ctx.setPlaying(false); if (ctx.values.free && ctx.values.count !== 'one') holdFromLayout(); note(); record(); }
       if (id === 'free') { if (playing) ctx.setPlaying(false); if (ctx.values.free) holdFromLayout(); else note(); }

@@ -46,6 +46,9 @@ const ROD = 3.6, LEAD = 1.2;   // the rod at rest (36 cm); how far before the ro
 const SEEN_FOR = 0.3;   // (the barn scene) the least time, of the watching, that a shut door is seen shut
 const SHIP = 5, NOSE = 2.8, BARN = 4;   // the ship from tail to nose (50 cm), and how far its nose is ahead of its middle; the barn at rest (40 cm)
 const onRod = (v) => v.scene === 'rod', onBarn = (v) => v.scene === 'barn', onClock = (v) => !onRod(v) && !onBarn(v);
+// The prediction (the light clock). answered: its answer is marked (결과), once a round trip of the moving clock's
+// light, begun after a guess, has been written with a longer time by the observer's clock.
+let answered = false;
 const SAME = '빛이 1초에 30 cm를 간다고 두고 느리게 그렸습니다(실제로는 10억분의 1초에 30 cm). 그림은 눈에 보이는 모습이 아니라 고른 관찰자가 같은 시각에 잰 위치입니다. ';
 const cm = (y) => (Number.isFinite(y) ? `${y.toFixed(1)} cm` : '');
 const GOLD = '#e3c26b', ratio = (y) => (Number.isFinite(y) ? `${y.toFixed(2)}배` : '');
@@ -84,12 +87,24 @@ export default {
       { id: 'numbers', label: '값', kind: 'toggle' },
     ],
     inquiry: [
+      { id: 'guess', label: '예측: 움직이는 시계는 관찰자의 시계보다', kind: 'choice', value: '', when: onClock,
+        options: [{ id: 'fast', label: '빠르게 간다' }, { id: 'same', label: '똑같이 간다' }, { id: 'slow', get label() { return answered ? '느리게 간다 (결과)' : '느리게 간다'; } }] },
       { id: 'table', label: '기록 표', kind: 'table', rows: 8, wide: true, when: onClock, text: '움직이는 시계의 빛이 한 번 왕복하면, 그동안 두 시계가 센 시간이 적힙니다.',
         columns: [{ label: '관찰자' }, { label: '움직이는 쪽의<br>속력', unit: 'c' }, { label: '움직이는 시계가<br>센 시간', unit: 's' }, { label: '관찰자의 시계로<br>잰 시간', unit: 's', result: true }] },
       { id: 'table2', label: '기록 표', kind: 'table', rows: 8, wide: true, when: onRod, text: '우주선의 바늘이 막대의 왼쪽 끝을 지날 때(A)부터 오른쪽 끝을 지날 때(B)까지, 고른 관찰자가 잰 시간이 적힙니다.',
         columns: [{ label: '관찰자' }, { label: '움직이는 쪽의<br>속력', unit: 'c' }, { label: 'A에서 B까지<br>잰 시간', unit: 's' }, { label: '속력 × 시간<br>(막대의 길이)', unit: 'cm', result: true }] },
       { id: 'table3', label: '기록 표', kind: 'table', rows: 8, wide: true, when: onBarn, text: '고른 관찰자에게 두 문이 닫힌 시각이 적힙니다(재생을 시작한 때부터).',
         columns: [{ label: '관찰자' }, { label: '움직이는 쪽의<br>속력', unit: 'c' }, { label: '입구가 닫힌<br>시각', unit: 's' }, { label: '출구가 닫힌<br>시각', unit: 's' }, { label: '먼저<br>닫힌 문', result: true }] },
+      { id: 'clockThink', label: '생각해 볼 것', kind: 'note', when: onClock,
+        text: '① 지면의 관찰자로 "우주선의 속력"을 0.60c로 해서 재생하면 우주선의 시계에서 빛이 지나간 길은 지면의 시계에서보다 긴가요, 짧은가요?<br>② "관찰자"를 "우주선의 관찰자"로 바꾸고 재생하면 지면의 시계와 우주선의 시계가 센 시간을 비교한 결과는 지면의 관찰자일 때와 같은가요?<br>③ 속력 0.30c, 0.60c, 0.90c에서 표에 적힐 때까지 재생하면 기록 표의 관찰자의 시계로 잰 시간은 어떻게 달라지나요?' },
+      { id: 'clockThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: onClock,
+        text: '① 속력을 0.10c로 하면 기록 표에서 관찰자의 시계로 잰 시간은 움직이는 시계가 센 시간과 얼마나 다른가요?<br>② 속력 0.50c, 0.80c, 0.95c, 0.99c에서 표에 적힐 때까지 두면 "시간의 비–속력" 그래프의 점들은 직선 위에 놓이나요, 갈수록 가파르게 올라가나요?' },
+      { id: 'rodThink', label: '생각해 볼 것', kind: 'note', when: onRod,
+        text: '① 속력을 0.60c로 두고 "관찰자"를 바꿔 가며 재생하면 기록 표에서 A에서 B까지 잰 시간이 더 짧은 관찰자는 누구인가요?<br>② 같은 기록 표에서 속력 × 시간(막대의 길이)이 더 짧은 쪽은 막대에 대해 멈춰 있는 관찰자인가요, 움직이는 관찰자인가요?<br>③ 지면의 관찰자로 재생하면 우주선의 몸통(멈춰 있을 때 막대와 길이가 같음)은 막대보다 긴가요, 짧은가요?' },
+      { id: 'rodThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: onRod,
+        text: '① 속력을 0.30c, 0.80c로 바꿔 가며 두 관찰자로 재생하면 "막대의 길이–속력" 그래프에서 속력에 따라 달라지는 것은 지면과 우주선 가운데 어느 쪽의 점인가요?<br>② 속력이 0.80c일 때 기록 표에서 우주선의 관찰자가 잰 막대의 길이는 지면의 관찰자가 잰 길이의 몇 배인가요?' },
+      { id: 'barnThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: onBarn,
+        text: '① 속력을 0.80c로 두고 "값"을 켜면 우주선과 헛간 가운데 더 긴 것은 지면의 관찰자와 우주선의 관찰자에게 각각 어느 쪽인가요?<br>② 우주선의 관찰자로 재생하면 입구와 출구가 함께 닫혀 있는 때가 있나요?' },
     ],
   },
 
@@ -194,7 +209,7 @@ export default {
     // mine: the observer's time since the start (s); own: what the moving clock has counted by then (mine ÷ γ);
     // shift: how far the moving side has gone. trail: where the moving clock's light was at each 1/DOTS s of the
     // observer's time, for its last round trip. A round trip that the speed was not changed in is written in the table.
-    const state = { mine: 0, own: 0, shift: 0, next: 0, trail: [], laps: 0, lapAt: 0, clean: true, done: false, hold: 0, held: [] };   // (done: the pass is over; hold: how much longer the scene stands still, and held: the doors kept down meanwhile)
+    const state = { mine: 0, own: 0, shift: 0, next: 0, trail: [], laps: 0, lapAt: 0, clean: true, guessed: false, done: false, hold: 0, held: [] };   // (guessed: a guess had been made when this round trip began; done: the pass is over; hold: how much longer the scene stands still, and held: the doors kept down meanwhile)
     const tried = new Map();   // the speeds tried (in hundredths of c) and the ratio of the two times found at each
     function plot() {
       const top = Math.max(0, ...tried.keys());
@@ -212,7 +227,7 @@ export default {
     const moving = () => (ctx.values.observer === 'ground' ? 'ship' : 'ground');
     const climb = (time) => L * (1 - Math.abs(2 * (time / TICK - Math.floor(time / TICK)) - 1));   // how high the light of a clock is over its lower mirror when the clock has counted this long
     const wrap = (x) => { const h = half(); return ((x + h) % (2 * h) + 2 * h) % (2 * h) - h; };
-    function restart() { Object.assign(state, { mine: 0, own: 0, shift: 0, next: 0, trail: [], laps: 0, lapAt: 0, clean: true, done: false, hold: 0, held: [] }); moved = true; }
+    function restart() { Object.assign(state, { mine: 0, own: 0, shift: 0, next: 0, trail: [], laps: 0, lapAt: 0, clean: true, guessed: false, done: false, hold: 0, held: [] }); moved = true; }
     // (the rod scene) One pass, by the observer's time: the moving side goes LEAD before the needle is over the rod's
     // left end (a), then the rod's length as this observer finds it (len) to its right end (b), then LEAD more (end).
     // (the barn scene) The moving side goes its lead before the nose is at the way in (o), and on until the tail is
@@ -318,6 +333,7 @@ export default {
     function advance(dt) {
       if (passing()) { go(dt); return; }
       const beta = ctx.values.speed, g = gamma(beta), u = beta * C * (moving() === 'ship' ? 1 : -1), t0 = state.mine, p0 = state.own, s0 = state.shift;
+      if (!t0) state.guessed = Boolean(ctx.values.guess);
       state.mine += dt; state.own += dt / g; state.shift += u * dt;
       for (; state.next <= state.mine; state.next += 1 / DOTS) { const f = state.next - t0; state.trail.push({ x: s0 + u * f, own: p0 + f / g }); }
       const keep = Math.min(MOST - 30, Math.ceil(g * TICK * DOTS));
@@ -329,8 +345,10 @@ export default {
           if (!ctx.tables.table.rows.some((one) => one[0] === row[0] && one[1] === row[1])) ctx.tables.table.add(row);
           const k = Math.round(beta * 100);
           if (!tried.has(k)) { tried.set(k, (at - state.lapAt) / TICK); plot(); }
+          // (the answer of the prediction, where the two times are written apart: its option is written anew)
+          if (state.guessed && row[3] !== row[2] && ctx.values.guess && !answered) { answered = true; ctx.set('guess', ctx.values.guess); }
         }
-        Object.assign(state, { laps, lapAt: at, clean: true });
+        Object.assign(state, { laps, lapAt: at, clean: true, guessed: Boolean(ctx.values.guess) });
       }
     }
 
@@ -495,6 +513,7 @@ export default {
       if (!ctx.advanced && fit !== ctx.values.speed) { quiet = true; ctx.set('speed', fit); quiet = false; }
     });
 
+    answered = false;
     return {
       barn: () => ({ ...pass(), mine: state.mine, done: state.done, ground: ground.position.x, ship: ship.position.x, squeeze: [ship.scale.x, ground.scale.x], doors: doors.map((one) => one.position.y < HIGH) }),
       rod: () => ({ ...pass(), mine: state.mine, done: state.done, ground: ground.position.x, ship: ship.position.x, squeeze: [ship.scale.x, ground.scale.x], seen: pennants.map((one) => one.visible), found: { ground: [...found.ground], ship: [...found.ship] } }),

@@ -240,6 +240,8 @@ const isHole = (v) => v.scene === 'hole';
 const isNear = (v) => isHole(v) && Number(v.mass) >= 1 && v.look4 === 'near';   // scene 4: the black hole seen close by
 const isShip = (v) => v.scene === 'ship';
 const isSpace = (v) => isShip(v) && v.place !== 'earth';
+// The prediction (the elevator). answered: its answer is marked (결과), once a free fall, begun after a guess, has ended.
+let answered = false;
 
 export default {
   premise: (v, adv) => {
@@ -341,6 +343,8 @@ export default {
       { id: 'numbers', label: '값', kind: 'toggle', value: true },
     ],
     inquiry: [
+      { id: 'guess', label: '예측: 자유 낙하하는 동안 물줄기는', kind: 'choice', value: '', when: isLift,
+        options: [{ id: 'more', label: '더 세게 나온다' }, { id: 'same', label: '그대로 나온다' }, { id: 'none', get label() { return answered ? '나오지 않는다 (결과)' : '나오지 않는다'; } }] },
       // (advanced, the user, 2026-12-06: everything added to scenes 1 and 2 this time belongs to the advanced mode)
       { id: 'liftLog', label: '기록 표', kind: 'table', rows: 16, wide: true, advanced: true, when: isLift,
         text: '운행의 한 단계가 끝날 때마다 한 줄씩 적힙니다. 가속도와 관성력은 위쪽을 +로 적습니다.',
@@ -350,6 +354,22 @@ export default {
         text: '공이 스크린에 닿을 때마다 한 줄씩 적힙니다. 떨어진 거리는 우주선 안에서 잰 값입니다.',
         columns: [{ label: '장소' }, { label: '우주선의<br>가속도', unit: 'g' }, { label: '공의<br>속력', unit: 'm/s' }, { label: '빛이<br>떨어진 거리', unit: 'cm', result: true },
           { label: '공이<br>떨어진 거리', unit: 'cm', result: true }, { label: '실제 빛이<br>떨어질 거리', unit: 'm', result: true }] },
+      { id: 'liftThink', label: '생각해 볼 것', kind: 'note', when: isLift,
+        text: '① "운행"을 "위로"와 "아래로"로 바꿔 가며 재생하면 "저울의 눈금–시간" 그래프에서 엘리베이터가 빨라지는 동안의 눈금은 멈춰 있을 때와 비교해 각각 어떤가요?<br>② "가속도의 크기"를 5.0 m/s²로 키워 재생하면 빨라지는 동안의 눈금과 멈춰 있을 때 눈금의 차이는 어떻게 달라지나요?<br>③ "관찰자"를 "안에서 봄"으로 바꾸고 "값"을 켜고 재생하면 관성력의 방향은 엘리베이터의 가속도 방향과 서로 어떤가요?' },
+      { id: 'liftThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: isLift,
+        text: '"운행"을 "위로 가다 멈춤"으로 바꿔 재생하면 기록 표의 줄마다 "저울의 눈금"과 "관성력 (안에서 볼 때)"을 더한 값은 서로 어떤가요?' },
+      { id: 'carThink', label: '생각해 볼 것', kind: 'note', when: isCar,
+        text: '① "값"을 켜고 "자동차의 속력"을 5, 10, 15 m/s로 높이면 인형이 기운 각은 어떻게 달라지나요?<br>② "관찰자"를 "밖에서 봄"과 "안에서 봄"으로 바꿔 가며 보면 "안에서 봄"일 때만 "값"에 나타나는 힘은 원의 안쪽과 바깥쪽 가운데 어느 쪽을 향하나요?' },
+      { id: 'pairThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: isPair,
+        text: '① "힘 화살표"와 "밖을 보기"를 켜면 지표면에 정지한 엘리베이터와 우주에서 가속하는 엘리베이터에서 사람에게 아래로 그려진 힘은 각각 무엇인가요?<br>② "두 엘리베이터"를 "자유 낙하 / 우주에 정지"로 바꾸고 "공 놓기"를 누르면 두 엘리베이터에서 놓은 공은 각각 어떻게 되나요?' },
+      { id: 'shipThink', label: '생각해 볼 것', kind: 'note', when: isShip,
+        text: '① "관찰자"를 "밖에서 봄"과 "안에서 봄"으로 바꿔 가며 재생하면 빛이 지나간 길은 각각 곧은가요, 휘었나요?<br>② "값"을 켜고 "우주선의 가속도"를 0.00 g, 1.00 g, 2.00 g로 바꿔 가며 재생하면 빛이 떨어진 거리는 어떻게 달라지나요?<br>③ "장소"를 "지표면"으로 바꿔 재생하면 빛이 떨어진 거리는 우주 공간에서 1.00 g로 가속할 때와 서로 어떤가요?' },
+      { id: 'shipThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: isShip,
+        text: '"공을 빛과 같은 속력으로"를 켜고 재생하면 기록 표에서 빛이 떨어진 거리와 공이 떨어진 거리는 서로 어떤가요?' },
+      { id: 'lensThink', label: '생각해 볼 것', kind: 'note', when: isLens,
+        text: '① "값"을 켜고 "시선에서 태양 중심까지"를 4.0에서 1.0 × 태양 반지름으로 줄이면 휘어진 각은 어떻게 달라지나요?<br>② "보기"를 "중력 렌즈"로 바꾸고 "시선에서 은하 중심까지"를 0으로 줄이면 "지구에서 본 하늘" 그래프에서 먼 은하는 어떤 모양으로 보이나요?<br>③ 이어서 "은하의 질량"을 2.00 × 10¹² 태양 질량으로 키우면 그 모양의 크기는 어떻게 달라지나요?' },
+      { id: 'holeThink', label: '생각해 볼 것', kind: 'note', when: isHole,
+        text: '① "별의 질량"을 키워 가며 재생하면 "별 표면의 시계"와 "멀리 있는 시계" 가운데 더 느리게 가는 것은 어느 것인가요?<br>② "값"을 켜고 "별의 질량"을 끝까지 키우는 동안 표면의 탈출 속도는 어떤 값에 가까워지나요?<br>③ 블랙홀이 된 뒤 "금색 빛의 겨냥 높이"를 4.5에서 조금씩 낮추면 금색 빛이 지나는 길은 어떻게 달라지나요?' },
     ],
   },
 
@@ -365,6 +385,7 @@ export default {
 
   create({ T, kit, world, view, ctx }) {
     const { mat, add, box, cyl } = kit;
+    answered = false;
     if (world.userData.things) world.userData.things.visible = false;   // (the whole bench is needed)
     // (scenes 3 and 4 are out in space: the room and the bench, as the frame built them, are put away then — taken here, before
     // anything of this simulation is added)
@@ -543,7 +564,7 @@ export default {
       const AR = { g: arrowOf(cab, GREEN, 0.022), n: arrowOf(cab, BROWN, 0.022), i: dashedOf(cab, RED, 0.022), a: arrowOf(cab, ORANGE, 0.03) };
       const L = { list: labelOf(true, 0) }; L.list.keep = true;
 
-      let ride = null, t = 0, water = [], spawn = 0;
+      let ride = null, t = 0, water = [], spawn = 0, guessed = false;   // (guessed: a guess had been made when the ride began)
       const jetOf = (ge) => (ge < 0.05 ? '안 나옴' : ge > G + 0.05 ? '세게' : ge < G - 0.05 ? '약하게' : '보통');
       function stepWater(dt, a) {   // the jet, in the car: drops leave the hole at √(2g'h) and fall under g' = g + a
         const ge = G + a, out = ge > 0 ? Math.sqrt(2 * ge * HEAD) : 0, floor = (0.06 - HOLE.y) / S, wall = (0.5 - HOLE.x) / S;
@@ -569,12 +590,16 @@ export default {
         ctx.tables.liftLog.add([RIDE_NAME[ctx.values.ride] || '', seg.name, up(seg.a, 1), String(Math.round(Math.max(0, MASS * ge))), up(-MASS * seg.a, 0), jetOf(ge)]);
       }
       function advance(dt) {
+        if (t < 1e-9) guessed = Boolean(ctx.values.guess);
         const t0 = t;
         let left = Math.min(dt, ride.end - t);
         while (left > 1e-9) { const h = Math.min(left, 1 / 120); stepWater(h, rideAt(ride, t + h / 2).a); t += h; left -= h; }
         if (ctx.advanced) for (const seg of ride.segs) { const end = seg.t0 + seg.dur; if (t0 < end - 1e-9 && t >= end - 1e-9) log(seg); }
         record();
-        if (t >= ride.end - 1e-9) stopSoon = true;
+        if (t >= ride.end - 1e-9) {
+          stopSoon = true;
+          if (ctx.values.ride === 'fall' && guessed && ctx.values.guess && !answered) { answered = true; ctx.set('guess', ctx.values.guess); }   // (the answer of the prediction: its option is written anew)
+        }
         moved = true;
       }
       const cabMiddle = () => [SX, cab.position.y + 0.6, 0];
@@ -2137,11 +2162,12 @@ export default {
           // the values
           const ratio = 1 / f, esc = C * Math.sqrt(f) / 1e3, slow = 1 - rate;
           const full = !short(), rsKm = RS_SUN * (M) / 1e3, lines = [
-            (wide || !black) && !(far() && wide && !full) && `별의 질량 태양 질량의 <b>${powText(M)}</b>배`,   // (upright, a black hole, or advanced on a phone held sideways: the slider says so; the room goes to the lines under)
+            (wide ? full : !black && !far()) && `별의 질량 태양 질량의 <b>${powText(M)}</b>배`,   // (a phone held sideways, or upright with a black hole or advanced: the slider says so; the room goes to the lines under)
             !black && full && !(far() && !wide) && `블랙홀이 되는 반지름 r<sub>s</sub> ${rsKm >= 100 ? comma(rsKm) : fix(rsKm, 2)} km${ratio >= 100 ? ` (별 반지름의 1/${comma(ratio)})` : ` (별 반지름의 ${fix(f * 100, 0)}%)`}`,
-            full && !(far() && !wide) && `표면의 탈출 속도 ${black ? '30만 km/s (빛의 속력과 같음)' : `${comma(esc)} km/s`}`,
-            far() && wide && !full ? null : black ? '<b>빛이 밖으로 나오지 못합니다</b>' : `표면 시계의 빠르기 <b>${slow < 1e-3 ? `1 − ${sci(slow)}` : fix(rate, 3)}</b>${wide ? ' (멀리 있는 시계 = 1)' : ''}`,
-            far() && black && ((wide && !full) || (!wide && aimRay.hit)) ? null :   // (upright: the lines under say where it goes)
+            `표면의 탈출 속도 ${black ? '30만 km/s (빛의 속력과 같음)' : `${comma(esc)} km/s`}`,   // (on every screen: the things to think about ask for it — where the room is little, another line gives way)
+            // (a black hole: that light cannot come out is said wherever the escape speed is — "the same as light's" alone could be read as light just getting away)
+            black ? '<b>빛이 밖으로 나오지 못합니다</b>' : far() && wide && !full ? null : `표면 시계의 빠르기 <b>${slow < 1e-3 ? `1 − ${sci(slow)}` : fix(rate, 3)}</b>${wide ? ' (멀리 있는 시계 = 1)' : ''}`,
+            far() && (wide ? !full : black) ? null :   // (advanced, little room — a phone held sideways, or upright with a black hole: the escape speed's line has its place)
              aimRay.hit ? (black ? (far() ? `금색 빛: 블랙홀로 들어감${wide && full ? ' (멀리 있는 시계로는 끝없이 걸림)' : ''}` : '금색 빛: 블랙홀로 들어가 나오지 못함') : '금색 빛: 별에 부딪힘') : `금색 빛이 휘어진 각 <b>${bendText(aimRay.bend)}</b>`,
             wide && full && (black ? '별의 반지름이 r<sub>s</sub>보다 작거나 같으면 블랙홀입니다' : '질량이 클수록 같은 높이로 지나는 빛이 더 휩니다'),
             wide && full && black && '우리은하 중심의 블랙홀은 이보다 약 18배 무겁고 큽니다',
@@ -2160,14 +2186,15 @@ export default {
           const meet = (a, b) => a && b && a[3] > b[1] && a[1] < b[3] && a[2] > b[0] && a[0] < b[2];
           if (far() && tall() && v.numbers && 1.5 * rs > SR && meet(rectOf(L.round), rectOf(L.list))) L.round.l.show(false);
           // (a phone held sideways, little room: where the values reach another name, the lines that the slider or the scene
-          // shows already are left out — the mass's first, then the surface clock's rate (or that light cannot come out), then the gold ray's)
+          // shows already are left out — the mass's first (if it is there), then the surface clock's rate, then the gold ray's
+          // (a black hole: the gold ray's before that light cannot come out, which goes with the escape speed);
+          // the escape speed's line stays, the things to think about asking for it, and so do the far clock's)
           if (sq && v.numbers) {
             const others = () => Object.values(L).filter((o) => o !== L.list && !o.l.el.hidden).map(rectOf);
-            for (const k of [0, 3, 4]) {
-              if (!lines.filter(Boolean).length || !others().some((r) => meet(r, rectOf(L.list)))) break;
+            for (const k of black ? [0, 4, 3] : [0, 3, 4]) {
+              if (!others().some((r) => meet(r, rectOf(L.list)))) break;
               lines[k] = null; name(L.list, true, listBase, lines.filter(Boolean).join('<br>')); L.list.at.copy(pathSpot());
             }
-            if (!lines.filter(Boolean).length) L.list.l.show(false);
           }
           ctx.key([{ color: css(LIGHT), name: '멀리서 오는 빛' }]);
         },

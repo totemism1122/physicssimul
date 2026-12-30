@@ -36,6 +36,7 @@ const bobMass = (v, advanced) => (advanced && v.bobMass ? Number(v.bobMass) : BO
 const STEP = 0.0005;                                     // the Runge–Kutta step (s)
 const swings = (q, lineName = true) => [2, 1, 0].map((k) => ({ trace: `${q}${k}`, color: [GOLD, '#9aa7c7', '#6b7080'][k], name: lineName ? ['이번', '앞', '그 앞'][k] : undefined }));
 const newtons = (f) => `${fix(f, 2)} N`;
+let answered = false;   // the prediction's answer is shown once a puck let go after a guess has run straight on to the rim
 
 export default {
   premise: (v, advanced) => (onPend(v)
@@ -102,6 +103,9 @@ export default {
       { id: 'numbers', label: '값', kind: 'toggle' },
     ],
     inquiry: [
+      { id: 'guess', label: '예측: 줄을 놓으면 퍽은', kind: 'choice', value: '', when: (v) => onString(v) && !v.pair,
+        options: [{ id: 'tangent', get label() { return answered ? '접선 방향으로 곧게 간다 (결과)' : '접선 방향으로 곧게 간다'; } },
+          { id: 'out', label: '중심 반대쪽으로 곧게 간다' }, { id: 'curve', label: '휘어지며 멀어진다' }] },
       { id: 'table', label: '기록 표', kind: 'table', rows: 8, wide: true, when: onString, text: '한 바퀴를 돌면 한 줄씩 적힙니다(같은 설정은 한 번만. 안쪽과 바깥쪽에서는 A, B 두 줄).',
         columns: [{ label: '질량', unit: 'kg' }, { label: '반지름', unit: 'm' }, { label: '주기', unit: 's' }, { label: '속력', unit: 'm/s', result: true },
           { label: '각속도', unit: 'rad/s', result: true }, { label: '구심<br>가속도', unit: 'm/s²', result: true }, { label: '줄의<br>장력', unit: 'N', result: true }] },
@@ -116,6 +120,18 @@ export default {
         columns: [{ label: '줄의<br>길이', unit: 'm' }, { label: '줄과 연직선<br>사이의 각', unit: '°' }, { label: '반지름', unit: 'm', result: true }, { label: '속력', unit: 'm/s', result: true },
           { label: '주기', unit: 's', result: true }, { label: '장력', unit: 'N', result: true }, { label: '알짜힘', unit: 'N', result: true }] },
       { id: 'pair', label: '안쪽과 바깥쪽', kind: 'toggle', when: onString },
+      { id: 'think1', label: '생각해 볼 것', kind: 'note', when: onString,
+        text: '① "속도 화살표"와 "힘 화살표"를 켜면 퍽이 도는 동안 속도와 줄의 장력은 각각 어느 쪽을 향하나요?<br>② 주기 (모터)를 2.0, 1.5, 1.2, 1.0 s로 줄이며 한 바퀴 넘게 돌리면 "장력–속력" 그래프에서 속력이 2배가 될 때 장력은 몇 배가 되나요?<br>③ "안쪽과 바깥쪽"과 "값"을 켜면 두 퍽의 주기, 속력, 구심 가속도 가운데 서로 같은 것은 어느 것인가요?' },
+      { id: 'think1a', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: onString,
+        text: `① "속도 변화량"과 "값"을 켜고 "속도 변화량의 Δθ"를 60°에서 5°까지 줄이면 Δ${it('v')} ÷ Δ${it('t')}는 ${it('v')}²/${it('r')}의 몇 배에 가까워지나요?<br>② "힘 화살표"와 "줄이 기둥을 당기는 힘"을 켜면 바깥쪽을 향하는 힘은 퍽과 기둥 가운데 어느 물체에 작용하나요?` },
+      { id: 'think2', label: '생각해 볼 것', kind: 'note', when: onTube,
+        text: '① "궤적"을 켜고 관의 길이를 180°, 270°로 바꾸며 재생하면 관을 나온 공의 길은 곧은가요, 휘어 있나요?<br>② 처음 속력을 1.5 m/s로 하고 "힘 화살표"를 켠 뒤 고정 시점의 "상단"에서 재생하면 관의 벽이 공을 미는 힘은 어느 쪽을 향하나요?<br>③ 처음 속력을 0.5, 1.0, 1.5 m/s로 바꾸며 기록하면 속력이 2배, 3배가 될 때 벽이 미는 힘은 몇 배가 되나요?' },
+      { id: 'think3', label: '생각해 볼 것', kind: 'note', when: onSimple,
+        text: '① "힘 화살표"를 켜고 추를 놓으면 "힘–시간" 그래프에서 중력과 장력 가운데 크기가 바뀌는 것은 어느 것인가요?<br>② 추가 흔들리는 동안 "다섯 자리의 힘"을 켜면 최고점 A, E와 최하점 C에서 알짜힘(보라색 화살표)은 각각 어느 쪽을 향하나요?<br>③ 놓는 각도를 15°, 30°, 45°로 바꾸며 기록하면 최하점의 장력은 어떻게 달라지나요?' },
+      { id: 'think3a', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: onSimple,
+        text: '① 놓는 각도를 10°, 45°, 90°로 바꾸며 두 번씩 왕복시키면 "주기–놓는 각도" 그래프에서 잰 값은 어느 각도에서 "작은 각의 식" 선과 멀어지나요?<br>② 추의 질량을 0.1 kg, 0.5 kg으로 바꾸며 추를 놓으면 주기와 최하점의 장력 가운데 달라지는 것은 어느 것인가요?' },
+      { id: 'think4a', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: onCone,
+        text: '① "힘 화살표"와 "알짜힘"을 켜고 추를 놓으면 추가 도는 동안 알짜힘은 어느 쪽을 향하나요?<br>② 줄의 길이를 0.50 m로 하고 줄과 연직선 사이의 각을 20°, 40°, 60°로 키우면 장력과 주기는 각각 어떻게 달라지나요?' },
     ],
   },
 
@@ -299,7 +315,7 @@ export default {
           if (ahead <= w * dt) {
             const r = radius() * U;
             run.phi = was + ahead;
-            run.free = { from: ringAt(r, markPhi, 0), dir: along(markPhi), v: speedOf(radius()), t: dt - ahead / w, tAt: run.t - (dt - ahead / w), stopped: false, at: run.phi };
+            run.free = { from: ringAt(r, markPhi, 0), dir: along(markPhi), v: speedOf(radius()), t: dt - ahead / w, tAt: run.t - (dt - ahead / w), stopped: false, at: run.phi, guessed: Boolean(ctx.values.guess) };
             run.armed = false;
             view.look({ target: [0, 0.4, 0.4], r: tall() ? 20 : 15 });
           }
@@ -309,7 +325,9 @@ export default {
       if (run.free) {   // straight on until the soft rim
         const f = run.free, s = f.v * f.t * U;
         const limit = reachRim(f.from, f.dir, PUCK);
-        if (s >= limit) { run.t -= f.t - limit / (f.v * U); f.t = limit / (f.v * U); f.stopped = true; stopSoon = true; }
+        if (s >= limit) { run.t -= f.t - limit / (f.v * U); f.t = limit / (f.v * U); f.stopped = true; stopSoon = true;
+          if (f.guessed && ctx.values.guess && !answered) { answered = true; ctx.set('guess', ctx.values.guess); }   // (the answer shown, for a puck let go after a guess: the panel is drawn anew)
+        }
       }
       ctx.seek(run.t); moved = true;
     }
@@ -1139,7 +1157,7 @@ export default {
       }
     });
 
-    toStart(); toReady2(); toHold3(); showRig(); lawCurves();
+    answered = false; toStart(); toReady2(); toHold3(); showRig(); lawCurves();
     return {
       state1: () => ({ ...run, free: run.free && { ...run.free, at: freeAt() } }),
       state2: () => ({ ...shot, at: at2(shot.t) }),

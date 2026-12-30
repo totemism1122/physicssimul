@@ -97,6 +97,14 @@ export default {
         columns: [{ label: '전선<br>저항', unit: 'Ω' }, { label: '전체<br>전류', unit: 'A', result: true }, { label: '멀티탭<br>전압', unit: 'V', result: true }, { label: '전선의<br>발열', unit: 'W', result: true }, { label: '기구의<br>소비 전력', unit: 'W', result: true }] },
       { id: 'drop', label: '전선의 저항과 발열', kind: 'note', advanced: true, when: onStrip,
         text: `전체 전류 <i style="font-family: Georgia, serif">I</i>, 전선의 저항 <i style="font-family: Georgia, serif">r</i>일 때<br>전선에 걸리는 전압 = <i style="font-family: Georgia, serif">I</i> × <i style="font-family: Georgia, serif">r</i><br>전선의 발열 = <i style="font-family: Georgia, serif">I</i><sup>2</sup> × <i style="font-family: Georgia, serif">r</i> (W)<br>멀티탭 전압 = ${MAINS} V − <i style="font-family: Georgia, serif">I</i> × <i style="font-family: Georgia, serif">r</i><br><br>기구의 소비 전력<br>= (멀티탭 전압)<sup>2</sup> ÷ 기구의 저항` },
+      { id: 'boardThink', label: '생각해 볼 것', kind: 'note', when: onBoard,
+        text: '① "스위치 닫기"를 켜고 전압계와 전류계를 "전체"에 연결한 뒤 전원의 전압을 1.5 V씩 높이면 "전류–전압" 그래프의 점들은 어떤 모양으로 놓이나요?<br>② "값"을 켜면 직렬로 연결된 A(2 Ω)와 B(3 Ω) 가운데 소비 전력이 더 큰 것은 어느 것인가요?<br>③ A 자리의 저항을 0 Ω으로 하고 C 자리에 2 Ω 저항을 끼우면 병렬로 연결된 B(3 Ω)와 C(2 Ω) 가운데 소비 전력이 더 큰 것은 어느 것인가요?' },
+      { id: 'boardThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: onBoard,
+        text: '① "스위치 닫기", "C 자리에 저항 끼우기", "E 자리에 저항 끼우기"를 켜고 전류계를 끼우는 곳을 B, C, E로 바꾸면 전류가 가장 약한 곳은 어디인가요?<br>② "키르히호프 법칙 확인"을 켜고 D 자리의 저항을 0 Ω에서 2 Ω으로 키우면 B에 걸리는 전압은 어떻게 달라지나요?' },
+      { id: 'stripThink', label: '생각해 볼 것', kind: 'note', when: onStrip,
+        text: '① 전등, 선풍기, 텔레비전을 차례로 켜면 기록 표에서 전체 저항은 커지나요, 작아지나요?<br>② 전기밥솥과 헤어드라이어까지 켜면 기록 표의 상태는 무엇으로 적히나요?<br>③ 여기에 전기난로까지 켜면 멀티탭은 어떻게 되나요?' },
+      { id: 'stripThinkAdv', label: '생각해 볼 것 (심화)', kind: 'note', advanced: true, when: onStrip,
+        text: '① 전기밥솥과 헤어드라이어만 켜 두고 멀티탭 스위치를 켠 뒤 멀티탭 전선의 저항을 0.2 Ω에서 1 Ω까지 키우면 "전선 기록 표"에서 전선의 발열은 어떻게 달라지나요?<br>② 그때 "값"을 켜면 전기밥솥의 소비 전력은 220 V에서의 1100 W보다 큰가요, 작은가요?' },
     ],
   },
 
@@ -446,7 +454,9 @@ export default {
       lawLabel.show(ctx.advanced && v.laws);
       if (ctx.advanced && v.laws) {
         const side = ['b', 'c', 'e'].filter((key) => now.r[key] !== null), drops = v.closed ? [['A', now.v.a], ['B', now.v.b], ['D', now.v.d]].filter((one) => one[1] > 1e-9) : [['스위치', now.v.all]];   // (open, the switch has the whole voltage across it)
-        lawLabel.write(`분기점: 들어온 전류 ${two(now.I)} A = 나간 전류 ${side.map((key) => two(now.i[key])).join(' + ')} A<br>닫힌 회로: 전원 ${two(now.v.all)} V = ${drops.map((one) => `${one[0]} ${two(one[1])}`).join(' + ') || '0'} V`);
+        // each value is rounded to two places: a line whose values as written do not add up to the one on its left says so
+        const cents = (value) => Math.round(Number(two(value)) * 100), rounded = (sum, terms) => (terms.reduce((so, term) => so + cents(term), 0) === cents(sum) ? '' : ' (반올림한 값)');
+        lawLabel.write(`분기점: 들어온 전류 ${two(now.I)} A = 나간 전류 ${side.map((key) => two(now.i[key])).join(' + ')} A${rounded(now.I, side.map((key) => now.i[key]))}<br>닫힌 회로: 전원 ${two(now.v.all)} V = ${drops.map((one) => `${one[0]} ${two(one[1])}`).join(' + ') || '0'} V${rounded(now.v.all, drops.map((one) => one[1]))}`);
       }
     }
 
