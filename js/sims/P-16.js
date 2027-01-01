@@ -27,8 +27,10 @@
 //
 // What is set by hand can be set from the menu as well.
 const GOLD = '#e3c26b';
-const PLANCK = 0.4136;   // Planck's constant: the energy of a photon in eV is this times its frequency in 10^14 Hz
-const METALS = { zinc: { name: '아연', work: 4.3, tint: 0xa9b0b8 }, copper: { name: '구리', work: 4.7, tint: 0xb87333 }, calcium: { name: '칼슘', work: 2.9, tint: 0xd8d6cc }, sodium: { name: '나트륨', work: 2.3, tint: 0xc9ccd2 } };   // (work: the energy an electron needs to leave the metal, eV)
+// The energy of a photon (eV) of a frequency (10^14 Hz), with the textbook's constants and rounded to two places before
+// anything is taken from it, so that what is written adds up (as in Q-11). The threshold is worked out without rounding.
+const PLANCK = 6.63e-34 * 1e14 / 1.6e-19, photonOf = (f) => Math.round(PLANCK * f * 100 + 1e-6) / 100;
+const METALS = { zinc: { name: '아연', work: 3.63, tint: 0xa9b0b8 }, copper: { name: '구리', work: 4.48, tint: 0xb87333 }, calcium: { name: '칼슘', work: 2.9, tint: 0xd8d6cc }, sodium: { name: '나트륨', work: 2.36, tint: 0xc9ccd2 } };   // (work: the energy an electron needs to leave the metal, eV; the textbook's values, as in Q-11, but for calcium, which its table does not have)
 const WHITE = [4.0, 7.5], ULTRA = 11.8, GLASS = 9.0;   // the frequencies of the phone's light and of the ultraviolet lamp (10^14 Hz); glass stops light above this
 // the colour of light of a wavelength (nm), as it is drawn (as in P-14)
 const HUES = [[400, 150, 60, 255], [440, 80, 80, 255], [490, 0, 200, 255], [530, 40, 225, 80], [580, 255, 235, 40], [620, 255, 120, 30], [700, 255, 48, 36]];
@@ -249,7 +251,7 @@ export default {
       const own = (store, key) => { if (!store.has(key)) store.set(key, new Map()); return store.get(key); };
       const kind = one ? `${id}/${band(one)}/${glassed()}` : '';
       if (one) {
-        if (one.lo === one.hi && !(glassed() && one.lo > GLASS)) own(tried.energy, id).set(one.lo, Math.max(0, PLANCK * one.lo - metal().work));
+        if (one.lo === one.hi && !(glassed() && one.lo > GLASS)) own(tried.energy, id).set(one.lo, Math.max(0, photonOf(one.lo) - metal().work));
         own(tried.count, kind).set(one.power, one.power * share(one));
       }
       for (const [store, mine, now, rest] of [[tried.energy, id, 'kf', 'kg'], [tried.count, kind, 'nf', 'ng']]) {
@@ -390,14 +392,14 @@ export default {
       if (v.numbers) {
         const f0 = threshold(), lines = [`${metal().name}의 문턱 진동수 <b>${f0.toFixed(1)} ×10¹⁴ Hz</b>`];
         if (one) {
-          const part = share(one), energy = (f) => (PLANCK * f).toFixed(1);
+          const part = share(one), energy = (f) => photonOf(f).toFixed(2);
           const same = one.lo === one.hi && one.lo.toFixed(1) === f0.toFixed(1);   // (the frequency and the threshold are written alike: neither is called the greater, though which is still decides)
           lines.push(`빛의 진동수(f) <b>${band(one)} ×10¹⁴ Hz</b>`, `광자 1개의 에너지 = hf = <b>${one.lo === one.hi ? energy(one.lo) : `${energy(one.lo)}~${energy(one.hi)}`} eV</b>`);
           if (glassed() && one.hi > GLASS) lines.push('유리판이 자외선을 막음');
           lines.push(part > 0 ? (same ? '문턱 진동수와 거의 같음(조금 큼) → 광전자가 방출됨' : one.lo === one.hi || part === 1 ? '문턱 진동수보다 큼 → 광전자가 방출됨' : '문턱 진동수보다 큰 빛만 광전자를 방출함') : one.hi > f0 ? '광전자가 방출되지 않음' : same ? '문턱 진동수와 거의 같음(조금 작음) → 광전자가 방출되지 않음' : '문턱 진동수보다 작음 → 광전자가 방출되지 않음');
-          if (ctx.advanced && part > 0) {   // (with two decimals where one would write the same number twice; no sum where next to nothing is left over)
-            const hf = PLANCK * Math.min(one.hi, glassed() ? GLASS : one.hi), work = metal().work, digits = hf - work < 0.05 ? 2 : 1;
-            lines.push('광전자의 최대 운동 에너지 = hf − 일함수', same ? '= <b>거의 0 eV</b>' : `= ${hf.toFixed(digits)} − ${work.toFixed(digits)} = <b>${(hf - work).toFixed(digits)} eV</b>`);
+          if (ctx.advanced && part > 0) {   // (no sum where next to nothing is left over)
+            const hf = photonOf(glassed() ? Math.min(one.hi, GLASS) : one.hi), work = metal().work;
+            lines.push('광전자의 최대 운동 에너지 = hf − 일함수', same ? '= <b>거의 0 eV</b>' : `= ${hf.toFixed(2)} − ${work.toFixed(2)} = <b>${(hf - work).toFixed(2)} eV</b>`);
           }
           if (part > 0 && q >= 0) lines.push(q > 0 ? '양(+)전하를 띤 판으로 광전자가 되돌아옴' : '전하가 없는 판으로 광전자가 되돌아옴');
         }
