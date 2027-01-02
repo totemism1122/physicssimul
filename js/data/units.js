@@ -46,7 +46,7 @@ export const SUBJECTS = [
       ] },
       { roman: 'II', name: '빛과 정보통신', chapters: [
         { name: '광학 기술', sims: [s('Q-08', '빛의 간섭과 회절', true), s('Q-09', '렌즈와 거울을 이용한 광학 기기', true), s('Q-10', '편광', true)] },
-        { name: '정보 통신', sims: [s('Q-11', '광전 효과와 관련 기술', true), s('Q-12', '레이저의 원리와 활용')] },
+        { name: '정보 통신', sims: [s('Q-11', '광전 효과와 관련 기술', true), s('Q-12', '레이저의 원리와 활용', true)] },
       ] },
       { roman: 'III', name: '양자와 미시세계', chapters: [
         { name: '양자 기술', sims: [s('Q-13', '이중성과 확률 파동'), s('Q-14', '확률 파동과 중첩')] },
